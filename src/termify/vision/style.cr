@@ -1,0 +1,35 @@
+module Termify::Vision
+  # How a cell is drawn: foreground, background and attributes. The default
+  # colour is a value of its own, `DEFAULT_COLOR`, meaning "leave the terminal's
+  # colour alone", so partial-screen use keeps the user's background.
+  struct Style
+    # Text attributes, combinable as flags.
+    @[Flags]
+    enum Attr : UInt8
+      Bold
+      Dim
+      Italic
+      Underline
+      Reverse
+      Strikethrough
+    end
+
+    # The terminal's own foreground or background colour.
+    DEFAULT_COLOR = Colorize::ColorANSI::Default
+
+    getter fg : ANSI::Color
+    getter bg : ANSI::Color
+    getter attrs : Attr
+
+    def initialize(@fg : ANSI::Color = DEFAULT_COLOR, @bg : ANSI::Color = DEFAULT_COLOR, @attrs : Attr = Attr::None)
+    end
+
+    # Default colours, no attributes.
+    DEFAULT = new
+
+    # A copy with the given fields replaced.
+    def copy_with(fg : ANSI::Color = self.fg, bg : ANSI::Color = self.bg, attrs : Attr = self.attrs) : Style
+      Style.new(fg, bg, attrs)
+    end
+  end
+end

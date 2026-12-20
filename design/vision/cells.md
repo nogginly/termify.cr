@@ -115,22 +115,33 @@ then what a cell physically stores is one type's private business. If entry
 points iterate `Char`, "one char, one unit" is baked into every loop in the
 painting layer and changing it later is a rewrite.
 
-So: define a `Glyph` type of our own, route all text through segmentation now,
-and let `Glyph` wrap a `Char` for the moment.
+So `Glyph` is a type of our own, wrapping one `Char`, and all text enters the
+grid through `Glyph.each`. It normalises to NFC, which folds a letter and its
+combining accent into one code point wherever Unicode has one; walks grapheme
+clusters; and keeps each cluster's first code point. Control characters and
+clusters that would occupy no column are skipped, so every glyph it yields has
+width 1 or 2 and the painting layer never sees a zero-width glyph.
 
-Crystal 1.21 has `String::Grapheme`, which is a **struct** with a single-codepoint
-fast path -- so a `Cell` holding one stays flat and `prev` stays copyable, which
-is better than first assumed. Three things argue for waiting anyway: it is flagged
-EXPERIMENTAL against an open issue, an uncomfortable foundation for a type every
-other type embeds; it supplies no width, so `EastAsianWidth` is needed
-regardless; and the shard supports Crystal 1.19 onwards, so adopting it would
-raise the minimum version. It solves the combining-mark half and none of the column half.
+Crystal's `String::Grapheme` is a **struct** with a single-codepoint fast path --
+so a `Cell` holding one would stay flat and `prev` copyable. Two things argue for
+not storing it anyway: it is flagged EXPERIMENTAL against an open issue, an
+uncomfortable foundation for a type every other type embeds; and it supplies no
+width, so a width table is needed regardless. It solves the combining-mark half
+and none of the column half. `Glyph.each` uses `each_grapheme`, which carries the
+same flag, for boundaries only: if it changes, one method changes.
 
-Width table: East Asian Wide and Fullwidth get 2, combining marks and ZWJ get 0,
-everything else 1. A few hundred ranges from `EastAsianWidth.txt` and
-`UnicodeData.txt`.
+Width table: East Asian Width `W` and `F` get 2, including the `@missing`
+defaults that make unassigned CJK blocks wide. General categories `Mn`, `Me` and
+`Cf` get 0, except U+00AD SOFT HYPHEN, which terminals show. Everything else gets
+1, including spacing marks (`Mc`) and East Asian ambiguous characters -- which is
+what terminals do, not what a literal reading of "combining mark" would suggest.
+`scripts/generate_width_table.cr` builds `WidthTable` from `EastAsianWidth.txt`
+and `UnicodeData.txt` for a given Unicode version, matching the version of
+Crystal's own Unicode data, and records it in `UNICODE_VERSION`.
 
 **Deliberately unsupported**, and to be written down as choices rather than
 discovered as limits: ZWJ emoji sequences, flag pairs, skin-tone modifiers --
 terminals themselves disagree, so there is no correct answer to implement -- and
-a cell holding more than one codepoint.
+a cell holding more than one codepoint. Each shows as its first code point: a ZWJ
+family as its first person, a flag as its first regional indicator, an emoji with
+a skin tone as the plain emoji.
