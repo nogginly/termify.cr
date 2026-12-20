@@ -135,16 +135,9 @@ terminal does not answer.
 
 ## 4. Build order
 
-1. `Rect`, `Style`, `Glyph`, `Cell`, `Surface`, `Painter`, with specs. No terminal
-   involved, so all of it is testable in memory.
-2. `Backend` and the SGR state machine -- the first point anything appears on a
-   screen.
-3. `Session`: negotiation, capabilities, teardown stack, synchronised output.
-4. Input: raw bytes, decoder for keys, mouse, resize, paste; `Event`.
-5. Windowing: `App` event loop, view tree, focus and z-order.
-
-Each layer is genuinely independent of the next. Naming should be settled before
-step 1, since renaming across a thousand lines later is tedious.
+Each layer is genuinely independent of the next, so they are built bottom-up,
+one at a time. The order, its milestones and how each is demonstrated are in
+[PLAN.md](./PLAN.md) while the work is under way.
 
 ---
 
