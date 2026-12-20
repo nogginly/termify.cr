@@ -120,10 +120,11 @@ and let `Glyph` wrap a `Char` for the moment.
 
 Crystal 1.21 has `String::Grapheme`, which is a **struct** with a single-codepoint
 fast path -- so a `Cell` holding one stays flat and `prev` stays copyable, which
-is better than first assumed. Two things argue for waiting anyway: it is flagged
+is better than first assumed. Three things argue for waiting anyway: it is flagged
 EXPERIMENTAL against an open issue, an uncomfortable foundation for a type every
-other type embeds; and it supplies no width, so `EastAsianWidth` is needed
-regardless. It solves the combining-mark half and none of the column half.
+other type embeds; it supplies no width, so `EastAsianWidth` is needed
+regardless; and the shard supports Crystal 1.19 onwards, so adopting it would
+raise the minimum version. It solves the combining-mark half and none of the column half.
 
 Width table: East Asian Wide and Fullwidth get 2, combining marks and ZWJ get 0,
 everything else 1. A few hundred ranges from `EastAsianWidth.txt` and

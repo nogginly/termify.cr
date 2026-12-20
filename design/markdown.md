@@ -19,11 +19,10 @@ carrying only a small amount of context about what it has already set.
 This buys streaming — output appears as input arrives — at the cost of anything
 requiring lookahead. See [Appendix A](#appendix-a--deliberately-unsupported).
 
-The shard has two halves that share nothing but the `ANSI` module:
-
-- `Termify::Markdown` -- the renderer and its style system.
-- `Termify::ANSI` and `Termify::Terminal` -- terminal control primitives, usable
-  on their own without touching Markdown at all.
+`Termify::Markdown` uses the `ANSI` module and nothing else in the shard. The
+terminal control primitives, `Termify::ANSI` and `Termify::Terminal`, are usable on
+their own without touching Markdown at all; see the [index](./README.md) for the
+other layers.
 
 ### Where streaming yields
 

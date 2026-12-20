@@ -1,7 +1,7 @@
 # Termify::Vision -- Design notes
 
 Status: **design only, no code**. Settled decisions, their reasoning, and what is
-still open. Written at the end of the 0.6.3 session so the reasoning survives.
+still open.
 
 Named for Borland's Turbo Vision, which got the layering right in 1990 on hardware
 that gave it no room to be wrong. Its lesson, and this design's organising idea:
@@ -48,7 +48,7 @@ graph TD
     subgraph geom["Vision -- geometry and cells"]
         RECT["Rect<br/>x, y, width, height<br/>half-open"]
         STYLE["Style<br/>fg, bg, attrs<br/>default colour is a value"]
-        CELL["Cell<br/>char + Style"]
+        CELL["Cell<br/>Glyph + Style + occupancy"]
     end
 
     subgraph paint["Vision -- painting"]
@@ -123,17 +123,11 @@ be paying for it twice.
 
 ## 3. Open questions
 
-**Does `cursor_row` get injectable IOs?** Every session query is
-write-a-request, read-a-reply -- CSI u and DEC 2026 included -- and `cursor_row`
-is the existing instance of that shape. It currently has no specs at all for the
-three failure modes fixed in 0.6.3, because it reaches for `STDIN`/`STDOUT`
-directly, so a spec would exercise different halves on a laptop and in CI. This is
-also what blocks `SubScroller`'s specs, which is why the two are one piece of
-work. Whatever is chosen becomes the pattern for the session layer.
-
 **A real timeout.** A terminal that receives a query and never answers still
 blocks, because `with_raw_input` sets `VMIN` 1 and `VTIME` 0. A timeout means
-changing that contract, which `SubScroller` also depends on.
+changing that contract, which `ScrollRegion` also depends on. Session
+negotiation makes this pressing: an unsupported feature is exactly the query a
+terminal does not answer.
 
 **Module layout and naming** beyond `Termify::Vision`.
 
@@ -141,18 +135,16 @@ changing that contract, which `SubScroller` also depends on.
 
 ## 4. Build order
 
-1. `Terminal` query injection and `SubScroller` testability -- the input path's
-   foundation, already a SCOPE item, and the pattern everything else inherits.
-2. `Rect`, `Style`, `Glyph`, `Cell`, `Surface`, `Painter`, with specs. No terminal
+1. `Rect`, `Style`, `Glyph`, `Cell`, `Surface`, `Painter`, with specs. No terminal
    involved, so all of it is testable in memory.
-3. `Backend` and the SGR state machine -- the first point anything appears on a
+2. `Backend` and the SGR state machine -- the first point anything appears on a
    screen.
-4. `Session`: negotiation, capabilities, teardown stack, synchronised output.
-5. Input: raw bytes, decoder for keys, mouse, resize, paste; `Event`.
-6. Windowing: `App` event loop, view tree, focus and z-order.
+3. `Session`: negotiation, capabilities, teardown stack, synchronised output.
+4. Input: raw bytes, decoder for keys, mouse, resize, paste; `Event`.
+5. Windowing: `App` event loop, view tree, focus and z-order.
 
 Each layer is genuinely independent of the next. Naming should be settled before
-step 2, since renaming across a thousand lines later is tedious.
+step 1, since renaming across a thousand lines later is tedious.
 
 ---
 

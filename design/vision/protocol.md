@@ -35,5 +35,12 @@ painful:
   TUI that crashes leaving mouse codes spraying into the shell is the commonest
   failure of hand-rolled terminal apps.
 - **Capability detection.** `Terminal` half-answers this already via `ENV`. CSI u
-  and 2026 need real queries with replies, which is `cursor_row`'s shape -- see
-  [open questions](./README.md#3-open-questions).
+  and 2026 need real queries with replies, which is `cursor_row`'s shape.
+
+Every session query is write-a-request, read-a-reply, and inherits `Terminal`'s
+pattern rather than inventing a second one: the `IO` pair supplied at
+construction, `interactive?` as the gate on asking, and the separate tty check
+before raw mode. Overriding `interactive?` is how a spec reaches the reply parsing
+with both ends in memory. See [foundation](../foundation.md#1-terminal-and-ansi).
+A query that is never answered still blocks -- see
+[open questions](./README.md#3-open-questions).

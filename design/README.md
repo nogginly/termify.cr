@@ -15,9 +15,18 @@ graph TD
     MD["Markdown<br/>renderer and style system"]
     TERM["Terminal + ScrollRegion<br/>stateful, talk to a real device"]
     ANSI["ANSI<br/>constants and pure functions"]
+    VIS["Vision<br/>TUI layer -- design only"]
     MD --> ANSI
     TERM --> ANSI
+    VIS --> TERM
+    VIS --> ANSI
+
+    classDef planned stroke:#7a7a7a,stroke-width:1px,stroke-dasharray:4 3
+    class VIS planned
 ```
+
+`Markdown` and `Vision` are independent of each other; a user may want either,
+both, or only the foundation.
 
 Document                        |Covers                                                               
 --------------------------------|---------------------------------------------------------------------
