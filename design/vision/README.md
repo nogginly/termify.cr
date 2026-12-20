@@ -52,8 +52,8 @@ graph TD
     end
 
     subgraph paint["Vision -- painting"]
-        PAINTER["Painter<br/>text, borders, patterns"]
-        SURF["Surface<br/>cells + prev + clip stack<br/>no damage tracking"]
+        PAINTER["Painter<br/>an area of the surface<br/>text, fills, borders"]
+        SURF["Surface<br/>cells + prev, orphan repair<br/>no damage tracking"]
     end
 
     subgraph emit["Vision -- emission"]

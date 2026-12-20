@@ -1,0 +1,96 @@
+module Termify::Vision
+  # Draws into an area of a `Surface`. Coordinates are relative to the area's
+  # top-left corner, and nothing is drawn outside it.
+  #
+  # A painter is a value: `#within` returns a new painter for a smaller area,
+  # so nesting needs nothing restored afterwards.
+  struct Painter
+    # Line styles for `#border`.
+    enum Border
+      Single
+      Double
+      Rounded
+      Heavy
+
+      # Horizontal, vertical, then the top-left, top-right, bottom-left and
+      # bottom-right corners.
+      def chars : {Char, Char, Char, Char, Char, Char}
+        case self
+        in .single?  then {'─', '│', '┌', '┐', '└', '┘'}
+        in .double?  then {'═', '║', '╔', '╗', '╚', '╝'}
+        in .rounded? then {'─', '│', '╭', '╮', '╰', '╯'}
+        in .heavy?   then {'━', '┃', '┏', '┓', '┗', '┛'}
+        end
+      end
+    end
+
+    getter surface : Surface
+
+    # The area drawn into, in surface coordinates. Always inside the surface.
+    getter area : Rect
+
+    def initialize(@surface : Surface, area : Rect = surface.bounds)
+      @area = area.intersect(surface.bounds)
+    end
+
+    # The area in this painter's own coordinates.
+    def bounds : Rect
+      Rect.new(0, 0, area.width, area.height)
+    end
+
+    # A painter for *rect*, given in this painter's coordinates and limited to
+    # this painter's area.
+    def within(rect : Rect) : Painter
+      Painter.new(surface, Rect.new(area.x + rect.x, area.y + rect.y, rect.width, rect.height).intersect(area))
+    end
+
+    # Write one glyph at (x, y).
+    def put(x : Int32, y : Int32, glyph : Glyph, style : Style = Style::DEFAULT) : Nil
+      surface.put_glyph(area.x + x, area.y + y, glyph, style, area)
+    end
+
+    # Write *string* on row *y* from column *x*, advancing by each glyph's width.
+    # Returns the column after the last glyph, whether or not it was visible.
+    def text(x : Int32, y : Int32, string : String, style : Style = Style::DEFAULT) : Int32
+      column = x
+      Glyph.each(string) do |glyph|
+        put(column, y, glyph, style)
+        column += glyph.width
+      end
+      column
+    end
+
+    # Fill *rect* with *char* in *style*, drawing nothing outside *rect*. A wide
+    # *char* fills every other column; one that would cross the right edge of
+    # *rect* leaves a blank.
+    def fill(rect : Rect = bounds, style : Style = Style::DEFAULT, char : Char = ' ') : Nil
+      target = within(rect)
+      glyph = Glyph.new(char)
+      step = Math.max(glyph.width, 1)
+      target.area.height.times do |row|
+        (0...target.area.width).step(step) { |column| target.put(column, row, glyph, style) }
+      end
+    end
+
+    # Draw a one-cell frame around the edge of *rect*.
+    def border(rect : Rect = bounds, style : Style = Style::DEFAULT, kind : Border = Border::Single) : Nil
+      return if rect.empty?
+
+      horizontal, vertical, top_left, top_right, bottom_left, bottom_right = kind.chars
+      last_column = rect.right - 1
+      last_row = rect.bottom - 1
+      (rect.x + 1...last_column).each do |column|
+        put(column, rect.y, Glyph.new(horizontal), style)
+        put(column, last_row, Glyph.new(horizontal), style)
+      end
+      (rect.y + 1...last_row).each do |row|
+        put(rect.x, row, Glyph.new(vertical), style)
+        put(last_column, row, Glyph.new(vertical), style)
+      end
+      put(rect.x, rect.y, Glyph.new(top_left), style)
+      put(last_column, rect.y, Glyph.new(top_right), style)
+      put(rect.x, last_row, Glyph.new(bottom_left), style)
+      put(last_column, last_row, Glyph.new(bottom_right), style)
+    end
+  end
+end
