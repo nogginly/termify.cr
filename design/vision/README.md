@@ -16,17 +16,6 @@ File                        |Covers
 [cells.md](./cells.md)      |Geometry, cells and wide glyphs          
 [emission.md](./emission.md)|Damage, spans, SGR state, frames         
 
-Companion diagrams, kept alongside this file:
-
-File                           |Shows                        
--------------------------------|-----------------------------
-`vision_architecture.mermaid`  |Layers and their dependencies
-`vision_emitter.mermaid`       |One frame, from scan to flush
-`vision_cell_occupancy.mermaid`|Wide glyphs and orphan repair
-
-Each is embedded in the document that discusses it, and kept alongside as a
-standalone `.mermaid` file so it renders where embedded diagrams do not.
-
 ---
 
 ## 1. The whole thing at a glance
