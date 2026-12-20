@@ -1,0 +1,83 @@
+# Termify Design -- Foundation: ANSI, Terminal, ScrollRegion
+
+The layer below everything else. See the [index](./README.md) for how the design
+documents fit together.
+
+---
+
+## 1. Terminal and ANSI
+
+`ANSI` holds the sequences and the colour helpers. Its sub-modules — `Cursor`,
+`Screen`, `Clear`, `Mouse` — are **not** included into `ANSI`; callers use
+`ANSI::Cursor.up(3)`. Method names omit a redundant prefix because the module
+already supplies the context.
+
+`Terminal` is one class, not a hierarchy. `terminal.cr` holds the platform-neutral
+behaviour and then requires exactly one of `terminal/unix.cr` or
+`terminal/windows.cr`, chosen at compile time; each reopens the class and adds what
+its platform needs. `with_raw_input` arrives from `tcgetattr`/`tcsetattr` on Unix,
+and on Windows from console modes plus a `FlushConsoleInputBuffer` before yielding
+so queued input cannot corrupt the `\e[6n` cursor-position reply. A target that is
+neither raises at compile time.
+
+`Termify.terminal` memoises a singleton of that class.
+
+`Terminal` owns an `input`/`output` pair, defaulting to `STDIN`/`STDOUT` and
+supplied at construction. Everything built on it writes through `output` rather
+than reaching for `STDOUT`, which is what stops a caller and its terminal
+addressing different devices.
+
+Any query of this shape -- write a request, read a reply -- needs a terminal on
+*both* ends, since the request leaves by the output and the answer arrives on the
+input. `interactive?` is that condition, named once and asked by `cursor_row`
+before it writes anything; overriding it is how a spec reaches the reply parsing
+with both ends in memory. Raw mode is gated separately, on whether the input is
+a file descriptor attached to a tty, because a spec that answers `interactive?`
+with yes must not thereby put the real terminal into raw mode. `cursor_row`
+returns `DEFAULT_CURSOR_ROW` when ungated, and bounds the read besides. A terminal that
+receives the query and declines to answer will still block, because
+`with_raw_input` sets `VMIN` 1 and `VTIME` 0; a real timeout means changing that
+contract, which `ScrollRegion` also depends on.
+
+`ScrollRegion` constrains output to a fixed-height scroll region: `start`
+reserves lines, queries the cursor row, and sets the region; `stop` restores
+full-screen scrolling. Height is clamped to 3..10.
+
+It sits beside `Terminal` rather than inside `ANSI` because it depends on
+`Terminal`, and `ANSI` sits below `Terminal`, not above it. The layering is
+`ANSI` (constants and pure functions, no terminal present), then `Terminal` and
+`ScrollRegion` (stateful, talk to a real device), then anything built on those.
+`Markdown` uses `ANSI` alone.
+
+---
+
+## Appendix A -- Deliberately unsupported
+
+Not supported                                |Why                                                                                                                                          
+---------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------
+Platforms other than Linux, macOS and Windows|`Terminal` needs platform termios or console APIs. Unsupported targets should fail at compile time.                                          
+Fiber-safe `Termify.terminal`                |The singleton is memoised without a lock. Single-threaded use is safe; under `--threads` it is not. Not worth a mutex until someone needs it.
+
+---
+
+## Appendix B -- Traps
+
+Things that cost a session once. Each entry leads with the symptom, so the
+situation is recognisable when it recurs.
+
+**Symptom: a module-level method exists but the call fails to compile.**
+`include` does not forward `def self.*` methods — they stay on the defining module.
+`ANSI.cursor_up` cannot work merely because `Cursor` was included into `ANSI`;
+`ANSI::Cursor.up` is the only valid call site.
+
+**Symptom: a Windows override of a `Terminal` method is silently ignored, or
+`previous_def` fails to find anything.** The platform files reopen the same class
+rather than subclassing it, so an override replaces the earlier definition and
+reaches the original only through `previous_def`. That works solely because
+`terminal.cr` defines the method before requiring the platform file; reorder the
+requires and the override becomes the only definition, with no warning. The
+methods must also be instance methods -- `color_supported?` was originally a class
+method, back when this was inheritance, and the override did nothing at all.
+
+**Symptom: background colour codes look wrong by ten.** `Colorize::ColorANSI` enum
+values *are* the ANSI foreground codes; background is foreground plus ten.
