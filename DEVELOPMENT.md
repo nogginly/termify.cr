@@ -57,6 +57,18 @@ crystal run samples/vision/size.cr
 crystal run samples/vision/size.cr | cat
 ```
 
+### `samples/vision/widths`
+
+Splits a string into glyphs and prints each with its width and the columns it
+occupies. The default string shows a combining accent folded into one glyph, one
+that cannot be folded, wide characters, and a ZWJ emoji sequence cut to its first
+emoji.
+
+```sh
+crystal run samples/vision/widths.cr
+crystal run samples/vision/widths.cr -- "your text"
+```
+
 ### `samples/test01`
 
 This is a test app that has a Markdown string that it renders. I've been tweaking the Markdown to test aspects of the rendering.

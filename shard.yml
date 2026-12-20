@@ -29,3 +29,5 @@ targets:
     main: samples/scrollcat.cr
   vision_size:
     main: samples/vision/size.cr
+  vision_widths:
+    main: samples/vision/widths.cr

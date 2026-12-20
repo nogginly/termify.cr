@@ -11,8 +11,8 @@ tested.
 Milestone    |State      
 -------------|-----------
 M0 Groundwork|Done       
-M1 Cells     |Next       
-M2 Painting  |Not started
+M1 Cells     |Done       
+M2 Painting  |Next       
 M3 Emission  |Not started
 M4 Session   |Not started
 M5 Input     |Not started
