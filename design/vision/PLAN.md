@@ -12,8 +12,8 @@ Milestone    |State
 -------------|-----------
 M0 Groundwork|Done       
 M1 Cells     |Done       
-M2 Painting  |Next       
-M3 Emission  |Not started
+M2 Painting  |Done       
+M3 Emission  |Next       
 M4 Session   |Not started
 M5 Input     |Not started
 M6 Windowing |Not started
@@ -75,8 +75,9 @@ columns it occupies -- `aé漢字` and a combining mark make the point.
 
 ### M2. Painting
 
-`Surface` (cells, `prev`, clip stack, `full_repaint!`), `put_glyph` with orphan
-repair, `put_string` advancing by width, `Painter` for text, borders and fills.
+`Surface` (cells, `put_glyph` with orphan repair, a text dump) and `Painter`
+(an area of the surface; text advancing by width, fills, borders, `within`).
+`prev` and `full_repaint!` move to M3, where `present` first reads them.
 A plain-text dump of the surface for specs and demos.
 
 **Demo:** `paint.cr` paints overlapping bordered boxes, writes CJK across a clip
@@ -85,7 +86,7 @@ visible as blanks where half a glyph would have been.
 
 ### M3. Emission
 
-Scan against `prev`, coalesce into `Span`s, the SGR state machine, `Backend` with
+`prev` and `full_repaint!` on `Surface`. Scan against `prev`, coalesce into `Span`s, the SGR state machine, `Backend` with
 `begin_frame`/`end_frame` and one flush. Writes to any `IO`.
 
 **Demo:** `frames.cr` presents three frames to a memory `IO` and prints each

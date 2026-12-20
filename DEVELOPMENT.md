@@ -69,6 +69,16 @@ crystal run samples/vision/widths.cr
 crystal run samples/vision/widths.cr -- "your text"
 ```
 
+### `samples/vision/paint`
+
+Paints overlapping bordered boxes into a surface and prints it as plain text: CJK
+text cut at a box's edge, and a wide glyph half-overwritten. Each repair shows as
+a blank where half a glyph would have been, and every line stays the full width.
+
+```sh
+crystal run samples/vision/paint.cr
+```
+
 ### `samples/test01`
 
 This is a test app that has a Markdown string that it renders. I've been tweaking the Markdown to test aspects of the rendering.

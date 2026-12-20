@@ -1,0 +1,96 @@
+module Termify::Vision
+  # A grid of cells, `width` columns by `height` rows, stored row by row.
+  #
+  # `#put_glyph` is the only method that writes a cell, and it keeps one
+  # invariant on every write: a `Cell::Occupancy::Lead` is always immediately
+  # followed by its `Cell::Occupancy::Continuation`, and a Continuation never
+  # appears anywhere else. Overwriting either half of a wide glyph blanks the
+  # other half, so the terminal is never asked to draw half a glyph.
+  class Surface
+    getter width : Int32
+    getter height : Int32
+
+    def initialize(width : Int32, height : Int32)
+      @width = Math.max(width, 0)
+      @height = Math.max(height, 0)
+      @cells = Slice(Cell).new(@width * @height, Cell.blank)
+    end
+
+    # The whole surface, at the origin.
+    def bounds : Rect
+      Rect.new(0, 0, width, height)
+    end
+
+    # The cell at column *x*, row *y*. Raises `IndexError` outside the surface.
+    def [](x : Int32, y : Int32) : Cell
+      raise IndexError.new("(#{x}, #{y}) is outside a #{width}x#{height} surface") unless bounds.contains?(x, y)
+      @cells[index(x, y)]
+    end
+
+    # Change the size. Every cell becomes blank.
+    def resize(width : Int32, height : Int32) : Nil
+      @width = Math.max(width, 0)
+      @height = Math.max(height, 0)
+      @cells = Slice(Cell).new(@width * @height, Cell.blank)
+    end
+
+    # Write *glyph* in *style* at column *x*, row *y*, within *clip*.
+    #
+    # - Outside *clip* or the surface: nothing is written.
+    # - A glyph of width 2 whose right half would fall outside *clip* or the
+    #   surface: a blank is written at *x* instead.
+    # - A control character or a glyph of width 0: nothing is written. Text
+    #   from `Glyph.each` never contains either.
+    #
+    # Any wide glyph this write cuts in half is blanked, even where that half
+    # lies outside *clip*: the invariant outranks the clip.
+    def put_glyph(x : Int32, y : Int32, glyph : Glyph, style : Style = Style::DEFAULT, clip : Rect = bounds) : Nil
+      area = clip.intersect(bounds)
+      return unless area.contains?(x, y) && paintable?(glyph)
+
+      if glyph.width == 1
+        write(x, y, Cell.new(glyph, style, Cell::Occupancy::Narrow))
+      elsif area.contains?(x + 1, y)
+        write(x, y, Cell.new(glyph, style, Cell::Occupancy::Lead))
+        write(x + 1, y, Cell.continuation(style))
+      else
+        write(x, y, Cell.blank(style))
+      end
+    end
+
+    # One line per row. A wide glyph is written once, for its Lead, so every
+    # line occupies exactly `width` columns on a terminal. Styles are not shown.
+    def to_s(io : IO) : Nil
+      height.times do |row|
+        io << '\n' unless row.zero?
+        width.times do |column|
+          cell = @cells[index(column, row)]
+          io << cell.glyph.char unless cell.continuation?
+        end
+      end
+    end
+
+    private def paintable?(glyph : Glyph) : Bool
+      !glyph.char.control? && !glyph.width.zero?
+    end
+
+    # Store *cell* at (x, y), first blanking the other half of any wide glyph
+    # that the cell currently there belongs to.
+    private def write(x : Int32, y : Int32, cell : Cell) : Nil
+      current = @cells[index(x, y)]
+      blank_at(x - 1, y) if current.continuation?
+      blank_at(x + 1, y) if current.lead?
+      @cells[index(x, y)] = cell
+    end
+
+    # Replace the cell at (x, y) with a blank in its own style.
+    private def blank_at(x : Int32, y : Int32) : Nil
+      return unless bounds.contains?(x, y)
+      @cells[index(x, y)] = Cell.blank(@cells[index(x, y)].style)
+    end
+
+    private def index(x : Int32, y : Int32) : Int32
+      y * width + x
+    end
+  end
+end
