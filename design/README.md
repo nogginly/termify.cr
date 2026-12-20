@@ -45,6 +45,9 @@ Read the foundation before touching anything below a renderer.
 - Each document ends with two appendices: **A**, what that layer deliberately does
   not support, and **B**, its traps, each led by its symptom.
 - Traps whose symptom does not say which layer is at fault live below.
+- A `PLAN.md` beside a layer's design is the one exception to the present tense:
+  it tracks work under way, is updated as that work proceeds, and is deleted when
+  it is done. Git keeps it.
 
 ---
 

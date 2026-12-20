@@ -47,6 +47,16 @@ This is a simple test app that reads a given Markdown file and renders it within
 crystal run samples/scrollcat.cr -- README.md 10
 ```
 
+### `samples/vision/size`
+
+Prints the terminal's size and which source answered: the device, `COLUMNS` and
+`LINES`, or the default. Piping the output shows the fallbacks.
+
+```sh
+crystal run samples/vision/size.cr
+crystal run samples/vision/size.cr | cat
+```
+
 ### `samples/test01`
 
 This is a test app that has a Markdown string that it renders. I've been tweaking the Markdown to test aspects of the rendering.

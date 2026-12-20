@@ -39,6 +39,14 @@ receives the query and declines to answer will still block, because
 `with_raw_input` sets `VMIN` 1 and `VTIME` 0; a real timeout means changing that
 contract, which `ScrollRegion` also depends on.
 
+`size` asks a third question: is the output a device that can be measured? It
+needs no reply and touches only the output, so it answers even when the input is
+redirected -- `cat file | app` still learns its width. It measures the output
+device (`TIOCGWINSZ` on Unix, `GetConsoleScreenBufferInfo` on Windows), then falls
+back to `COLUMNS` and `LINES`, then to `DEFAULT_SIZE`. `size_source` reports which
+answered. The device lookup is a private `device_size` that each platform file
+implements and a spec overrides. Noticing a resize is not part of `Terminal`.
+
 `ScrollRegion` constrains output to a fixed-height scroll region: `start`
 reserves lines, queries the cursor row, and sets the region; `stop` restores
 full-screen scrolling. Height is clamped to 3..10.

@@ -119,6 +119,12 @@ plus style, which is a cell in all but name, and a `RunPainter` is a small
 addition at the edge. Designing that seam now, for a use case nobody has, would
 be paying for it twice.
 
+Everything is in `Termify::Vision`, one file per type in `src/termify/vision/`.
+`src/termify.cr` does not require it: users opt in with `require "termify/vision"`,
+which loads `ANSI` and `Terminal` with it, so a Markdown-only user compiles none of
+Vision. Specs mirror the layout in `spec/termify/vision/`; samples live in
+`samples/vision/`.
+
 ---
 
 ## 3. Open questions
@@ -129,22 +135,13 @@ changing that contract, which `ScrollRegion` also depends on. Session
 negotiation makes this pressing: an unsupported feature is exactly the query a
 terminal does not answer.
 
-**Module layout and naming** beyond `Termify::Vision`.
-
 ---
 
 ## 4. Build order
 
-1. `Rect`, `Style`, `Glyph`, `Cell`, `Surface`, `Painter`, with specs. No terminal
-   involved, so all of it is testable in memory.
-2. `Backend` and the SGR state machine -- the first point anything appears on a
-   screen.
-3. `Session`: negotiation, capabilities, teardown stack, synchronised output.
-4. Input: raw bytes, decoder for keys, mouse, resize, paste; `Event`.
-5. Windowing: `App` event loop, view tree, focus and z-order.
-
-Each layer is genuinely independent of the next. Naming should be settled before
-step 1, since renaming across a thousand lines later is tedious.
+Each layer is genuinely independent of the next, so they are built bottom-up,
+one at a time. The order, its milestones and how each is demonstrated are in
+[PLAN.md](./PLAN.md) while the work is under way.
 
 ---
 
