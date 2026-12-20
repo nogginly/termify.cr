@@ -6,6 +6,29 @@
 
     # Flush input queue (so \e[6n response isn't mixed with queued input)
     fun FlushConsoleInputBuffer(hConsoleInput : Void*) : Int32
+
+    # Console size; the visible window is `srWindow`, inclusive on both ends
+    struct Coord
+      x : Int16
+      y : Int16
+    end
+
+    struct SmallRect
+      left : Int16
+      top : Int16
+      right : Int16
+      bottom : Int16
+    end
+
+    struct ConsoleScreenBufferInfo
+      size : Coord
+      cursor_position : Coord
+      attributes : UInt16
+      window : SmallRect
+      maximum_window_size : Coord
+    end
+
+    fun GetConsoleScreenBufferInfo(hConsoleOutput : Void*, lpConsoleScreenBufferInfo : ConsoleScreenBufferInfo*) : Int32
   end
 
   module Termify
@@ -63,6 +86,15 @@
       def color_supported? : Bool
         # Windows Terminal sets WT_SESSION
         ENV.has_key?("WT_SESSION") || previous_def
+      end
+
+      private def device_size : Size?
+        handle = console_handle(output)
+        return nil unless handle
+        return nil if WinCon.GetConsoleScreenBufferInfo(handle, out info) == 0
+
+        window = info.window
+        usable_size(window.right.to_i32 - window.left + 1, window.bottom.to_i32 - window.top + 1)
       end
 
       # The console handle behind *io*, or nil when *io* is not a console.

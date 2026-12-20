@@ -7,7 +7,65 @@ private class ScriptedTerminal < Termify::Terminal
   end
 end
 
+# A terminal whose output device reports a fixed size, or nothing.
+private class MeasuredTerminal < Termify::Terminal
+  def initialize(@reported : Termify::Terminal::Size?)
+    super(IO::Memory.new, IO::Memory.new)
+  end
+
+  private def device_size : Termify::Terminal::Size?
+    @reported
+  end
+end
+
 Spectator.describe Termify::Terminal do
+  describe "#size" do
+    let(no_env) { {"COLUMNS" => nil, "LINES" => nil} of String => String? }
+
+    it "prefers what the device reports over the environment" do
+      with_env({"COLUMNS" => "100", "LINES" => "30"} of String => String?) do
+        term = MeasuredTerminal.new(Termify::Terminal::Size.new(132, 43))
+        expect({term.size, term.size_source}).to eq({Termify::Terminal::Size.new(132, 43), Termify::Terminal::SizeSource::Device})
+      end
+    end
+
+    it "falls back to COLUMNS and LINES when the device reports nothing" do
+      with_env({"COLUMNS" => "100", "LINES" => "30"} of String => String?) do
+        term = MeasuredTerminal.new(nil)
+        expect({term.size, term.size_source}).to eq({Termify::Terminal::Size.new(100, 30), Termify::Terminal::SizeSource::Environment})
+      end
+    end
+
+    it "falls back to the default when neither can say" do
+      with_env(no_env) do
+        term = MeasuredTerminal.new(nil)
+        expect({term.size, term.size_source}).to eq({Termify::Terminal::DEFAULT_SIZE, Termify::Terminal::SizeSource::Default})
+      end
+    end
+
+    it "ignores the environment unless both values are positive numbers" do
+      [{"COLUMNS" => "100", "LINES" => nil}, {"COLUMNS" => "wide", "LINES" => "30"},
+       {"COLUMNS" => "0", "LINES" => "30"}, {"COLUMNS" => "100", "LINES" => "-1"}].each do |vars|
+        with_env(vars.transform_values(&.as(String?))) do
+          expect(MeasuredTerminal.new(nil).size_source).to eq(Termify::Terminal::SizeSource::Default)
+        end
+      end
+    end
+
+    it "does not measure an output that is not a terminal" do
+      with_env(no_env) do
+        term = Termify::Terminal.new(IO::Memory.new, IO::Memory.new)
+        expect(term.size_source).to eq(Termify::Terminal::SizeSource::Default)
+      end
+    end
+
+    it "writes nothing to the output" do
+      written = IO::Memory.new
+      Termify::Terminal.new(IO::Memory.new, written).size
+      expect(written.to_s).to be_empty
+    end
+  end
+
   describe ".color_supported?" do
     context "when NO_COLOR is set" do
       it "returns false" do

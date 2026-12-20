@@ -10,6 +10,22 @@ module Termify
     # The row field of a cursor position report.
     private CURSOR_REPORT = /\[(\d+);/
 
+    # Columns and rows of the terminal's visible area.
+    record Size, columns : Int32, rows : Int32
+
+    # Where `#size` found its answer.
+    enum SizeSource
+      # Measured from the output device.
+      Device
+      # Read from `COLUMNS` and `LINES`.
+      Environment
+      # Neither was available; `DEFAULT_SIZE` was used.
+      Default
+    end
+
+    # Size reported when neither the device nor the environment can say.
+    DEFAULT_SIZE = Size.new(80, 24)
+
     # Where queries are written and replies are read. Everything built on
     # `Terminal` writes through `output` rather than reaching for `STDOUT`,
     # so a caller and its terminal cannot address different devices.
@@ -44,6 +60,48 @@ module Termify
       end
     end
 
+    # Return the size of the terminal's visible area. Never raises.
+    #
+    # Measures the output device when it is a terminal, and otherwise falls back
+    # to `COLUMNS` and `LINES`, then to `DEFAULT_SIZE`. Only the output is
+    # consulted, so this answers even when the input is redirected.
+    def size : Size
+      measure[0]
+    end
+
+    # Return where `#size` finds its answer, for diagnostics.
+    def size_source : SizeSource
+      measure[1]
+    end
+
+    private def measure : {Size, SizeSource}
+      if found = device_size
+        {found, SizeSource::Device}
+      elsif found = environment_size
+        {found, SizeSource::Environment}
+      else
+        {DEFAULT_SIZE, SizeSource::Default}
+      end
+    end
+
+    # The size the output device reports, or nil when the output is not a
+    # terminal or reports nothing usable. Each platform file implements this.
+    private def device_size : Size?
+      nil
+    end
+
+    private def environment_size : Size?
+      columns = ENV["COLUMNS"]?.try(&.to_i?)
+      rows = ENV["LINES"]?.try(&.to_i?)
+      return unless columns && rows
+      usable_size(columns, rows)
+    end
+
+    # A `Size`, or nil unless both dimensions are positive.
+    private def usable_size(columns : Int32, rows : Int32) : Size?
+      Size.new(columns, rows) if columns.positive? && rows.positive?
+    end
+
     # Returns true if the terminal is likely to support ANSI color output.
     # Does not change the console; use `#setup_console` for that.
     def color_supported? : Bool
@@ -51,7 +109,7 @@ module Termify
       return false if ENV["TERM"]? == "dumb"
       return true if ENV.has_key?("COLORTERM")
 
-      # Linux / macOS / BSD — ANSI is safe by default
+      # Linux / macOS / BSD -- ANSI is safe by default
       true
     end
 
