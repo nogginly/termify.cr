@@ -8,7 +8,7 @@ Two buckets, split on one question: **is it wrong, or just untidy?**
 - **Must fix** -- correctness. Shipping it is a bug.
 - **Will fix** -- agreed work that is not a defect. Tidying, refactors, docs, tests.
 
-Anything that is neither belongs in [DESIGN.md Appendix A](./DESIGN.md#appendix-a--deliberately-unsupported)
+Anything that is neither belongs in Appendix A of the relevant [design document](./design/README.md)
 as deliberately unsupported, or nowhere at all.
 
 ---

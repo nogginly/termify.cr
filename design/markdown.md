@@ -1,10 +1,7 @@
-# Termify Design
+# Termify Design -- Markdown renderer
 
-The state of the design, in present tense. Build and test instructions live in
-[DEVELOPMENT.md](./DEVELOPMENT.md); outstanding work lives in [SCOPE.md](./SCOPE.md).
-
-If a sentence here would become false after a refactor, it belongs in the git log
-instead.
+The Markdown renderer and its style system. See the [index](./README.md) for how
+the design documents fit together.
 
 ---
 
@@ -486,50 +483,6 @@ is still a table that stopped the output.
 
 ---
 
-## 12. Terminal and ANSI
-
-`ANSI` holds the sequences and the colour helpers. Its sub-modules — `Cursor`,
-`Screen`, `Clear`, `Mouse` — are **not** included into `ANSI`; callers use
-`ANSI::Cursor.up(3)`. Method names omit a redundant prefix because the module
-already supplies the context.
-
-`Terminal` is one class, not a hierarchy. `terminal.cr` holds the platform-neutral
-behaviour and then requires exactly one of `terminal/unix.cr` or
-`terminal/windows.cr`, chosen at compile time; each reopens the class and adds what
-its platform needs. `with_raw_input` arrives from `tcgetattr`/`tcsetattr` on Unix,
-and on Windows from console modes plus a `FlushConsoleInputBuffer` before yielding
-so queued input cannot corrupt the `\e[6n` cursor-position reply. A target that is
-neither raises at compile time.
-
-`Termify.terminal` memoises a singleton of that class.
-
-`Terminal` owns an `input`/`output` pair, defaulting to `STDIN`/`STDOUT` and
-supplied at construction. Everything built on it writes through `output` rather
-than reaching for `STDOUT`, which is what stops a caller and its terminal
-addressing different devices.
-
-Any query of this shape -- write a request, read a reply -- needs a terminal on
-*both* ends, since the request leaves by the output and the answer arrives on the
-input. `interactive?` is that condition, named once and asked by `cursor_row`
-before it writes anything; overriding it is how a spec reaches the reply parsing
-with both ends in memory. Raw mode is gated separately, on whether the input is
-a file descriptor attached to a tty, because a spec that answers `interactive?`
-with yes must not thereby put the real terminal into raw mode. `cursor_row`
-returns `DEFAULT_CURSOR_ROW` when ungated, and bounds the read besides. A terminal that
-receives the query and declines to answer will still block, because
-`with_raw_input` sets `VMIN` 1 and `VTIME` 0; a real timeout means changing that
-contract, which `ScrollRegion` also depends on.
-
-`ScrollRegion` constrains output to a fixed-height scroll region: `start`
-reserves lines, queries the cursor row, and sets the region; `stop` restores
-full-screen scrolling. Height is clamped to 3..10.
-
-It sits beside `Terminal` rather than inside `ANSI` because it depends on
-`Terminal`, and `ANSI` sits below `Terminal`, not above it. The layering is
-`ANSI` (constants and pure functions, no terminal present), then `Terminal` and
-`ScrollRegion` (stateful, talk to a real device), then anything built on those.
-`Markdown` uses `ANSI` alone.
-
 ---
 
 ## Appendix A -- Deliberately unsupported
@@ -542,8 +495,6 @@ Column-width-aware table indentation                                            
 Per-run styling of table header cells                                             |Headers have their markup resolved but are styled uniformly bold. Styling them per-run would mean relying on what `coords.row_index` means for a header row, which tablo does not document.        
 `block_prefix` / `block_suffix` style fields                                      |No concrete use case for non-newline block decoration has emerged. Revisit if one does.                                                                                                            
 Streaming highlight for `dot_all` lexers                                          |Tartrazine's JS lexer matches block comments with a single multi-line regex rather than push/pop state, so per-line resumption cannot work. Buffering is correct for all lexers and is the default.
-Platforms other than Linux, macOS and Windows                                     |`Terminal` needs platform termios or console APIs. Unsupported targets should fail at compile time.                                                                                                
-Fiber-safe `Termify.terminal`                                                     |The singleton is memoised without a lock. Single-threaded use is safe; under `--threads` it is not. Not worth a mutex until someone needs it.                                                      
 Markdown *output* or round-tripping                                               |Terminal rendering only. There is no AST to serialise back.                                                                                                                                        
 
 ---
@@ -552,11 +503,6 @@ Markdown *output* or round-tripping                                             
 
 Things that cost a session once. Each entry leads with the symptom, so the
 situation is recognisable when it recurs.
-
-**Symptom: a module-level method exists but the call fails to compile.**
-`include` does not forward `def self.*` methods — they stay on the defining module.
-`ANSI.cursor_up` cannot work merely because `Cursor` was included into `ANSI`;
-`ANSI::Cursor.up` is the only valid call site.
 
 **Symptom: a nested blockquote's background stops mid-line, or fills with the
 terminal default.** An inner `BlockquoteIO` emitted a suffix. Only the outermost
@@ -567,26 +513,6 @@ background is still active when the outer erase fires.
 boundary.** `Tokenizer.new` runs `ensure_nl`, which injects a `\n`; if that
 newline is unmatched in the current lexer state, the fallback resets
 `state_stack` to `["root"]`. Passing `secondary: true` skips that branch.
-
-**Symptom: a confusing error at macro expansion time.** Use `{% raise "..." %}`,
-not a bare `raise`, for compile-time errors. Bare `raise` in a macro branch is
-runtime code and surfaces at program start instead.
-
-**Symptom: a Windows override of a `Terminal` method is silently ignored, or
-`previous_def` fails to find anything.** The platform files reopen the same class
-rather than subclassing it, so an override replaces the earlier definition and
-reaches the original only through `previous_def`. That works solely because
-`terminal.cr` defines the method before requiring the platform file; reorder the
-requires and the override becomes the only definition, with no warning. The
-methods must also be instance methods -- `color_supported?` was originally a class
-method, back when this was inheritance, and the override did nothing at all.
-
-**Symptom: a spec comparing rendered output fails on a trailing newline.**
-Crystal's `String#lines` strips trailing newlines. Do not compare against a
-`"\n"`-suffixed expectation.
-
-**Symptom: `out` used as a variable name fails to parse.** It is a reserved word in
-Crystal. Use `buf` for a `String::Builder`.
 
 **Symptom: a fence inside a list item never closes.** `@fence_indent` was set from
 an already-lstripped continuation line. It must be patched with the real indent
@@ -620,19 +546,9 @@ explicitly (`with_tablo_styling` in the canary specs). And any assertion of the
 form "the collected data is well-formed" needs a companion assertion that data was
 collected at all.
 
-**Symptom: the program produces no output and never exits, but only under CI, a
-pipe, or a redirect.** A terminal query is waiting for a reply that cannot come.
-`\e[6n` leaves by stdout and is answered on stdin, so redirecting *either* one
-strands the read. Check both are ttys before asking, break on `nil` as well as on
-the terminator, and bound the read: `STDIN.read_char` returns `nil` at EOF, which
-never equals the character being waited for.
-
 **Symptom: a blank line appears twice between a list and what follows it.**
 Something wrote `'\n'` to `@io` without setting `@current_line_empty`, so the next
 `open_block` could not tell the output was already on a blank. Every blank line
 must go through the accounting -- `emit_pending_blank` is the pattern. Note this
 had two causes at once: the missing flag, and `exit_list` calling `close_block`,
 which may itself have emitted the blank a moment earlier.
-
-**Symptom: background colour codes look wrong by ten.** `Colorize::ColorANSI` enum
-values *are* the ANSI foreground codes; background is foreground plus ten.
