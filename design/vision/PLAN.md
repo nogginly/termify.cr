@@ -10,8 +10,8 @@ tested.
 
 Milestone    |State      
 -------------|-----------
-M0 Groundwork|Next       
-M1 Cells     |Not started
+M0 Groundwork|Done       
+M1 Cells     |Next       
 M2 Painting  |Not started
 M3 Emission  |Not started
 M4 Session   |Not started
@@ -57,11 +57,13 @@ The two bordered milestones contain the design's two seams, `Surface` and
 ### M0. Groundwork
 
 1. Settle naming and file layout (decision 1 below).
-2. Add `Terminal#size`. Nothing in the shard reports the terminal's dimensions
-   today, and every later milestone needs them. Same gate discipline as
-   `cursor_row`: a sensible default when not interactive, injectable for specs.
+2. Add `Terminal#size`, gated on the output alone, with environment and default
+   fallbacks and `size_source` to say which answered.
+3. Derive Windows console handles from the terminal's own IO, so `size` measures
+   the right device.
 
-**Demo:** `size.cr` prints rows and columns; resize the window and run it again.
+**Demo:** `size.cr` prints columns, rows and source; resize the window and run it
+again, or pipe it through `cat` to see the fallbacks.
 
 ### M1. Cells
 

@@ -27,3 +27,5 @@ targets:
     main: samples/hello.cr
   scrollcat:
     main: samples/scrollcat.cr
+  vision_size:
+    main: samples/vision/size.cr

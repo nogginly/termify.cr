@@ -119,6 +119,12 @@ plus style, which is a cell in all but name, and a `RunPainter` is a small
 addition at the edge. Designing that seam now, for a use case nobody has, would
 be paying for it twice.
 
+Everything is in `Termify::Vision`, one file per type in `src/termify/vision/`.
+`src/termify.cr` does not require it: users opt in with `require "termify/vision"`,
+which loads `ANSI` and `Terminal` with it, so a Markdown-only user compiles none of
+Vision. Specs mirror the layout in `spec/termify/vision/`; samples live in
+`samples/vision/`.
+
 ---
 
 ## 3. Open questions
@@ -128,8 +134,6 @@ blocks, because `with_raw_input` sets `VMIN` 1 and `VTIME` 0. A timeout means
 changing that contract, which `ScrollRegion` also depends on. Session
 negotiation makes this pressing: an unsupported feature is exactly the query a
 terminal does not answer.
-
-**Module layout and naming** beyond `Termify::Vision`.
 
 ---
 
