@@ -33,3 +33,5 @@ targets:
     main: samples/vision/widths.cr
   vision_paint:
     main: samples/vision/paint.cr
+  vision_frames:
+    main: samples/vision/frames.cr

@@ -32,6 +32,10 @@ drawing layer: a spec asserting "the buffer contains an X at 5,5" passes whether
 or not damage was recorded, so every drawing spec would need a companion
 assertion, forever.
 
+A new surface, and any surface after `resize` or `full_repaint!`, treats every
+cell as changed, because the terminal's content cannot be trusted to match
+`prev`.
+
 Keep: the double buffer, which *is* the mechanism now; span coalescing in the
 emitter, which genuinely reduces bytes; an allocation-free scan reusing a span
 buffer across frames.

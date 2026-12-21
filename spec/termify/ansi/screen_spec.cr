@@ -28,4 +28,11 @@ Spectator.describe Termify::ANSI::Screen do
       expect(Termify::ANSI::Screen.reset_scroll_region).to eq("\e[r")
     end
   end
+
+  describe ".begin_synchronized_update and .end_synchronized_update" do
+    it "set and reset DEC private mode 2026" do
+      expect({Termify::ANSI::Screen.begin_synchronized_update, Termify::ANSI::Screen.end_synchronized_update})
+        .to eq({"\e[?2026h", "\e[?2026l"})
+    end
+  end
 end
