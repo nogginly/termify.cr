@@ -18,5 +18,15 @@ module Termify::ANSI
     def self.reset_scroll_region : String
       "\e[r"
     end
+
+    # Hold drawing until `end_synchronized_update`, so a frame appears whole
+    # (DEC private mode 2026). Terminals without it ignore the sequence.
+    def self.begin_synchronized_update : String
+      "\e[?2026h"
+    end
+
+    def self.end_synchronized_update : String
+      "\e[?2026l"
+    end
   end
 end
