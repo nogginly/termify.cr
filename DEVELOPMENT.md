@@ -79,6 +79,16 @@ a blank where half a glyph would have been, and every line stays the full width.
 crystal run samples/vision/paint.cr
 ```
 
+### `samples/vision/frames`
+
+Presents three frames: a full first frame, a one-cell change, and no change. It
+shows each frame's bytes escaped, then plays the same frames on the terminal. The
+unchanged frame must write 0 bytes.
+
+```sh
+crystal run samples/vision/frames.cr
+```
+
 ### `samples/test01`
 
 This is a test app that has a Markdown string that it renders. I've been tweaking the Markdown to test aspects of the rendering.

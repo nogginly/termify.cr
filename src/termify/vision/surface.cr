@@ -6,6 +6,10 @@ module Termify::Vision
   # followed by its `Cell::Occupancy::Continuation`, and a Continuation never
   # appears anywhere else. Overwriting either half of a wide glyph blanks the
   # other half, so the terminal is never asked to draw half a glyph.
+  #
+  # `#present` sends the terminal only the cells that differ from the last frame
+  # it sent. It keeps those in a second grid, `prev`, and compares every cell,
+  # every frame: there is no damage tracking to forget.
   class Surface
     getter width : Int32
     getter height : Int32
@@ -14,6 +18,9 @@ module Termify::Vision
       @width = Math.max(width, 0)
       @height = Math.max(height, 0)
       @cells = Slice(Cell).new(@width * @height, Cell.blank)
+      @prev = Slice(Cell).new(@width * @height, Cell.blank)
+      @spans = [] of Span
+      @full_repaint = true
     end
 
     # The whole surface, at the origin.
@@ -27,11 +34,35 @@ module Termify::Vision
       @cells[index(x, y)]
     end
 
-    # Change the size. Every cell becomes blank.
+    # Change the size. Every cell becomes blank, and the next frame is full.
     def resize(width : Int32, height : Int32) : Nil
       @width = Math.max(width, 0)
       @height = Math.max(height, 0)
       @cells = Slice(Cell).new(@width * @height, Cell.blank)
+      @prev = Slice(Cell).new(@width * @height, Cell.blank)
+      full_repaint!
+    end
+
+    # Make the next `#present` send every cell, because what the terminal shows
+    # can no longer be trusted to match the last frame: after a resize, a
+    # resume, or a return from another screen. A new surface starts this way.
+    def full_repaint! : Nil
+      @full_repaint = true
+    end
+
+    # Send *backend* every cell that differs from the last frame, as spans of
+    # adjacent cells, in one frame. Returns false, having written nothing at
+    # all, when no cell differs.
+    def present(backend : Backend) : Bool
+      collect_spans
+      return false if @spans.empty?
+
+      backend.begin_frame
+      @spans.each { |span| backend.draw(self, span) }
+      backend.end_frame
+      @prev.copy_from(@cells)
+      @full_repaint = false
+      true
     end
 
     # Write *glyph* in *style* at column *x*, row *y*, within *clip*.
@@ -68,6 +99,29 @@ module Termify::Vision
           io << cell.glyph.char unless cell.continuation?
         end
       end
+    end
+
+    # Fill `@spans` with the runs of changed cells. An unchanged cell always
+    # ends the open run. A run that would start on a Continuation starts at its
+    # Lead instead, so the glyph is written whole.
+    private def collect_spans : Nil
+      @spans.clear
+      height.times do |row|
+        start = nil
+        width.times do |column|
+          if changed?(column, row)
+            start ||= @cells[index(column, row)].continuation? ? column - 1 : column
+          elsif open = start
+            @spans << Span.new(open, row, column - open)
+            start = nil
+          end
+        end
+        start.try { |open| @spans << Span.new(open, row, width - open) }
+      end
+    end
+
+    private def changed?(x : Int32, y : Int32) : Bool
+      @full_repaint || @cells[index(x, y)] != @prev[index(x, y)]
     end
 
     private def paintable?(glyph : Glyph) : Bool

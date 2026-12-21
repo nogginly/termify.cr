@@ -13,8 +13,8 @@ Milestone    |State
 M0 Groundwork|Done       
 M1 Cells     |Done       
 M2 Painting  |Done       
-M3 Emission  |Next       
-M4 Session   |Not started
+M3 Emission  |Done       
+M4 Session   |Next       
 M5 Input     |Not started
 M6 Windowing |Not started
 
@@ -86,13 +86,22 @@ visible as blanks where half a glyph would have been.
 
 ### M3. Emission
 
-`prev` and `full_repaint!` on `Surface`. Scan against `prev`, coalesce into `Span`s, the SGR state machine, `Backend` with
-`begin_frame`/`end_frame` and one flush. Writes to any `IO`.
+`prev`, `full_repaint!` and `present` on `Surface`: scan against `prev`, coalesce
+into `Span`s, write nothing for an unchanged frame. `SgrState` emits one combined
+sequence per change, attributes off as well as on. `Backend` assembles a frame in
+memory and writes and flushes it once. Writes to any `IO`. Reducing RGB to 256
+colours moves to M4, where `Capabilities` can say whether it is needed.
 
 **Demo:** `frames.cr` presents three frames to a memory `IO` and prints each
 frame's bytes escaped and counted: a full first frame, a one-cell change, and an
 unchanged frame that must show **0 bytes**. Then it presents the same frames to
 the real terminal, so the result can be compared by eye.
+
+### Between M3 and M4
+
+1. The query-timeout spike (decision 3), as its own PR: it changes `Terminal`, not
+   Vision.
+2. Release 0.8.0, as its own PR.
 
 ### M4. Session
 
@@ -132,7 +141,7 @@ Decided:
    the terminal's own colour, and `Color256` and `ColorRGB` cover the rest.
    Quantising RGB to 256 for terminals without truecolor is a `Backend` concern,
    in M3.
-3. **Query timeout.** Settled by a spike at the end of M3, before M4. Leaning
+3. **Query timeout.** Settled by a spike in its own PR after M3, before M4. Leaning
    towards bounding each query with `read_timeout` rather than changing
    `with_raw_input`, which `ScrollRegion` relies on; to confirm that a raw tty
    honours it on all three platforms.
