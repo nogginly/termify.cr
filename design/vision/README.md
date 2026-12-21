@@ -129,11 +129,7 @@ Vision. Specs mirror the layout in `spec/termify/vision/`; samples live in
 
 ## 3. Open questions
 
-**A real timeout.** A terminal that receives a query and never answers still
-blocks, because `with_raw_input` sets `VMIN` 1 and `VTIME` 0. A timeout means
-changing that contract, which `ScrollRegion` also depends on. Session
-negotiation makes this pressing: an unsupported feature is exactly the query a
-terminal does not answer.
+None at present.
 
 ---
 

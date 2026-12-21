@@ -152,6 +152,46 @@ Spectator.describe Termify::Terminal do
         expect(input.pos).to eq(32)
       end
     end
+
+    context "when the terminal does not answer in time" do
+      it "gives up after the query timeout and returns the default row" do
+        reader, writer = IO.pipe
+        term = ScriptedTerminal.new(reader, IO::Memory.new)
+        term.query_timeout = 50.milliseconds
+
+        started = Time.instant
+        row = term.cursor_row
+        expect({row, Time.instant - started < 1.second}).to eq({Termify::Terminal::DEFAULT_CURSOR_ROW, true})
+      ensure
+        reader.try(&.close)
+        writer.try(&.close)
+      end
+
+      it "returns the default row for a reply cut off by the timeout" do
+        reader, writer = IO.pipe
+        writer.print "\e[12;"
+        term = ScriptedTerminal.new(reader, IO::Memory.new)
+        term.query_timeout = 50.milliseconds
+
+        expect(term.cursor_row).to eq(Termify::Terminal::DEFAULT_CURSOR_ROW)
+      ensure
+        reader.try(&.close)
+        writer.try(&.close)
+      end
+
+      it "restores the input's own read timeout" do
+        reader, writer = IO.pipe
+        reader.read_timeout = 5.seconds
+        term = ScriptedTerminal.new(reader, IO::Memory.new)
+        term.query_timeout = 50.milliseconds
+
+        term.cursor_row
+        expect(reader.read_timeout).to eq(5.seconds)
+      ensure
+        reader.try(&.close)
+        writer.try(&.close)
+      end
+    end
   end
 
   describe ".truecolor_supported?" do

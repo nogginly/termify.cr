@@ -26,6 +26,12 @@ and highlighted code blocks. It does not cover a single long line arriving in
 many chunks, which streams a partial line and reports nothing. Add a kind for it
 only if that pause turns out to be perceptible.
 
+**Bound query replies on Windows.** `Terminal#query_timeout` relies on
+`read_timeout`, which a Windows console read is not expected to honour, so a
+query nobody answers may still block there. Untested: neither Windows nor its
+console has been run. `WaitForSingleObject` on the input handle before each read
+is the likely fix.
+
 **Widen syntax-highlighting coverage.** Only JavaScript has been exercised
 meaningfully. Test more languages against the buffering path, and consider
 upstreaming a `format_line` or resumable-tokenizer API to tartrazine.

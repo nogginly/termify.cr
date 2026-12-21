@@ -97,17 +97,12 @@ frame's bytes escaped and counted: a full first frame, a one-cell change, and an
 unchanged frame that must show **0 bytes**. Then it presents the same frames to
 the real terminal, so the result can be compared by eye.
 
-### Between M3 and M4
-
-1. The query-timeout spike (decision 3), as its own PR: it changes `Terminal`, not
-   Vision.
-2. Release 0.8.0, as its own PR.
-
 ### M4. Session
 
 Negotiation, `Capabilities`, the teardown stack (alternate screen, raw mode,
-cursor visibility, sync output), unwinding on exception and on SIGINT. Needs the
-timeout decision first (decision 3).
+cursor visibility, sync output), unwinding on exception and on SIGINT. Each
+feature query is followed by DA1, so an unsupported feature is known when DA1
+answers rather than when the timeout fires. Then release 0.8.0.
 
 **Demo:** `bounce.cr` animates a box at 30 fps in the alternate screen, showing
 bytes per frame in a corner. Ctrl-C, or an exception raised on a key press, must
@@ -141,13 +136,13 @@ Decided:
    the terminal's own colour, and `Color256` and `ColorRGB` cover the rest.
    Quantising RGB to 256 for terminals without truecolor is a `Backend` concern,
    in M3.
-3. **Query timeout.** Settled by a spike in its own PR after M3, before M4. Leaning
-   towards bounding each query with `read_timeout` rather than changing
-   `with_raw_input`, which `ScrollRegion` relies on; to confirm that a raw tty
-   honours it on all three platforms.
+3. **Query timeout.** A `read_timeout` on the input bounds each reply, 1 second
+   by default, and `with_raw_input` is unchanged. A spike confirmed it on macOS
+   and Linux; Windows is untested and recorded in `SCOPE.md`. Replies arriving
+   after a timeout are handled in M4 by reading through the DA1 reply.
 4. **Width table source.** A generator script in `scripts/`, run by hand, its
    output committed with the Unicode version recorded in it.
-5. **Releases.** None until M3, then 0.8.0 with Vision marked experimental, then
+5. **Releases.** None until M4, then 0.8.0 with Vision marked experimental, then
    one per milestone.
 6. **This plan** lives here, beside the design, until Vision is done.
 
