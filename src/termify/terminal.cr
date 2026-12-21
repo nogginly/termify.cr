@@ -6,9 +6,9 @@ module Termify
     # How long a query waits for its whole reply by default.
     DEFAULT_QUERY_TIMEOUT = 1.second
 
-    # Upper bound on characters read while awaiting a cursor position report.
-    # A well-formed reply is "ESC [ <row> ; <col> R" -- far shorter than this.
-    private READ_LIMIT = 32
+    # Default upper bound on characters read for one reply. A cursor position
+    # report, "ESC [ <row> ; <col> R", is far shorter than this.
+    DEFAULT_READ_LIMIT = 32
 
     # The row field of a cursor position report.
     private CURSOR_REPORT = /\[(\d+);/
@@ -52,27 +52,63 @@ module Termify
     # to answer, so this returns `DEFAULT_CURSOR_ROW` rather than waiting. It
     # returns the same when no reply arrives within `query_timeout`.
     def cursor_row : Int32
-      return DEFAULT_CURSOR_ROW unless interactive?
+      query("\e[6n", 'R').try(&.match(CURSOR_REPORT)).try(&.[1].to_i?) || DEFAULT_CURSOR_ROW
+    end
+
+    # Write *request* and return the reply, up to *terminator* and not including
+    # it, reading at most *limit* characters. Returns nil without writing when
+    # `interactive?` is false, and nil when the whole reply has not arrived
+    # within `query_timeout`. The input is in raw mode while the reply is read.
+    def query(request : String, terminator : Char, limit : Int32 = DEFAULT_READ_LIMIT) : String?
+      return unless interactive?
 
       with_raw_input do
-        output << "\e[6n"
+        output << request
         output.flush
-        read_reply('R').try(&.match(CURSOR_REPORT)).try(&.[1].to_i?) || DEFAULT_CURSOR_ROW
+        read_reply(terminator, limit)
+      end
+    end
+
+    # Restores the input's settings from before `#enter_raw_input`. Restoring
+    # twice is harmless, so a signal handler and an `ensure` may both call it.
+    class RawInput
+      @restored = false
+
+      def initialize(&@restore : ->)
+      end
+
+      def restore : Nil
+        return if @restored
+        @restored = true
+        @restore.call
+      end
+    end
+
+    # Run the block with the input in raw mode: no line buffering, no echo.
+    # Signal keys such as Ctrl-C still raise signals. The previous settings are
+    # restored afterwards, even on exception. An input that is not a terminal
+    # is left alone. Returns the block's value.
+    def with_raw_input(&)
+      raw = enter_raw_input
+      begin
+        yield
+      ensure
+        raw.restore
       end
     end
 
     # Read a reply up to *terminator*, which is not included. Stops early at
-    # the end of input or after `READ_LIMIT` characters, returning what came.
+    # the end of input or after *limit* characters, returning what came.
     # Returns nil when the whole reply has not arrived within `query_timeout`.
     # The input's own read timeout is restored afterwards.
-    private def read_reply(terminator : Char) : String?
+    private def read_reply(terminator : Char, limit : Int32) : String?
       device = input
       timed = device.as?(IO::FileDescriptor)
       previous = timed.try(&.read_timeout)
       deadline = Time.instant + query_timeout
       begin
         String.build do |reply|
-          READ_LIMIT.times do
+          limit.times do
             timed.try { |descriptor| descriptor.read_timeout = {deadline - Time.instant, 1.millisecond}.max }
             char = device.read_char
             break if char.nil? || char == terminator
