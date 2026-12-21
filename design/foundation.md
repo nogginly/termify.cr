@@ -34,10 +34,18 @@ before it writes anything; overriding it is how a spec reaches the reply parsing
 with both ends in memory. Raw mode is gated separately, on whether the input is
 a file descriptor attached to a tty, because a spec that answers `interactive?`
 with yes must not thereby put the real terminal into raw mode. `cursor_row`
-returns `DEFAULT_CURSOR_ROW` when ungated, and bounds the read besides. A terminal that
-receives the query and declines to answer will still block, because
-`with_raw_input` sets `VMIN` 1 and `VTIME` 0; a real timeout means changing that
-contract, which `ScrollRegion` also depends on.
+returns `DEFAULT_CURSOR_ROW` when ungated, and bounds the read besides.
+
+A reply is also bounded in time. `with_raw_input` keeps `VMIN` 1 and `VTIME` 0,
+which `ScrollRegion` depends on; the bound comes instead from `read_timeout` on
+the input, set per character to whatever remains of `query_timeout` (1 second by
+default) and restored afterwards. A terminal that never answers costs one
+timeout and the query's default answer. On Unix this works because Crystal opens
+a terminal on stdin as a non-blocking descriptor run by its event loop, and raw
+mode does not change that. A spec reaches it with one end of an `IO.pipe` that is
+never written. A local reply was measured at 27 ms on macOS and 80 ms on Linux,
+so the default leaves room for a slow ssh link; firing too early is the worse
+failure, because it silently answers with a default.
 
 `size` asks a third question: is the output a device that can be measured? It
 needs no reply and touches only the output, so it answers even when the input is
@@ -77,6 +85,12 @@ situation is recognisable when it recurs.
 `include` does not forward `def self.*` methods — they stay on the defining module.
 `ANSI.cursor_up` cannot work merely because `Cursor` was included into `ANSI`;
 `ANSI::Cursor.up` is the only valid call site.
+
+**Symptom: characters such as `[12;1R` appear as if the user had typed them.**
+A reply that arrives after its query timed out is still in the input, and the
+next read takes it as typing. Discarding pending input after a timeout only
+narrows the window, since a reply can arrive later still. The fix is to read
+replies until an answer every terminal gives, which is how `Session` negotiates.
 
 **Symptom: a Windows override of a `Terminal` method is silently ignored, or
 `previous_def` fails to find anything.** The platform files reopen the same class

@@ -3,6 +3,9 @@ module Termify
     # Row reported when the terminal cannot be asked, or answers unintelligibly.
     DEFAULT_CURSOR_ROW = 1
 
+    # How long a query waits for its whole reply by default.
+    DEFAULT_QUERY_TIMEOUT = 1.second
+
     # Upper bound on characters read while awaiting a cursor position report.
     # A well-formed reply is "ESC [ <row> ; <col> R" -- far shorter than this.
     private READ_LIMIT = 32
@@ -32,6 +35,10 @@ module Termify
     getter input : IO
     getter output : IO
 
+    # How long a query waits for its whole reply before giving up and using its
+    # default answer. Applies only when the input is a file descriptor.
+    property query_timeout : Time::Span = DEFAULT_QUERY_TIMEOUT
+
     # True when both ends are a terminal, and so when a query may be asked at
     # all. Overriding this is how a spec reaches the code beyond the gate.
     def interactive? : Bool
@@ -42,21 +49,40 @@ module Termify
     #
     # Asking requires a terminal on both ends: the query goes to the output and
     # the reply arrives on the input. Where either is redirected there is nobody
-    # to answer, so this returns `DEFAULT_CURSOR_ROW` rather than waiting.
+    # to answer, so this returns `DEFAULT_CURSOR_ROW` rather than waiting. It
+    # returns the same when no reply arrives within `query_timeout`.
     def cursor_row : Int32
       return DEFAULT_CURSOR_ROW unless interactive?
 
       with_raw_input do
         output << "\e[6n"
         output.flush
-        response = String.build do |str_io|
+        read_reply('R').try(&.match(CURSOR_REPORT)).try(&.[1].to_i?) || DEFAULT_CURSOR_ROW
+      end
+    end
+
+    # Read a reply up to *terminator*, which is not included. Stops early at
+    # the end of input or after `READ_LIMIT` characters, returning what came.
+    # Returns nil when the whole reply has not arrived within `query_timeout`.
+    # The input's own read timeout is restored afterwards.
+    private def read_reply(terminator : Char) : String?
+      device = input
+      timed = device.as?(IO::FileDescriptor)
+      previous = timed.try(&.read_timeout)
+      deadline = Time.instant + query_timeout
+      begin
+        String.build do |reply|
           READ_LIMIT.times do
-            char = input.read_char
-            break if char.nil? || char == 'R'
-            str_io << char
+            timed.try { |descriptor| descriptor.read_timeout = {deadline - Time.instant, 1.millisecond}.max }
+            char = device.read_char
+            break if char.nil? || char == terminator
+            reply << char
           end
         end
-        response.match(CURSOR_REPORT).try(&.[1].to_i?) || DEFAULT_CURSOR_ROW
+      rescue IO::TimeoutError
+        nil
+      ensure
+        timed.try(&.read_timeout=(previous))
       end
     end
 

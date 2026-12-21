@@ -42,5 +42,8 @@ pattern rather than inventing a second one: the `IO` pair supplied at
 construction, `interactive?` as the gate on asking, and the separate tty check
 before raw mode. Overriding `interactive?` is how a spec reaches the reply parsing
 with both ends in memory. See [foundation](../foundation.md#1-terminal-and-ansi).
-A query that is never answered still blocks -- see
-[open questions](./README.md#3-open-questions).
+A query that is never answered costs one `query_timeout` and its default answer.
+To avoid waiting on every unsupported feature, each feature query is followed by
+DA1 (`\e[c`), which every terminal answers: a DA1 reply with no feature reply
+before it means the feature is unsupported. Reading through the DA1 reply also
+consumes any late reply, which would otherwise be read as typing.
