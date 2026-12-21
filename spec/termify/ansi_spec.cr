@@ -83,6 +83,38 @@ Spectator.describe Termify::ANSI do
     end
   end
 
+  describe ".fg (ColorANSI)" do
+    it "uses the colour's own code, and 39 for the terminal's default" do
+      expect([Termify::ANSI.fg(Colorize::ColorANSI::Red), Termify::ANSI.fg(Colorize::ColorANSI::Default)])
+        .to eq(["\e[31m", "\e[39m"])
+    end
+  end
+
+  describe ".bg (ColorANSI)" do
+    it "adds 10 to the colour's code, giving 49 for the terminal's default" do
+      expect([Termify::ANSI.bg(Colorize::ColorANSI::Red), Termify::ANSI.bg(Colorize::ColorANSI::Default)])
+        .to eq(["\e[41m", "\e[49m"])
+    end
+  end
+
+  describe ".fg_params and .bg_params" do
+    it "are the sequences' parameters, without the escape" do
+      colors = [Colorize::ColorANSI::Red, Termify::ANSI::Color256::Red, Colorize::ColorRGB.new(1, 2, 3)] of Termify::ANSI::Color
+      expect(colors.map { |color| {Termify::ANSI.fg_params(color), Termify::ANSI.bg_params(color)} })
+        .to eq([{"31", "41"}, {"38;5;9", "48;5;9"}, {"38;2;1;2;3", "48;2;1;2;3"}])
+    end
+  end
+
+  describe ".sgr" do
+    it "wraps parameters in one sequence" do
+      expect(Termify::ANSI.sgr("0;1;38;5;3")).to eq("\e[0;1;38;5;3m")
+    end
+
+    it "is empty for no parameters, rather than a reset" do
+      expect(Termify::ANSI.sgr("")).to be_empty
+    end
+  end
+
   describe ".repeat" do
     it "returns empty string for n=0" do
       expect(Termify::ANSI.repeat("-", 0)).to eq("")
