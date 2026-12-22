@@ -28,5 +28,11 @@ module Termify::ANSI
     def self.end_synchronized_update : String
       "\e[?2026l"
     end
+
+    # Ask whether mode 2026 is supported (DECRQM). A terminal that knows the
+    # request replies `ESC [ ? 2026 ; <state> $ y`; one that does not, ignores it.
+    def self.request_synchronized_update_mode : String
+      "\e[?2026$p"
+    end
   end
 end

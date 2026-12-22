@@ -7,6 +7,17 @@ private class ScriptedTerminal < Termify::Terminal
   end
 end
 
+# A terminal that counts how often raw input is entered and restored.
+private class CountingRawTerminal < Termify::Terminal
+  getter entered = 0
+  getter restored = 0
+
+  def enter_raw_input : Termify::Terminal::RawInput
+    @entered += 1
+    Termify::Terminal::RawInput.new { @restored += 1 }
+  end
+end
+
 # A terminal whose output device reports a fixed size, or nothing.
 private class MeasuredTerminal < Termify::Terminal
   def initialize(@reported : Termify::Terminal::Size?)
@@ -104,6 +115,48 @@ Spectator.describe Termify::Terminal do
     it "is false when the ends are not a terminal" do
       term = Termify::Terminal.new(IO::Memory.new, IO::Memory.new)
       expect(term.interactive?).to be_false
+    end
+  end
+
+  describe "#query" do
+    it "returns nil without writing when the terminal is not interactive" do
+      written = IO::Memory.new
+      term = Termify::Terminal.new(IO::Memory.new("reply;"), written)
+      expect({term.query("ask", ';'), written.to_s}).to eq({nil, ""})
+    end
+
+    it "writes the request and returns the reply up to the terminator" do
+      written = IO::Memory.new
+      term = ScriptedTerminal.new(IO::Memory.new("\e[?62;22c rest"), written)
+      expect({term.query("\e[c", 'c'), written.to_s}).to eq({"\e[?62;22", "\e[c"})
+    end
+
+    it "reads no more than the limit given" do
+      input = IO::Memory.new("x" * 50 + "c")
+      term = ScriptedTerminal.new(input, IO::Memory.new)
+      expect({term.query("ask", 'c', 40), input.pos}).to eq({"x" * 40, 40})
+    end
+  end
+
+  describe "#with_raw_input" do
+    it "returns the block's value and restores raw input once" do
+      term = CountingRawTerminal.new(IO::Memory.new, IO::Memory.new)
+      expect({term.with_raw_input { 42 }, term.entered, term.restored}).to eq({42, 1, 1})
+    end
+
+    it "restores raw input when the block raises" do
+      term = CountingRawTerminal.new(IO::Memory.new, IO::Memory.new)
+      expect { term.with_raw_input { raise "boom" } }.to raise_error(Exception, "boom")
+      expect(term.restored).to eq(1)
+    end
+  end
+
+  describe Termify::Terminal::RawInput do
+    it "restores only once, however often it is asked" do
+      count = 0
+      raw = Termify::Terminal::RawInput.new { count += 1 }
+      2.times { raw.restore }
+      expect(count).to eq(1)
     end
   end
 

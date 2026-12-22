@@ -89,6 +89,17 @@ unchanged frame must write 0 bytes.
 crystal run samples/vision/frames.cr
 ```
 
+### `samples/vision/bounce`
+
+Bounces a box around the alternate screen at about 30 frames a second, showing
+the last frame's size in bytes. `q` quits, `x` raises an exception, and Ctrl-C
+sends SIGINT; each must leave a clean shell that echoes normally. Ctrl-Z is not
+handled yet.
+
+```sh
+crystal run samples/vision/bounce.cr
+```
+
 ### `samples/test01`
 
 This is a test app that has a Markdown string that it renders. I've been tweaking the Markdown to test aspects of the rendering.

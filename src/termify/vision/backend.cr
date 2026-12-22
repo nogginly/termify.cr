@@ -13,10 +13,11 @@ module Termify::Vision
     # Where the cursor is, or nil when unknown.
     @pen : {Int32, Int32}? = nil
 
-    # Wrap each frame in DEC mode 2026 when *synchronized* is true.
-    def initialize(@io : IO, @synchronized : Bool = false)
+    # Wrap each frame in DEC mode 2026 when *synchronized* is true. Send RGB
+    # colours as the nearest of the 256 palette colours unless *truecolor*.
+    def initialize(@io : IO, @synchronized : Bool = false, truecolor : Bool = true)
       @frame = IO::Memory.new
-      @sgr = SgrState.new
+      @sgr = SgrState.new(truecolor)
     end
 
     def begin_frame : Nil

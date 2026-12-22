@@ -47,29 +47,26 @@ module Termify
     # but is needed for Windows
     def restore_console; end
 
-    # Temporarily switch input to raw + VT mode, yield, then restore input mode.
-    # Output mode is left as-is (already set up by setup_console).
-    def with_raw_input(&)
-      # A memory or pipe input has no mode to change; run the block as-is
+    # Put the input in raw mode and return the `RawInput` that undoes it. An
+    # input that is not a terminal is left alone.
+    def enter_raw_input : RawInput
+      # A memory or pipe input has no mode to change
       device = input
-      return yield unless device.is_a?(IO::FileDescriptor) && device.tty?
+      return RawInput.new { } unless device.is_a?(IO::FileDescriptor) && device.tty?
 
-      # Save current terminal settings
-      LibC.tcgetattr(device.fd, out old_termios)
-      raw = old_termios
+      fd = device.fd
+      LibC.tcgetattr(fd, out saved)
+      raw = saved
 
-      # Disable canonical mode and echo
+      # Disable canonical mode and echo; signal keys still raise signals
       raw.c_lflag &= ~(LibC::ICANON | LibC::ECHO)
       raw.c_cc[VMIN] = 1  # read at least 1 char
-      raw.c_cc[VTIME] = 0 # no timeout
+      raw.c_cc[VTIME] = 0 # no timeout; replies are bounded by read_timeout
 
-      LibC.tcsetattr(device.fd, LibC::TCSANOW, pointerof(raw))
-
-      begin
-        yield
-      ensure
-        # Always restore, even on exception
-        LibC.tcsetattr(device.fd, LibC::TCSANOW, pointerof(old_termios))
+      LibC.tcsetattr(fd, LibC::TCSANOW, pointerof(raw))
+      RawInput.new do
+        restored = saved
+        LibC.tcsetattr(fd, LibC::TCSANOW, pointerof(restored))
       end
     end
   end

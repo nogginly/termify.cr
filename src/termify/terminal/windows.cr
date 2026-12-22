@@ -65,22 +65,19 @@
         @orig_out_mode = nil
       end
 
-      # Temporarily switch input to raw + VT mode, yield, then restore input mode.
-      # Output mode is left as-is (already set up by setup_console).
-      def with_raw_input(&)
-        # A memory or pipe input has no console mode to change; run the block as-is
+      # Put the input in raw mode and return the `RawInput` that undoes it. An
+      # input that is not a console is left alone. Output mode is left as-is
+      # (already set up by setup_console).
+      def enter_raw_input : RawInput
+        # A memory or pipe input has no console mode to change
         handle = console_handle(input)
-        return yield unless handle
+        return RawInput.new { } unless handle
 
         WinCon.GetConsoleMode(handle, out old_mode)
         raw_in = ENABLE_VIRTUAL_TERMINAL_INPUT # no line buffering, no echo, VT responses pass through
         WinCon.SetConsoleMode(handle, raw_in)
         WinCon.FlushConsoleInputBuffer(handle)
-        begin
-          yield
-        ensure
-          WinCon.SetConsoleMode(handle, old_mode)
-        end
+        RawInput.new { WinCon.SetConsoleMode(handle, old_mode) }
       end
 
       def color_supported? : Bool

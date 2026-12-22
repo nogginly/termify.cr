@@ -69,6 +69,16 @@ Spectator.describe Termify::Vision::Backend do
     expect(frame(surface, Span.new(0, 0, 1), synchronized: true)).to eq("\e[?2026h\e[H\e[0ma\e[?2026l")
   end
 
+  it "reduces RGB to the palette when told the terminal lacks truecolor" do
+    Painter.new(surface).text(0, 1, "z", Style.new(fg: Colorize::ColorRGB.new(255, 0, 0)))
+    io = IO::Memory.new
+    backend = Backend.new(io, truecolor: false)
+    backend.begin_frame
+    backend.draw(surface, Span.new(0, 1, 1))
+    backend.end_frame
+    expect(io.to_s).to eq("\e[2;1H\e[0;38;5;196mz")
+  end
+
   it "writes and flushes once per frame" do
     io = RecordingIO.new
     backend = Backend.new(io)

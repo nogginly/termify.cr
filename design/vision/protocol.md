@@ -37,6 +37,19 @@ painful:
 - **Capability detection.** `Terminal` half-answers this already via `ENV`. CSI u
   and 2026 need real queries with replies, which is `cursor_row`'s shape.
 
+`Session.open` takes a block and closes the session however the block ends;
+there is no manual close to forget. Opening negotiates `Capabilities`, then
+records each step it takes on an undo stack: raw input, the alternate screen, the
+hidden cursor. Closing first ends any synchronized update and resets the style,
+so a session interrupted mid-frame cannot leave the display frozen or coloured,
+then undoes the stack in reverse. SIGINT, SIGTERM and SIGHUP close the session
+and exit with 128 plus the signal number; a normal close returns those signals to
+their default handlers, since Crystal cannot recover a previous one. Raw mode is
+entered with `Terminal#enter_raw_input` rather than the block form, because
+`exit` from a signal handler does not run the `ensure` of a block another fiber
+is in. Ctrl-Z is not yet handled: suspending needs the session undone, and
+resuming needs it redone and `full_repaint!`, which arrive with input.
+
 Every session query is write-a-request, read-a-reply, and inherits `Terminal`'s
 pattern rather than inventing a second one: the `IO` pair supplied at
 construction, `interactive?` as the gate on asking, and the separate tty check

@@ -15,10 +15,14 @@ already supplies the context.
 `Terminal` is one class, not a hierarchy. `terminal.cr` holds the platform-neutral
 behaviour and then requires exactly one of `terminal/unix.cr` or
 `terminal/windows.cr`, chosen at compile time; each reopens the class and adds what
-its platform needs. `with_raw_input` arrives from `tcgetattr`/`tcsetattr` on Unix,
-and on Windows from console modes plus a `FlushConsoleInputBuffer` before yielding
-so queued input cannot corrupt the `\e[6n` cursor-position reply. A target that is
-neither raises at compile time.
+its platform needs. `enter_raw_input` arrives from `tcgetattr`/`tcsetattr` on Unix,
+and on Windows from console modes plus a `FlushConsoleInputBuffer` so queued input
+cannot corrupt a query's reply. A target that is neither raises at compile time.
+
+`enter_raw_input` returns a `RawInput` that restores the previous settings and
+does nothing when asked twice, so a signal handler and an `ensure` can both call
+it; `with_raw_input` is the block form built on it. Raw mode turns off line
+buffering and echo only: signal keys such as Ctrl-C still raise signals.
 
 `Termify.terminal` memoises a singleton of that class.
 
@@ -29,9 +33,11 @@ addressing different devices.
 
 Any query of this shape -- write a request, read a reply -- needs a terminal on
 *both* ends, since the request leaves by the output and the answer arrives on the
-input. `interactive?` is that condition, named once and asked by `cursor_row`
-before it writes anything; overriding it is how a spec reaches the reply parsing
-with both ends in memory. Raw mode is gated separately, on whether the input is
+input. `interactive?` is that condition, named once and asked by `query` before
+it writes anything; overriding it is how a spec reaches the reply parsing with
+both ends in memory. `query(request, terminator, limit)` is the one place a reply
+is read; `cursor_row` is built on it. `output_tty?` asks only about the output,
+for callers that draw but need not ask. Raw mode is gated separately, on whether the input is
 a file descriptor attached to a tty, because a spec that answers `interactive?`
 with yes must not thereby put the real terminal into raw mode. `cursor_row`
 returns `DEFAULT_CURSOR_ROW` when ungated, and bounds the read besides.
