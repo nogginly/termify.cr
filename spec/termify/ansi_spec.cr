@@ -105,6 +105,12 @@ Spectator.describe Termify::ANSI do
     end
   end
 
+  describe "DEVICE_ATTRIBUTES_REQUEST" do
+    it "is the primary device attributes request" do
+      expect(Termify::ANSI::DEVICE_ATTRIBUTES_REQUEST).to eq("\e[c")
+    end
+  end
+
   describe ".sgr" do
     it "wraps parameters in one sequence" do
       expect(Termify::ANSI.sgr("0;1;38;5;3")).to eq("\e[0;1;38;5;3m")

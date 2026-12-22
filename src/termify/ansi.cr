@@ -24,6 +24,11 @@ module Termify
     STRIKETHROUGH = "\e[9m"
     REVERSE       = "\e[7m"
 
+    # Primary Device Attributes request (DA1). Every terminal answers it, with a
+    # reply ending in `c`, so it marks the end of the replies to anything sent
+    # before it.
+    DEVICE_ATTRIBUTES_REQUEST = "\e[c"
+
     # SGR parameter codes, for building one combined sequence with `.sgr`.
     module SGR
       RESET            =  0

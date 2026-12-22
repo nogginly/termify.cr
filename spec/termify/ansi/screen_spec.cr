@@ -35,4 +35,10 @@ Spectator.describe Termify::ANSI::Screen do
         .to eq({"\e[?2026h", "\e[?2026l"})
     end
   end
+
+  describe ".request_synchronized_update_mode" do
+    it "asks for the state of mode 2026" do
+      expect(Termify::ANSI::Screen.request_synchronized_update_mode).to eq("\e[?2026$p")
+    end
+  end
 end
