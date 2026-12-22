@@ -1,8 +1,9 @@
 # Termify::Vision -- Design notes
 
-Status: **experimental**. Cells, painting, emission and the session are built;
-input and windowing are design only. These documents hold the settled decisions,
-their reasoning, and what is still open.
+Status: **experimental**. Cells, painting, emission and the session are built.
+Input can be decoded but no session reads it yet, and windowing is design only.
+These documents hold the settled decisions, their reasoning, and what is still
+open.
 
 Named for Borland's Turbo Vision, which got the layering right in 1990 on hardware
 that gave it no room to be wrong. Its lesson, and this design's organising idea:
@@ -16,6 +17,7 @@ File                        |Covers
 [protocol.md](./protocol.md)|Vocabulary versus conversation; `Session`
 [cells.md](./cells.md)      |Geometry, cells and wide glyphs          
 [emission.md](./emission.md)|Damage, spans, SGR state, frames         
+[input.md](./input.md)      |Events and the decoder                   
 
 ---
 
@@ -64,9 +66,9 @@ graph TD
         SGR["SGR state<br/>emit only what changed"]
     end
 
-    subgraph input["Vision -- input (design only)"]
+    subgraph input["Vision -- input (decoder only)"]
         RAW["RawInput<br/>bytes from tty"]
-        DEC["Decoder<br/>keys, mouse, resize, paste"]
+        DEC["Decoder<br/>keys, mouse, paste"]
         EV["Event"]
     end
 

@@ -19,7 +19,7 @@ answered, what to do when it lies, and unwinding everything on exit. Stateful,
 order-dependent, must nest and reverse. That belongs in `Vision::Session`.
 
 The test for which side something falls on: **can it be a constant?**
-`ANSI::Keyboard::PUSH_CSI_U` can. "Does this terminal support CSI u" cannot.
+`ANSI::Keyboard.push_csi_u` can. "Does this terminal support CSI u" cannot.
 
 Three things belong in the session from the start, because retrofitting them is
 painful:
