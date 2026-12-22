@@ -66,6 +66,20 @@ Spectator.describe Termify::Vision::Session do
     expect(written.to_s).to eq(negotiate + enter + leave)
   end
 
+  it "leaves the process's signal handlers alone when told not to trap signals" do
+    handler = ->(_signal : Signal) { }
+    Signal::TERM.trap(&handler)
+    Session.open(SessionTerminal.new, trap_signals: false) { }
+    found = Signal::TERM.trap_handler?
+    Signal::TERM.reset
+    expect(found).to eq(handler)
+  end
+
+  it "traps signals for the length of the session only" do
+    during = Session.open(SessionTerminal.new) { !Signal::TERM.trap_handler?.nil? }
+    expect({during, Signal::TERM.trap_handler?.nil?}).to eq({true, true})
+  end
+
   it "refuses an output that is not a terminal, writing nothing" do
     written = IO::Memory.new
     term = Termify::Terminal.new(IO::Memory.new, written)
