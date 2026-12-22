@@ -19,6 +19,11 @@ module Termify::Vision
     # Nil when the terminal's style is unknown.
     @current : Style? = nil
 
+    # Send RGB colours as they are when *truecolor* is true; otherwise send the
+    # nearest of the 256 palette colours.
+    def initialize(@truecolor : Bool = true)
+    end
+
     # Forget the terminal's style, so the next transition starts with a reset.
     def reset : Nil
       @current = nil
@@ -34,15 +39,21 @@ module Termify::Vision
       codes = [] of String
       if from
         changed_attributes(from.attrs, style.attrs, codes)
-        codes << ANSI.fg_params(style.fg) unless from.fg == style.fg
-        codes << ANSI.bg_params(style.bg) unless from.bg == style.bg
+        codes << ANSI.fg_params(palette(style.fg)) unless from.fg == style.fg
+        codes << ANSI.bg_params(palette(style.bg)) unless from.bg == style.bg
       else
         codes << ANSI::SGR::RESET.to_s
         changed_attributes(Style::Attr::None, style.attrs, codes)
-        codes << ANSI.fg_params(style.fg) unless style.fg == Style::DEFAULT_COLOR
-        codes << ANSI.bg_params(style.bg) unless style.bg == Style::DEFAULT_COLOR
+        codes << ANSI.fg_params(palette(style.fg)) unless style.fg == Style::DEFAULT_COLOR
+        codes << ANSI.bg_params(palette(style.bg)) unless style.bg == Style::DEFAULT_COLOR
       end
       ANSI.sgr(codes.join(';'))
+    end
+
+    # *color* as the terminal can show it.
+    private def palette(color : ANSI::Color) : ANSI::Color
+      return color if @truecolor
+      color.is_a?(Colorize::ColorRGB) ? ANSI.nearest_256(color) : color
     end
 
     # Append the codes that turn attributes off or on going from *from* to

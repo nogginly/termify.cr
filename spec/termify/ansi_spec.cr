@@ -111,6 +111,23 @@ Spectator.describe Termify::ANSI do
     end
   end
 
+  describe ".nearest_256" do
+    it "maps colours on the cube to their own entries" do
+      colors = [{0, 0, 0}, {255, 255, 255}, {255, 0, 0}, {0, 135, 255}]
+      expect(colors.map { |(red, green, blue)| Termify::ANSI.nearest_256(Colorize::ColorRGB.new(red.to_u8, green.to_u8, blue.to_u8)).value })
+        .to eq([16_u8, 231_u8, 196_u8, 33_u8])
+    end
+
+    it "prefers the grey ramp for greys between cube levels" do
+      expect([{8, 8, 8}, {128, 128, 128}].map { |(red, green, blue)| Termify::ANSI.nearest_256(Colorize::ColorRGB.new(red.to_u8, green.to_u8, blue.to_u8)).value })
+        .to eq([232_u8, 244_u8])
+    end
+
+    it "picks the nearest cube colour for colours off the cube" do
+      expect(Termify::ANSI.nearest_256(Colorize::ColorRGB.new(200, 100, 50)).value).to eq(167_u8)
+    end
+  end
+
   describe ".sgr" do
     it "wraps parameters in one sequence" do
       expect(Termify::ANSI.sgr("0;1;38;5;3")).to eq("\e[0;1;38;5;3m")

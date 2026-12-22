@@ -54,7 +54,7 @@ module Termify::Vision
       @capabilities = Capabilities.negotiate(terminal)
       size = terminal.size
       @surface = Surface.new(size.columns, size.rows)
-      @backend = Backend.new(terminal.output, @capabilities.synchronized_output?)
+      @backend = Backend.new(terminal.output, @capabilities.synchronized_output?, @capabilities.truecolor?)
     end
 
     # Send the terminal whatever changed in `surface` since the last frame.

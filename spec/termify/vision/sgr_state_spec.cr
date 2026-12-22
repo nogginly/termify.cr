@@ -50,6 +50,16 @@ Spectator.describe Termify::Vision::SgrState do
     expect(transitions(Style.new(fg: red, bg: blue), Style.new(fg: blue, bg: blue))[1]).to eq("\e[34m")
   end
 
+  it "sends RGB as the nearest palette colour without truecolor" do
+    rgb = Style.new(fg: Colorize::ColorRGB.new(255, 0, 0), bg: Colorize::ColorRGB.new(128, 128, 128))
+    expect([SgrState.new(truecolor: false), SgrState.new].map(&.transition(rgb)))
+      .to eq(["\e[0;38;5;196;48;5;244m", "\e[0;38;2;255;0;0;48;2;128;128;128m"])
+  end
+
+  it "leaves other colours alone without truecolor" do
+    expect(SgrState.new(truecolor: false).transition(Style.new(fg: Colorize::ColorANSI::Red))).to eq("\e[0;31m")
+  end
+
   it "starts again from a reset after #reset" do
     state = SgrState.new
     state.transition(Style.new(attrs: Attr::Bold))

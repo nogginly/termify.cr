@@ -79,6 +79,29 @@ module Termify
       end
     end
 
+    # Levels of each channel in the 6x6x6 cube of the 256-colour palette.
+    private CUBE_LEVELS = {0, 95, 135, 175, 215, 255}
+
+    # The palette entry closest to *color*: the nearest colour of the 6x6x6
+    # cube (16-231) or of the grey ramp (232-255), whichever is closer.
+    def self.nearest_256(color : Colorize::ColorRGB) : Colorize::Color256
+      channels = {color.red, color.green, color.blue}.map(&.to_i)
+      levels = channels.map { |value| (0..5).min_by { |level| (CUBE_LEVELS[level] - value).abs } }
+      cube = levels.map { |level| CUBE_LEVELS[level] }
+      grey_step = ((channels.sum // 3 - 8) / 10).round.to_i.clamp(0, 23)
+      grey = 8 + 10 * grey_step
+
+      if distance(channels, {grey, grey, grey}) < distance(channels, cube)
+        Colorize::Color256.new((232 + grey_step).to_u8)
+      else
+        Colorize::Color256.new((16 + 36 * levels[0] + 6 * levels[1] + levels[2]).to_u8)
+      end
+    end
+
+    private def self.distance(first : {Int32, Int32, Int32}, second : {Int32, Int32, Int32}) : Int32
+      first.zip(second).sum { |(left, right)| (left - right) ** 2 }
+    end
+
     def self.fg(color : ANSI::Color) : String
       sgr(fg_params(color))
     end
