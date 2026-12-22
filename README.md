@@ -1,6 +1,7 @@
 # Termify.cr
 
 A Crystal shard for rendering Markdown to terminal, with an emphasis on _streaming_ for the most part.
+It also has an experimental layer, Vision, for full-screen terminal apps.
 
 ## AI Usage
 
@@ -126,6 +127,28 @@ handler that raises will not stop the render.
 
 See [`md2term`](./samples/md2term.cr) for a working spinner, which reads slowly
 enough that you can watch it.
+
+### Full-screen apps (experimental)
+
+Vision is a layer for full-screen terminal apps. It is opt-in and loads nothing
+else from Termify, and its API may change before 1.0.
+
+```crystal
+require "termify/vision"
+
+Termify::Vision::Session.open do |session|
+  Termify::Vision::Painter.new(session.surface).text(0, 0, "Hello, 漢字")
+  session.present
+  sleep 2.seconds
+end
+```
+
+`Session.open` takes over the screen and gives it back however the block ends,
+including on an exception or Ctrl-C. Each `present` sends only the cells that
+changed since the last one.
+
+See [`samples/vision`](./samples/vision) for a demo of each part, ending with
+[`bounce`](./samples/vision/bounce.cr).
 
 ## Credits
 
