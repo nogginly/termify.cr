@@ -14,8 +14,8 @@ M0 Groundwork|Done
 M1 Cells     |Done       
 M2 Painting  |Done       
 M3 Emission  |Done       
-M4 Session   |Next       
-M5 Input     |Not started
+M4 Session   |Done       
+M5 Input     |Next       
 M6 Windowing |Not started
 
 ## The rule for demonstrations
@@ -99,10 +99,12 @@ the real terminal, so the result can be compared by eye.
 
 ### M4. Session
 
-Negotiation, `Capabilities`, the teardown stack (alternate screen, raw mode,
-cursor visibility, sync output), unwinding on exception and on SIGINT. Each
-feature query is followed by DA1, so an unsupported feature is known when DA1
-answers rather than when the timeout fires. Then release 0.8.0.
+`Terminal#query` and `enter_raw_input`. `Capabilities` negotiates synchronized
+output, ended by DA1, and takes truecolor from the environment; without it, RGB
+is reduced to the 256-colour palette. `Session.open` takes a block, records raw
+input, the alternate screen and the hidden cursor on an undo stack, and undoes
+them in reverse on return, exception, SIGINT, SIGTERM or SIGHUP. Then release
+0.8.0, as its own PR.
 
 **Demo:** `bounce.cr` animates a box at 30 fps in the alternate screen, showing
 bytes per frame in a corner. Ctrl-C, or an exception raised on a key press, must
@@ -111,7 +113,9 @@ return a clean shell: run `reset`-free, type, and see normal echo.
 ### M5. Input
 
 Raw bytes, a decoder for keys, mouse, resize and paste, and `Event`. Resize
-triggers `full_repaint!`.
+triggers `full_repaint!`. Ctrl-Z suspends the session cleanly, undoing it before
+stopping and redoing it with `full_repaint!` on resume. Negotiate CSI u, bracketed
+paste and mouse reporting, each followed by DA1 as in M4.
 
 **Demo:** `events.cr` shows the last ten events decoded, live. Click, drag,
 paste a multi-line block, resize the window.

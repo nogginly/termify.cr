@@ -35,3 +35,5 @@ targets:
     main: samples/vision/paint.cr
   vision_frames:
     main: samples/vision/frames.cr
+  vision_bounce:
+    main: samples/vision/bounce.cr
