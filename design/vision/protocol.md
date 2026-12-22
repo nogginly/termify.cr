@@ -44,7 +44,8 @@ hidden cursor. Closing first ends any synchronized update and resets the style,
 so a session interrupted mid-frame cannot leave the display frozen or coloured,
 then undoes the stack in reverse. SIGINT, SIGTERM and SIGHUP close the session
 and exit with 128 plus the signal number; a normal close returns those signals to
-their default handlers, since Crystal cannot recover a previous one. Raw mode is
+their default handlers. A session opened with `trap_signals: false` touches no
+handler, on opening or closing. Raw mode is
 entered with `Terminal#enter_raw_input` rather than the block form, because
 `exit` from a signal handler does not run the `ensure` of a block another fiber
 is in. Ctrl-Z is not yet handled: suspending needs the session undone, and

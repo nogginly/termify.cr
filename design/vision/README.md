@@ -1,7 +1,8 @@
 # Termify::Vision -- Design notes
 
-Status: **design only, no code**. Settled decisions, their reasoning, and what is
-still open.
+Status: **experimental**. Cells, painting, emission and the session are built;
+input and windowing are design only. These documents hold the settled decisions,
+their reasoning, and what is still open.
 
 Named for Borland's Turbo Vision, which got the layering right in 1990 on hardware
 that gave it no room to be wrong. Its lesson, and this design's organising idea:
@@ -63,13 +64,13 @@ graph TD
         SGR["SGR state<br/>emit only what changed"]
     end
 
-    subgraph input["Vision -- input (phase 2)"]
+    subgraph input["Vision -- input (design only)"]
         RAW["RawInput<br/>bytes from tty"]
         DEC["Decoder<br/>keys, mouse, resize, paste"]
         EV["Event"]
     end
 
-    subgraph win["Vision -- windowing (phase 3)"]
+    subgraph win["Vision -- windowing (design only)"]
         APP["App<br/>event loop"]
         VIEW["View tree<br/>draw / handle"]
         FOCUS["Focus + z-order"]

@@ -34,6 +34,7 @@ module Termify::Vision
 
     @undo = [] of Proc(Nil)
     @closed = false
+    @signals_trapped = false
 
     # Open a session on *terminal*, yield it, and close it however the block
     # ends. Returns the block's value. Specs pass `trap_signals: false` to
@@ -93,7 +94,7 @@ module Termify::Vision
         step.call
       end
       output.flush
-      SIGNALS.each(&.reset)
+      SIGNALS.each(&.reset) if @signals_trapped
     end
 
     # Write *enter* now and record *leave* for closing.
@@ -103,6 +104,7 @@ module Termify::Vision
     end
 
     private def install_signal_handlers : Nil
+      @signals_trapped = true
       SIGNALS.each do |signal|
         signal.trap do
           close
