@@ -42,7 +42,13 @@ module Termify
     # True when both ends are a terminal, and so when a query may be asked at
     # all. Overriding this is how a spec reaches the code beyond the gate.
     def interactive? : Bool
-      input.tty? && output.tty?
+      input.tty? && output_tty?
+    end
+
+    # True when the output is a terminal, so drawing on it makes sense. Unlike
+    # `interactive?`, says nothing about the input.
+    def output_tty? : Bool
+      output.tty?
     end
 
     # Return the row number of the cursor's current position.
