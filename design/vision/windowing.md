@@ -1,0 +1,133 @@
+# Termify Design -- Vision: windowing
+
+Part of the [Vision design](./README.md). Built so far: views, groups, focus and
+the application loop. Windows are not; [PLAN.md](./PLAN.md) has the steps.
+
+---
+
+## 1. A tree of views
+
+A `View` has `bounds`, draws itself with `draw(painter)`, and may act on an event in
+`handle`. A `Group` is a view that holds others. `App` runs a tree on a terminal, and
+is the only part that knows there is one, so specs drive a tree with events and
+compare a `Surface` as text.
+
+`App` holds a root view rather than being one. Any view can be the root: a group of
+components for a full-screen application, or later a desktop of windows.
+
+**A view lives in its own coordinates**, for drawing and for the mouse. Its parent
+passes it a painter whose (0, 0) is its corner, so a view cannot tell where it is on
+the screen, and does not change when it moves.
+
+Immediate mode was the alternative: one function draws everything and asks "was this
+clicked?" as it goes. It is less code for a form. But focus, stacking order and a drag
+in progress all have to outlive a frame, and overlap is its weak spot.
+
+**Everything is drawn every time, back to front.** There is no `invalidate`.
+`Session#present` already sends only the cells that changed, so the terminal sees no
+difference, and there is no call to forget. Repainting one view alone would also be
+harder than it sounds: it would paint over whatever overlaps it. This is the
+[emission](./emission.md) decision against damage tracking, one level up.
+
+Events that are already waiting are handled first, for up to 16 ms, then one frame is
+drawn. With a frame for each, a fast drag would queue them faster than a slow terminal
+can show them.
+
+---
+
+## 2. Focus
+
+Every group remembers one child as `current`. Following that from the root down gives
+the **focus chain**, and the view at its end is the focused one. So at most one view
+has the focus, and a group that loses the focus still knows which of its views to
+return to.
+
+A group in which nothing has been chosen uses the first child that can have the focus.
+This is worked out when asked, not stored, so there is no moment when a tree with a
+focusable view has no focus, and no order in which it must be built.
+
+Tab visits the focusable views in the order they were added. It is tried only after
+the focused view and its parents have declined it, so an editor that wants Tab simply
+handles it.
+
+Views are told of a change by comparing the focused view before and after each event.
+That catches every way for it to move, including the focused view being removed.
+
+---
+
+## 3. Where an event goes
+
+```mermaid
+graph TD
+    EVENT(["event"])
+    KIND{{"what kind?"}}
+
+    CHAIN["the focused view, then<br/>each parent in turn"]
+    KEYTAKEN{{"handled?"}}
+    TAB{{"Tab?"}}
+    MOVE["move the focus"]
+
+    PRESSED{{"drag or release?"}}
+    HOLDER["the view that took the press"]
+    UNDER["what is under the pointer,<br/>in reverse drawing order"]
+    TAKEN{{"handled, or a press<br/>on a focusable view?"}}
+
+    SIZE["root takes the new size,<br/>groups run layout"]
+    APP["App#on_event"]
+    FRAME(["one frame, once no event is waiting"])
+
+    EVENT --> KIND
+    KIND -->|"key, paste"| CHAIN --> KEYTAKEN
+    KEYTAKEN -->|yes| FRAME
+    KEYTAKEN -->|no| TAB
+    TAB -->|yes| MOVE --> FRAME
+    TAB -->|no| APP
+
+    KIND -->|mouse| PRESSED
+    PRESSED -->|yes| HOLDER --> FRAME
+    PRESSED -->|no| UNDER --> TAKEN
+    TAKEN -->|yes| FRAME
+    TAKEN -->|no| APP --> FRAME
+
+    KIND -->|resize| SIZE --> FRAME
+
+    classDef seam stroke:#c47f00,stroke-width:3px
+    class CHAIN,UNDER seam
+```
+
+**The mouse goes in reverse drawing order until something handles it**: the topmost
+view, then what is beneath it, then their parent, which was drawn before them all. So
+one rule covers both a click falling through a cosmetic label onto a button, and a
+click on a group's empty space reaching the group. A view is transparent to the mouse
+unless its `handle` returns true, and may decide for each event.
+
+The exception is a press on a focusable view, which focuses it and stops there. A text
+field should not have to handle the mouse just to be clicked into.
+
+**Whoever takes a press gets the rest of the drag**, with coordinates that may lie
+outside it. Otherwise a fast drag would outrun what it is dragging. If that view has
+left the tree, the rest of the drag is dropped rather than sent to a view that never
+saw it begin.
+
+The wheel goes to what is under the pointer and never moves the focus.
+
+---
+
+## Appendix A -- Deliberately unsupported
+
+Not supported     |Why                                                                                               
+------------------|--------------------------------------------------------------------------------------------------
+Automatic layout  |A group places its own children in `layout`. Layout objects can be added without changing `Group`.
+Redrawing one view|See section 1.                                                                                    
+Hiding a view     |Remove it from its group. One way to be absent is enough until something needs a second.          
+
+---
+
+## Appendix B -- Traps
+
+**Symptom: a view never appears.** Its bounds are still empty. `Group#add` does not run
+the group's `layout`, which waits for the size to change: after adding a view to a
+group already on screen, call `layout`.
+
+**Symptom: a group's children stop being drawn.** It overrides `draw` without calling
+`super`.

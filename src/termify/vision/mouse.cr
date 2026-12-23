@@ -35,5 +35,10 @@ module Termify::Vision
     def initialize(@action : Action, @button : Button, @x : Int32, @y : Int32,
                    @modifiers : Modifiers = Modifiers::None)
     end
+
+    # The same action, with its position counted from (*column*, *row*).
+    def relative_to(column : Int32, row : Int32) : Mouse
+      Mouse.new(action, button, x - column, y - row, modifiers)
+    end
   end
 end

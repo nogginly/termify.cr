@@ -113,6 +113,16 @@ crystal run samples/vision/events.cr
 crystal run samples/vision/events.cr -- motion
 ```
 
+### `samples/vision/views`
+
+A full-screen application of three counters, with no windows. Tab and clicks move the
+focus, shown by a double border; the arrows change the focused counter, and the wheel
+the one under the pointer. Clicking the label must focus the counter beneath it.
+
+```sh
+crystal run samples/vision/views.cr
+```
+
 ### `samples/test01`
 
 This is a test app that has a Markdown string that it renders. I've been tweaking the Markdown to test aspects of the rendering.
