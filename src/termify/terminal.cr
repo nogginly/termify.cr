@@ -6,7 +6,7 @@ module Termify
     # How long a query waits for its whole reply by default.
     DEFAULT_QUERY_TIMEOUT = 1.second
 
-    # Default upper bound on characters read for one reply. A cursor position
+    # Default upper bound on bytes read for one reply. A cursor position
     # report, "ESC [ <row> ; <col> R", is far shorter than this.
     DEFAULT_READ_LIMIT = 32
 
@@ -62,9 +62,10 @@ module Termify
     end
 
     # Write *request* and return the reply, up to *terminator* and not including
-    # it, reading at most *limit* characters. Returns nil without writing when
+    # it, reading at most *limit* bytes. Returns nil without writing when
     # `interactive?` is false, and nil when the whole reply has not arrived
-    # within `query_timeout`. The input is in raw mode while the reply is read.
+    # within `query_timeout`. The input is in raw mode while the reply is read,
+    # and nothing after the reply is taken from it.
     def query(request : String, terminator : Char, limit : Int32 = DEFAULT_READ_LIMIT) : String?
       return unless interactive?
 
@@ -103,28 +104,54 @@ module Termify
       end
     end
 
+    # A second handle on the input, for reading that must be stopped: closing it
+    # ends a read in progress and leaves `input` open. Bytes already in `input`'s
+    # buffer are not seen through it. Where the input is not a file descriptor,
+    # and on Windows, this is `input` itself.
+    def duplicate_input : IO
+      input
+    end
+
+    # Stop this process and its group, as Ctrl-Z does outside raw mode, and
+    # return once continued. Returns at once where nothing could continue it, and
+    # on Windows. Any SIGTSTP handler is set aside meanwhile.
+    def suspend_process : Nil
+    end
+
+    # Send SIGINT to this process and its group, as Ctrl-C does outside raw mode.
+    # Returns false, having done nothing, on Windows.
+    def interrupt_process : Bool
+      false
+    end
+
     # Read a reply up to *terminator*, which is not included. Stops early at
-    # the end of input or after *limit* characters, returning what came.
-    # Returns nil when the whole reply has not arrived within `query_timeout`.
-    # The input's own read timeout is restored afterwards.
+    # the end of input or after *limit* bytes, returning what came. Returns nil
+    # when the whole reply has not arrived within `query_timeout`. The input's
+    # own read timeout and buffering are restored afterwards.
+    #
+    # Reads single bytes with buffering off, so that whatever follows the reply
+    # stays in the device. `read_char` would fill the buffer regardless.
     private def read_reply(terminator : Char, limit : Int32) : String?
       device = input
       timed = device.as?(IO::FileDescriptor)
       previous = timed.try(&.read_timeout)
+      buffered = timed.try(&.read_buffering?)
+      timed.try(&.read_buffering=(false))
       deadline = Time.instant + query_timeout
       begin
         String.build do |reply|
           limit.times do
             timed.try { |descriptor| descriptor.read_timeout = {deadline - Time.instant, 1.millisecond}.max }
-            char = device.read_char
-            break if char.nil? || char == terminator
-            reply << char
+            byte = device.read_byte
+            break if byte.nil? || byte == terminator.ord
+            reply.write_byte(byte)
           end
-        end
+        end.scrub
       rescue IO::TimeoutError
         nil
       ensure
         timed.try(&.read_timeout=(previous))
+        timed.try(&.read_buffering=(buffered != false))
       end
     end
 

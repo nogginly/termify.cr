@@ -8,43 +8,45 @@ include Termify::Vision
 #
 #   q        quit
 #   x        raise an exception (its backtrace prints on the normal screen)
-#   Ctrl-C   SIGINT
-#
-# Ctrl-Z is not handled yet and leaves the alternate screen showing until `fg`.
+#   Ctrl-C   interrupt
+#   Ctrl-Z   suspend; `fg` carries on where it left off
 #
 #   ops run samples/vision/bounce.cr
 BOX_WIDTH  = 14
 BOX_HEIGHT =  3
+FRAME      = 33.milliseconds
+
+# Take events until the next frame is due. Returns true when asked to quit.
+def quit?(session : Session) : Bool
+  due = Time.instant + FRAME
+  while event = session.next_event({due - Time.instant, Time::Span.zero}.max)
+    next unless event.is_a?(Key)
+    return true if event.char?('q')
+    raise "x pressed: the session gives the screen back before this is shown" if event.char?('x')
+  end
+  false
+end
 
 Session.open do |session|
-  keys = Channel(Char).new
-  spawn do
-    while key = session.terminal.input.read_char
-      keys.send(key)
-    end
-  end
-
-  bounds = session.surface.bounds
-  painter = Painter.new(session.surface)
   x, y, step_x, step_y = 1, 2, 1, 1
 
-  loop do
-    select
-    when key = keys.receive
-      break if key == 'q'
-      raise "x pressed: the session gives the screen back before this is shown" if key == 'x'
-    when timeout(33.milliseconds)
-    end
+  until quit?(session)
+    # Read afresh for every frame: the window may have been resized.
+    bounds = session.surface.bounds
+    right = {bounds.width - BOX_WIDTH - 1, 1}.max
+    bottom = {bounds.height - BOX_HEIGHT - 1, 2}.max
+    x = x.clamp(1, right)
+    y = y.clamp(2, bottom)
 
+    painter = Painter.new(session.surface)
     painter.fill
-    painter.text(1, 0, "#{session.last_frame_size} bytes   q quit   x raise   Ctrl-C")
-    box = Rect.new(x, y, BOX_WIDTH, BOX_HEIGHT)
-    painter.border(box, kind: Painter::Border::Rounded)
+    painter.text(1, 0, "#{session.last_frame_size} bytes   q quit   x raise   Ctrl-C   Ctrl-Z")
+    painter.border(Rect.new(x, y, BOX_WIDTH, BOX_HEIGHT), kind: Painter::Border::Rounded)
     painter.within(Rect.new(x + 1, y + 1, BOX_WIDTH - 2, 1)).text(0, 0, " bounce 漢字")
     session.present
 
-    step_x = -step_x unless (1..bounds.width - BOX_WIDTH - 1).includes?(x + step_x)
-    step_y = -step_y unless (2..bounds.height - BOX_HEIGHT - 1).includes?(y + step_y)
+    step_x = -step_x unless (1..right).includes?(x + step_x)
+    step_y = -step_y unless (2..bottom).includes?(y + step_y)
     x += step_x
     y += step_y
   end

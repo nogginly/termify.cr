@@ -30,7 +30,9 @@ only if that pause turns out to be perceptible.
 `read_timeout`, which a Windows console read is not expected to honour, so a
 query nobody answers may still block there. Untested: neither Windows nor its
 console has been run. `WaitForSingleObject` on the input handle before each read
-is the likely fix.
+is the likely fix. A Vision session is affected twice more: a lone Escape may wait
+for the next key, and because the input cannot be duplicated there, the fiber
+reading it outlives the session and takes the next thing typed.
 
 **Widen syntax-highlighting coverage.** Only JavaScript has been exercised
 meaningfully. Test more languages against the buffering path, and consider

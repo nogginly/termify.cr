@@ -8,15 +8,15 @@ tested.
 
 ## Status
 
-Milestone    |State      
--------------|-----------
-M0 Groundwork|Done       
-M1 Cells     |Done       
-M2 Painting  |Done       
-M3 Emission  |Done       
-M4 Session   |Done       
-M5 Input     |In progress
-M6 Windowing |Not started
+Milestone    |State
+-------------|-----
+M0 Groundwork|Done 
+M1 Cells     |Done 
+M2 Painting  |Done 
+M3 Emission  |Done 
+M4 Session   |Done 
+M5 Input     |Done 
+M6 Windowing |Next 
 
 ## The rule for demonstrations
 
@@ -115,11 +115,10 @@ return a clean shell: run `reset`-free, type, and see normal echo.
 In two PRs, the one exception to one per milestone:
 
 1. **Decoder.** `Event`, a `Decoder` from bytes to events, and the `ANSI`
-   vocabulary. Nothing uses it yet.
+   vocabulary.
 2. **Session.** `next_event`, a reader, suspend and resume, resize, and the demo.
-   Decisions 7 to 14 below.
 
-**Demo:** `events.cr` shows the last ten events decoded, live. Click, drag,
+**Demo:** `events.cr` shows the latest events decoded, live. Click, drag,
 paste a multi-line block, resize the window.
 
 ### M6. Windowing
@@ -151,26 +150,10 @@ Decided:
 5. **Releases.** None until M4, then 0.8.0 with Vision marked experimental, then
    one per milestone.
 6. **This plan** lives here, beside the design, until Vision is done.
-7. **Receiving events.** `session.next_event(timeout = nil)`, on the app's own
-   fiber. Resizes and suspends happen inside it, between frames, so the surface
-   never changes size while it is being drawn.
-8. **Ctrl-C and Ctrl-Z.** Under CSI u they arrive as input and raise no signal, so
-   the session handles both itself, the same way on every terminal.
-   `Session.open(control_keys: false)` delivers them as keys instead.
-9. **Raw mode.** `enter_raw_input(all_keys: true)` also turns off signal keys, flow
-   control and the translation of Enter to Ctrl-J. The default is unchanged.
-10. **Lone Escape.** Taken as the Escape key after 50 ms, adjustable as
-    `session.escape_timeout`.
-11. **Negotiation.** CSI u is queried in the same round trip as mode 2026, with one
-    DA1 for both. Paste and mouse are turned on without asking.
-12. **Mouse.** Off unless asked for: `mouse: MouseTracking::None`, `Click`, `Drag`
-    or `Motion`.
-13. **The reader** reads a duplicate of the input's descriptor, and stops when it is
-    closed. A spike confirmed on macOS and Linux that this ends a blocked read at
-    once and leaves STDIN usable. `Terminal#query` must then use `read_byte`,
-    because `read_char` fills the buffer even with `read_buffering` off, and
-    stranded bytes would never reach the duplicate.
-14. **Signal handlers.** A session that traps signals puts the previous handlers
-    back when it closes.
+7. **Input.** Events come from `session.next_event(timeout = nil)` on the
+   application's fiber, and the screen changes only there. The session acts on
+   Ctrl-C and Ctrl-Z itself unless told not to. CSI u is queried; paste and the
+   mouse are not. The mouse is off unless asked for. The reasoning is in
+   [input](./input.md) and [protocol](./protocol.md).
 
 Open: none.

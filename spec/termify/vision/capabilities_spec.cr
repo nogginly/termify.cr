@@ -26,10 +26,10 @@ end
 Spectator.describe Termify::Vision::Capabilities do
   let(da1) { "\e[?62;22c" }
 
-  it "asks about mode 2026, then for device attributes, in one write" do
+  it "asks about mode 2026 and CSI u, then for device attributes, in one write" do
     written = IO::Memory.new
     Capabilities.negotiate(AnsweringTerminal.new(da1, written))
-    expect(written.to_s).to eq("\e[?2026$p\e[c")
+    expect(written.to_s).to eq("\e[?2026$p\e[?u\e[c")
   end
 
   it "finds synchronized output when the mode is reported set or reset" do
@@ -44,8 +44,14 @@ Spectator.describe Termify::Vision::Capabilities do
     expect(synchronized(da1)).to be_false
   end
 
+  it "finds CSI u when the keyboard setting is reported, whatever it is" do
+    replies = ["\e[?0u#{da1}", "\e[?2026;2$y\e[?1u#{da1}", da1]
+    expect(replies.map { |reply| Capabilities.negotiate(AnsweringTerminal.new(reply)).csi_u? }).to eq([true, true, false])
+  end
+
   it "supports nothing when nothing answers" do
-    expect(synchronized("")).to be_false
+    capabilities = Capabilities.negotiate(AnsweringTerminal.new(""))
+    expect({capabilities.synchronized_output?, capabilities.csi_u?}).to eq({false, false})
   end
 
   it "reads a device attributes reply longer than the default limit" do

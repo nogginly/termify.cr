@@ -23,6 +23,12 @@ cannot corrupt a query's reply. A target that is neither raises at compile time.
 does nothing when asked twice, so a signal handler and an `ensure` can both call
 it; `with_raw_input` is the block form built on it. Raw mode turns off line
 buffering and echo only: signal keys such as Ctrl-C still raise signals.
+`enter_raw_input(all_keys: true)` also delivers those keys, Ctrl-S among them, as
+input, and tells Enter from Ctrl-J. Whoever asks for that must act on Ctrl-C and
+Ctrl-Z itself, with `interrupt_process` and `suspend_process`, which signal the
+whole process group as the terminal would. The group matters when another program
+started this one: the shell waits for that program, and stopping only the child
+leaves a terminal that nobody is reading.
 
 `Termify.terminal` memoises a singleton of that class.
 
@@ -41,6 +47,12 @@ for callers that draw but need not ask. Raw mode is gated separately, on whether
 a file descriptor attached to a tty, because a spec that answers `interactive?`
 with yes must not thereby put the real terminal into raw mode. `cursor_row`
 returns `DEFAULT_CURSOR_ROW` when ungated, and bounds the read besides.
+
+A reply is read a byte at a time with the input's buffering off, so whatever
+follows it stays in the device. `duplicate_input` relies on that: it returns a
+second handle on the same device, for a reader that must be stoppable. A fiber
+blocked reading a descriptor cannot be cancelled, but closing the descriptor ends
+the read, and closing the duplicate leaves the input open.
 
 A reply is also bounded in time. `with_raw_input` keeps `VMIN` 1 and `VTIME` 0,
 which `ScrollRegion` depends on; the bound comes instead from `read_timeout` on
@@ -97,6 +109,10 @@ A reply that arrives after its query timed out is still in the input, and the
 next read takes it as typing. Discarding pending input after a timeout only
 narrows the window, since a reply can arrive later still. The fix is to read
 replies until an answer every terminal gives, which is how `Session` negotiates.
+
+**Symptom: input goes missing although `read_buffering` is off.** `read_char` and
+`gets` call `peek`, which fills the buffer whatever that setting says. Only
+`read_byte` and `read(slice)` honour it.
 
 **Symptom: a Windows override of a `Terminal` method is silently ignored, or
 `previous_def` fails to find anything.** The platform files reopen the same class

@@ -17,6 +17,7 @@ lib LibTermifyTTY
   {% end %}
 
   fun ioctl(fd : Int32, request : UInt64, ...) : Int32
+  fun dup(fd : Int32) : Int32
 end
 
 module Termify
@@ -49,7 +50,11 @@ module Termify
 
     # Put the input in raw mode and return the `RawInput` that undoes it. An
     # input that is not a terminal is left alone.
-    def enter_raw_input : RawInput
+    #
+    # Signal keys still raise signals unless *all_keys* is true. Then Ctrl-C,
+    # Ctrl-Z, Ctrl-S and the like arrive as input, and Enter arrives as a
+    # carriage return, distinct from Ctrl-J.
+    def enter_raw_input(all_keys : Bool = false) : RawInput
       # A memory or pipe input has no mode to change
       device = input
       return RawInput.new { } unless device.is_a?(IO::FileDescriptor) && device.tty?
@@ -60,6 +65,10 @@ module Termify
 
       # Disable canonical mode and echo; signal keys still raise signals
       raw.c_lflag &= ~(LibC::ICANON | LibC::ECHO)
+      if all_keys
+        raw.c_lflag &= ~(LibC::ISIG | LibC::IEXTEN)
+        raw.c_iflag &= ~(LibC::IXON | LibC::ICRNL)
+      end
       raw.c_cc[VMIN] = 1  # read at least 1 char
       raw.c_cc[VTIME] = 0 # no timeout; replies are bounded by read_timeout
 
@@ -68,6 +77,31 @@ module Termify
         restored = saved
         LibC.tcsetattr(fd, LibC::TCSANOW, pointerof(restored))
       end
+    end
+
+    def duplicate_input : IO
+      device = input
+      return device unless device.is_a?(IO::FileDescriptor)
+
+      fd = LibTermifyTTY.dup(device.fd)
+      raise IO::Error.from_errno("Could not duplicate the input") if fd < 0
+      IO::FileDescriptor.new(fd).tap(&.close_on_exec=(true))
+    end
+
+    # Signalling the whole group matters when a program such as `crystal run`
+    # started this one: the shell watches that program, and takes the terminal
+    # back only when it stops too.
+    def suspend_process : Nil
+      handler = Signal::TSTP.trap_handler?
+      Signal::TSTP.reset
+      Process.signal(Signal::TSTP, 0)
+    ensure
+      handler.try { |previous| Signal::TSTP.trap(&previous) }
+    end
+
+    def interrupt_process : Bool
+      Process.signal(Signal::INT, 0)
+      true
     end
   end
 end
