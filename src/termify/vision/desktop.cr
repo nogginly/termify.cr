@@ -1,0 +1,78 @@
+require "./group"
+
+module Termify::Vision
+  # A group whose windows overlap. The window in focus is always on top: giving
+  # the focus to a window, or to anything in it, raises it. Views that are not
+  # windows stay beneath them all, whenever they were added.
+  class Desktop < Group
+    # Whether the click that brings a window into focus also goes to the view
+    # under it. When false, that click does nothing more.
+    property? click_through = true
+
+    # Brings the next window into focus, visiting them all in turn. Nil for none.
+    property next_window_key : Key? = Key.new(Key::Name::F6)
+
+    # As `next_window_key`, in the opposite order. Nil for none.
+    property previous_window_key : Key? = Key.new(Key::Name::F6, Modifiers::Shift)
+
+    # The windows, bottom first.
+    def windows : Array(Window)
+      @children.select(Window)
+    end
+
+    # Add *view*. A window opens on top, in focus.
+    def add(view : View, bounds : Rect = view.bounds) : View
+      super
+      view.focus if view.is_a?(Window)
+      view
+    end
+
+    # Bring the bottom window to the top and into focus. When no window is in
+    # focus, return to the top one instead. Returns false when there are none.
+    def next_window : Bool
+      windows = self.windows
+      return false if windows.empty?
+
+      (windows.last.active? ? windows.first : windows.last).focus
+    end
+
+    # Undo what `#next_window` does: put the top window beneath the others and
+    # bring the one below it into focus.
+    def previous_window : Bool
+      top = windows.last?
+      return false unless top
+      return top.focus unless top.active?
+
+      @children.reject!(&.same?(top))
+      @children.insert(slot_beneath_windows, top)
+      windows.last.focus
+    end
+
+    # The window keys. As shortcuts they work wherever the focus is, unless a
+    # view on the focus chain takes the key first.
+    def shortcut(key : Key) : Bool
+      case key
+      when next_window_key     then next_window
+      when previous_window_key then previous_window
+      else                          false
+      end
+    end
+
+    protected def current=(view : View?)
+      super
+      return unless view.is_a?(Window)
+
+      @children.reject!(&.same?(view))
+      @children << view
+    end
+
+    protected def slot_for(view : View) : Int32
+      return slot_beneath_windows unless view.is_a?(Window)
+      super
+    end
+
+    private def slot_beneath_windows : Int32
+      @children.index(&.is_a?(Window)) || @children.size
+    end
+  end
+end

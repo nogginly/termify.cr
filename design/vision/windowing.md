@@ -1,7 +1,7 @@
 # Termify Design -- Vision: windowing
 
-Part of the [Vision design](./README.md). Built so far: views, groups, focus and
-the application loop. Windows are not; [PLAN.md](./PLAN.md) has the steps.
+Part of the [Vision design](./README.md). Built so far: views, groups, focus,
+overlapping windows and the application loop. [PLAN.md](./PLAN.md) has the rest.
 
 ---
 
@@ -13,7 +13,8 @@ is the only part that knows there is one, so specs drive a tree with events and
 compare a `Surface` as text.
 
 `App` holds a root view rather than being one. Any view can be the root: a group of
-components for a full-screen application, or later a desktop of windows.
+components for a full-screen application, a `Desktop` of windows, or a group holding a
+desktop and a status bar.
 
 **A view lives in its own coordinates**, for drawing and for the mouse. Its parent
 passes it a painter whose (0, 0) is its corner, so a view cannot tell where it is on
@@ -50,12 +51,44 @@ Tab visits the focusable views in the order they were added. It is tried only af
 the focused view and its parents have declined it, so an editor that wants Tab simply
 handles it.
 
+Tab stays inside a **tab scope**, which a window is: it does not leave the window in
+focus, nor enter one from outside. When nothing inside a window can have the focus, the
+window has it itself, so every window can be reached.
+
 Views are told of a change by comparing the focused view before and after each event.
 That catches every way for it to move, including the focused view being removed.
 
 ---
 
-## 3. Where an event goes
+## 3. Windows
+
+A `Window` is a group with a frame, a title and one view as its content. A `Desktop` is
+a group whose windows overlap.
+
+**The window in focus is always the top one.** Raising is not a separate act: the
+desktop does it whenever its current child becomes a window, whether through a click, a
+key, or a call to `focus` on something deep inside. So the double frame can never be
+hidden behind a single one. When no window is in focus, because the focus is on one of
+the desktop's own views or outside it, the top window is the last that was.
+
+Views on a desktop that are not windows are kept beneath all the windows.
+
+**The next window is the bottom one.** Order is all the state there is, so "next" has to
+come from it. Going to the window just below the top would swap the same two for ever.
+Bringing up the bottom one visits every window in turn, and putting the top one at the
+bottom is its exact reverse.
+
+**No mouse action passes through a window.** Everything else is transparent until it
+handles an event, but a click on a window's empty space must not press a button in the
+window behind it.
+
+**A press on a window out of focus raises and focuses it first**, and is then handled as
+usual, or stops there when `Desktop#click_through` is false. A press on the frame always
+carries on, since the frame belongs to the window and not to what it holds.
+
+---
+
+## 4. Where an event goes
 
 ```mermaid
 graph TD
@@ -65,10 +98,15 @@ graph TD
     CHAIN["the focused view, then<br/>each parent in turn"]
     KEYTAKEN{{"handled?"}}
     TAB{{"Tab?"}}
-    MOVE["move the focus"]
+    MOVE["move the focus<br/>within the tab scope"]
+    SHORT["every active part of the tree,<br/>as a shortcut"]
+    SHORTTAKEN{{"handled?"}}
 
     PRESSED{{"drag or release?"}}
     HOLDER["the view that took the press"]
+    RAISE{{"a press on a window<br/>out of focus?"}}
+    FOCUSWIN["raise and focus it"]
+    THROUGH{{"click-through on,<br/>or on the frame?"}}
     UNDER["what is under the pointer,<br/>in reverse drawing order"]
     TAKEN{{"handled, or a press<br/>on a focusable view?"}}
 
@@ -81,11 +119,18 @@ graph TD
     KEYTAKEN -->|yes| FRAME
     KEYTAKEN -->|no| TAB
     TAB -->|yes| MOVE --> FRAME
-    TAB -->|no| APP
+    TAB -->|no| SHORT --> SHORTTAKEN
+    SHORTTAKEN -->|yes| FRAME
+    SHORTTAKEN -->|no| APP
 
     KIND -->|mouse| PRESSED
     PRESSED -->|yes| HOLDER --> FRAME
-    PRESSED -->|no| UNDER --> TAKEN
+    PRESSED -->|no| RAISE
+    RAISE -->|no| UNDER
+    RAISE -->|yes| FOCUSWIN --> THROUGH
+    THROUGH -->|yes| UNDER
+    THROUGH -->|no| FRAME
+    UNDER --> TAKEN
     TAKEN -->|yes| FRAME
     TAKEN -->|no| APP --> FRAME
 
@@ -94,6 +139,13 @@ graph TD
     classDef seam stroke:#c47f00,stroke-width:3px
     class CHAIN,UNDER seam
 ```
+
+**A key that nobody on the focus chain wants is offered again, to the rest of the
+tree, as a shortcut.** Window keys need this: with the focus on a status bar, the
+desktop beside it is not on the chain and would never see them. Turbo Vision's
+post-process phase did the same. Coming last means a view that has the focus can keep any
+key for itself. Windows out of focus are left out, so a shortcut cannot act on
+something the user is not working in.
 
 **The mouse goes in reverse drawing order until something handles it**: the topmost
 view, then what is beneath it, then their parent, which was drawn before them all. So
@@ -128,6 +180,9 @@ Hiding a view     |Remove it from its group. One way to be absent is enough unti
 **Symptom: a view never appears.** Its bounds are still empty. `Group#add` does not run
 the group's `layout`, which waits for the size to change: after adding a view to a
 group already on screen, call `layout`.
+
+**Symptom: clicks reach the window behind.** A subclass of `Window` overrides `handle`
+without calling `super`, which is what stops the mouse.
 
 **Symptom: a group's children stop being drawn.** It overrides `draw` without calling
 `super`.

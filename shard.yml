@@ -41,3 +41,5 @@ targets:
     main: samples/vision/events.cr
   vision_views:
     main: samples/vision/views.cr
+  vision_windows:
+    main: samples/vision/windows.cr
