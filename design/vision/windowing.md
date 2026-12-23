@@ -1,7 +1,7 @@
 # Termify Design -- Vision: windowing
 
-Part of the [Vision design](./README.md). Built so far: views, groups, focus,
-overlapping windows and the application loop. [PLAN.md](./PLAN.md) has the rest.
+Part of the [Vision design](./README.md). Views, groups, focus, windows, dialogs
+and the application loop. Controls come next: see [PLAN.md](./PLAN.md).
 
 ---
 
@@ -33,6 +33,15 @@ harder than it sounds: it would paint over whatever overlaps it. This is the
 Events that are already waiting are handled first, for up to 16 ms, then one frame is
 drawn. With a frame for each, a fast drag would queue them faster than a slow terminal
 can show them.
+
+**Views belong to the fiber that draws them.** Another fiber changes them with
+`App#post`, which queues a block to be run there between frames, and wakes the loop. So
+no view needs a lock, and no frame shows a change half made. Without `post`, an idle
+application could not show progress at all, because it is waiting for input.
+
+A block posted by another block runs after the next frame, so a chain of them cannot
+stop the screen from being drawn. A repeating timer is a fiber that sleeps and posts,
+which is why there is no other kind.
 
 ---
 
@@ -240,6 +249,9 @@ Hiding a view     |Remove it from its group. One way to be absent is enough unti
 the group's `layout`, which waits for the size to change: after adding a view to a
 group already on screen, call `layout`. The same goes for a dialog whose buttons are
 added after it was made, which they must be if they are to close it.
+
+**Symptom: a view changed by another fiber is out of date until a key is pressed.** It
+was changed directly and not through `App#post`, so nothing woke the loop.
 
 **Symptom: clicks reach the window behind.** A subclass of `Window` overrides `handle`
 without calling `super`, which is what stops the mouse.

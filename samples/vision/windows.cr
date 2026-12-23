@@ -22,6 +22,9 @@ include Termify::Vision
 # status bar opens that one too, and has the focus again afterwards. No window is
 # then in focus, and F6 returns to the last one that was.
 #
+# The bar in the Download window is moved by another fiber, and must keep moving
+# behind a dialog, and while a window is dragged or arranged.
+#
 # Make the terminal small and large again: windows move to stay within reach, then
 # return.
 #
@@ -66,6 +69,21 @@ class CheckBox < View
              end
     @ticked = !@ticked if chosen
     chosen
+  end
+end
+
+# Fills up, then starts again.
+class ProgressBar < View
+  @percent = 0
+
+  def advance : Nil
+    @percent = (@percent + 1) % 101
+  end
+
+  def draw(painter : Painter) : Nil
+    width = painter.bounds.width - 5
+    painter.fill(Rect.new(0, 0, width * @percent // 100, 1), char: '█')
+    painter.text(width + 1, 0, "#{@percent}%")
   end
 end
 
@@ -165,12 +183,21 @@ end
 
 screen = Screen.new
 screen.button.on_press { about(screen.desktop) }
+progress = ProgressBar.new
 text = Text.new(["漢字 and plain text.", "Nothing here takes the", "focus, so the window does."])
+screen.desktop.add(Window.new("Download 受信中", Rect.new(30, 10, 38, 3), progress))
 screen.desktop.add(Window.new("Fruit 果物", Rect.new(3, 2, 26, 6), boxes("apple りんご", "pear 梨", "plum")))
 screen.desktop.add(Window.new("Tea お茶", Rect.new(18, 5, 26, 6), boxes("green 緑茶", "black 紅茶")))
 screen.desktop.add(Window.new("Notes", Rect.new(34, 3, 32, 6), text))
 
 App.run(screen) do |app|
+  spawn do
+    loop do
+      sleep 100.milliseconds
+      app.post { progress.advance }
+    end
+  end
+
   app.on_event do |event|
     next unless event.is_a?(Key)
     confirm(screen.desktop, "Quit? 終了しますか") { |answer| app.quit if answer } if event.char?('q')

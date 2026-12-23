@@ -111,6 +111,10 @@ halfway through a frame. The price is that an application which never asks for
 events cannot be suspended or resized. Ctrl-C still works there, because the reader
 acts on it, as long as the application lets other fibers run.
 
+**`Session#wake` makes `next_event` return nil**, from any fiber. It is how work that
+is not input, such as a finished download, gets the attention of a loop that is waiting
+for input. A wake-up that arrives while nothing is waiting is kept for the next wait.
+
 **`Resize` means "draw everything again".** It is sent when the size changes, and
 also after SIGWINCH or a suspend that left the size as it was. A window dragged
 smaller and back has the same size and a damaged picture, and an application

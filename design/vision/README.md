@@ -1,7 +1,7 @@
 # Termify::Vision -- Design notes
 
-Status: **experimental**. Everything up to modal dialogs is built; changing
-views from another fiber is not. These documents hold the settled decisions, their
+Status: **experimental**. Everything up to windowing is built; controls, such
+as text fields and buttons, are not. These documents hold the settled decisions, their
 reasoning, and what is still open.
 
 Named for Borland's Turbo Vision, which got the layering right in 1990 on hardware

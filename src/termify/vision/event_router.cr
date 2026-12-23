@@ -175,9 +175,12 @@ module Termify::Vision
       view.handle(event) || pressed
     end
 
-    # Comparing around every event catches a focus that moved because a view was
-    # removed, or because `View#focus` was called, as well as by Tab or a press.
-    private def report_focus : Nil
+    # Tell views whose focus changed since last asked. `#route` does this itself;
+    # call it after changing views in any other way.
+    #
+    # Comparing catches a focus that moved because a view was removed, or because
+    # `View#focus` was called, as well as by Tab or a press.
+    def report_focus : Nil
       last = @focused
       view = root.focus_end
       now = view.focusable? ? view : nil

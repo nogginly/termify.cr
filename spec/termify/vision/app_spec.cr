@@ -86,4 +86,61 @@ Spectator.describe Termify::Vision::App do
     terminal = AppTerminal.new(IO::Memory.new("\e[?62ca"), IO::Memory.new)
     expect { App.run(view, terminal, trap_signals: false) { } }.to raise_error(IO::EOFError)
   end
+
+  describe "#post" do
+    it "runs a block posted beforehand before the first frame" do
+      app.post { view.handle(Key.new('x')) }
+      app.on_event { app.quit }
+      terminal = AppTerminal.new(IO::Memory.new("\e[?62cq"), IO::Memory.new)
+      screen = Session.open(terminal, trap_signals: false) do |session|
+        app.run(session)
+        session.surface.to_s
+      end
+      expect({screen, view.draws}).to eq({">x    ", 1})
+    end
+
+    it "wakes the application to draw, and so does quitting, from another fiber" do
+      reader, writer = IO.pipe
+      writer.print "\e[?62c"
+      spawn do
+        sleep 50.milliseconds
+        app.post { view.handle(Key.new('x')) }
+        sleep 50.milliseconds
+        app.quit
+      end
+      screen = Session.open(AppTerminal.new(reader, IO::Memory.new), trap_signals: false) do |session|
+        app.run(session)
+        session.surface.to_s
+      end
+      expect({screen, view.draws}).to eq({">x    ", 2})
+    ensure
+      reader.try(&.close)
+      writer.try(&.close)
+    end
+
+    it "draws before running a block posted by another block" do
+      reader, writer = IO.pipe
+      writer.print "\e[?62c"
+      draws = [] of Int32
+      app.post do
+        draws << view.draws
+        app.post do
+          draws << view.draws
+          app.quit
+        end
+      end
+      Session.open(AppTerminal.new(reader, IO::Memory.new), trap_signals: false) { |session| app.run(session) }
+      expect(draws).to eq([0, 1])
+    ensure
+      reader.try(&.close)
+      writer.try(&.close)
+    end
+
+    it "lets an exception in a block end the application" do
+      terminal = AppTerminal.new(IO::Memory.new("\e[?62c"), IO::Memory.new)
+      expect do
+        App.run(view, terminal, trap_signals: false) { |running| running.post { raise ArgumentError.new("boom") } }
+      end.to raise_error(ArgumentError)
+    end
+  end
 end

@@ -37,6 +37,15 @@ Spectator.describe Termify::Vision::EventQueue do
     expect({before, queue.wait(5.seconds)}).to eq({true, true})
   end
 
+  it "can be interrupted, before or during the wait, without losing an event" do
+    queue = EventQueue.new
+    queue.interrupt
+    queue.push(Key.new('a'))
+    before = queue.wait(nil)
+    spawn { queue.interrupt }
+    expect({before, queue.shift?, queue.wait(nil)}).to eq({false, Key.new('a'), false})
+  end
+
   it "says when the time ran out" do
     expect(EventQueue.new.wait(1.millisecond)).to be_false
   end

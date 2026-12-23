@@ -94,7 +94,8 @@ module Termify::Vision
     end
 
     # The next thing that happened, waiting up to *timeout* for it, or for as
-    # long as it takes when that is nil. Returns nil when the time runs out.
+    # long as it takes when that is nil. Returns nil when the time runs out, or
+    # after `#wake`.
     # Raises `IO::EOFError` when the input has ended and every event before
     # that has been returned.
     #
@@ -109,6 +110,12 @@ module Termify::Vision
         remaining = deadline.try { |instant| {instant - Time.instant, Time::Span.zero}.max }
         return unless @queue.wait(remaining)
       end
+    end
+
+    # Make `#next_event` return nil now, or the next time it has to wait. May be
+    # called from any fiber.
+    def wake : Nil
+      @queue.interrupt
     end
 
     # How long a lone ESC waits for the rest of a sequence before it counts as
