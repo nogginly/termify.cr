@@ -6,6 +6,7 @@ include Termify::Vision
 # window in focus, and reversed text the view in focus.
 #
 #   click            raise a window and focus it; also tick a box, see `c`
+#   drag a title     move a window, also partly off the left, right or bottom
 #   Tab, Shift-Tab   move within the window
 #   F6, Shift-F6     move between windows
 #   space            tick the focused box
@@ -14,7 +15,8 @@ include Termify::Vision
 #   q                quit
 #
 # Click the button on the status bar: no window is in focus. F6 returns to the
-# last one that was.
+# last one that was. Make the terminal small and large again: windows move to stay
+# within reach, then return.
 #
 #   ops run samples/vision/windows.cr
 def highlight(view : View) : Style

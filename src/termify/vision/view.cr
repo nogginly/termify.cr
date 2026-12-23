@@ -45,9 +45,7 @@ module Termify::Vision
 
     # Move or resize.
     def bounds=(bounds : Rect) : Rect
-      resized = bounds.width != @bounds.width || bounds.height != @bounds.height
-      @bounds = bounds
-      layout if resized
+      occupy(bounds)
       bounds
     end
 
@@ -118,6 +116,13 @@ module Termify::Vision
     # The end of the focus chain that starts at this view.
     def focus_end : View
       self
+    end
+
+    # Take up *bounds*, and lay out if the size changed.
+    protected def occupy(bounds : Rect) : Nil
+      resized = bounds.width != @bounds.width || bounds.height != @bounds.height
+      @bounds = bounds
+      layout if resized
     end
 
     protected def parent=(@parent : Group?)

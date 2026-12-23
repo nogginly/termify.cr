@@ -86,6 +86,20 @@ window behind it.
 usual, or stops there when `Desktop#click_through` is false. A press on the frame always
 carries on, since the frame belongs to the window and not to what it holds.
 
+**A window has a placement and bounds.** `placement` is where it was put, by the
+application or by dragging. `bounds` is where it shows: the position nearest to that at
+which the title can still be reached. Whenever the desktop changes size, bounds are
+worked out again from placement.
+
+So a shrinking terminal pushes windows into view, and an enlarged one lets them return.
+Adjusting one stored position would lose where they were. Terminals do not say when a
+resize has finished, and this has no need to know. Dragging sets the placement to where
+the window shows, which makes the new position the one it keeps.
+
+**Windows can hang over the left, right and bottom, but not the top,** and four columns
+of the title row always show. The title is the only handle, so a window without it in
+reach could never be moved back.
+
 ---
 
 ## 4. Where an event goes

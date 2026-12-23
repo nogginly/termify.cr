@@ -46,6 +46,14 @@ private def press(x : Int32, y : Int32) : Mouse
   Mouse.new(Mouse::Action::Press, Mouse::Button::Left, x, y)
 end
 
+private def drag(x : Int32, y : Int32) : Mouse
+  Mouse.new(Mouse::Action::Drag, Mouse::Button::Left, x, y)
+end
+
+private def release(x : Int32, y : Int32) : Mouse
+  Mouse.new(Mouse::Action::Release, Mouse::Button::Left, x, y)
+end
+
 private def dump(view : View, width : Int32, height : Int32) : String
   surface = Surface.new(width, height)
   view.draw(Painter.new(surface).within(view.bounds))
@@ -112,6 +120,67 @@ Spectator.describe Termify::Vision::Desktop do
   it "never lets a click through a window to one behind" do
     second.content.bounds = Rect.new(0, 0, 0, 0)
     expect({router.route(press(5, 2)), first_content.seen.empty?, first.active?}).to eq({true, true, false})
+  end
+
+  describe "dragging a title" do
+    it "moves the window, from behind and with click-through off" do
+      desktop.click_through = false
+      router.route(press(2, 0))
+      router.route(drag(3, 1))
+      router.route(drag(4, 1))
+      expect({first.active?, first.bounds}).to eq({true, Rect.new(2, 1, 8, 3)})
+    end
+
+    it "cuts the window off at the desktop's edge" do
+      router.route(press(6, 0))
+      router.route(drag(3, 1))
+      expect(dump(desktop, 12, 4)).to eq([
+        "            ",
+        "A ══╗─ B ──┐",
+        "aaaa║bbbbbb│",
+        "════╝──────┘",
+      ].join('\n'))
+    end
+
+    it "keeps four columns of the title showing, and follows the pointer back" do
+      router.route(press(2, 0))
+      positions = [drag(-50, -50), drag(50, 50), drag(3, 1)].map do |event|
+        router.route(event)
+        {first.bounds.x, first.bounds.y}
+      end
+      expect(positions).to eq([{-4, 0}, {8, 3}, {1, 1}])
+    end
+
+    it "does not start anywhere else on the frame" do
+      router.route(press(5, 3))
+      router.route(drag(0, 0))
+      expect(second.bounds).to eq(Rect.new(4, 1, 8, 3))
+    end
+  end
+
+  describe "a change of size" do
+    it "brings windows within reach, and lets them return" do
+      desktop.bounds = Rect.new(0, 0, 6, 1)
+      small = second.bounds
+      desktop.bounds = Rect.new(0, 0, 12, 4)
+      expect({small, second.bounds}).to eq({Rect.new(2, 0, 8, 3), Rect.new(4, 1, 8, 3)})
+    end
+
+    it "is not undone for a window dragged in the meantime" do
+      desktop.bounds = Rect.new(0, 0, 6, 1)
+      router.route(press(3, 0))
+      router.route(drag(2, 0))
+      desktop.bounds = Rect.new(0, 0, 12, 4)
+      expect(second.bounds).to eq(Rect.new(1, 0, 8, 3))
+    end
+
+    it "is still undone for a window whose title was only clicked" do
+      desktop.bounds = Rect.new(0, 0, 6, 1)
+      router.route(press(3, 0))
+      router.route(release(3, 0))
+      desktop.bounds = Rect.new(0, 0, 12, 4)
+      expect(second.bounds).to eq(Rect.new(4, 1, 8, 3))
+    end
   end
 
   describe "window keys" do

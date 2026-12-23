@@ -4,7 +4,13 @@ module Termify::Vision
   # A group whose windows overlap. The window in focus is always on top: giving
   # the focus to a window, or to anything in it, raises it. Views that are not
   # windows stay beneath them all, whenever they were added.
+  #
+  # Windows can hang over the left, right and bottom edges, but never so far that
+  # the title cannot be dragged back. An override of `#layout` must call `super`.
   class Desktop < Group
+    # How many columns of a window's title row always show.
+    private REACH = 4
+
     # Whether the click that brings a window into focus also goes to the view
     # under it. When false, that click does nothing more.
     property? click_through = true
@@ -14,6 +20,23 @@ module Termify::Vision
 
     # As `next_window_key`, in the opposite order. Nil for none.
     property previous_window_key : Key? = Key.new(Key::Name::F6, Modifiers::Shift)
+
+    # A window keeps the position it was given, and shows as near to it as this
+    # size allows. So one moved by a shrinking screen returns when it grows.
+    def layout : Nil
+      windows.each(&.settle)
+    end
+
+    # The position nearest to *rect* at which the title of a window that size can
+    # be reached. *rect* itself while the desktop has no size yet.
+    def within_reach(rect : Rect) : Rect
+      return rect if bounds.empty?
+
+      showing = {REACH, rect.width, bounds.width}.min
+      x = rect.x.clamp(showing - rect.width, bounds.width - showing)
+      y = rect.y.clamp(0, bounds.height - 1)
+      Rect.new(x, y, rect.width, rect.height)
+    end
 
     # The windows, bottom first.
     def windows : Array(Window)
