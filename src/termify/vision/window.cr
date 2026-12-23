@@ -86,10 +86,10 @@ module Termify::Vision
 
     # Bring this window into focus and let the arrow keys move it, or with Shift
     # resize it, until Enter accepts or Escape puts it back. Every other key is
-    # ignored meanwhile. Losing the focus accepts.
+    # ignored meanwhile. Losing the focus accepts. Does nothing behind a modal view.
     def start_arranging : Nil
       focus
-      @before ||= placement
+      @before ||= placement if active?
     end
 
     def arranging? : Bool

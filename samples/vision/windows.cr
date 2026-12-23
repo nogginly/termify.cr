@@ -15,11 +15,15 @@ include Termify::Vision
 #   space            tick the focused box
 #   c                switch click-through: whether the click that raises a window
 #                    also ticks the box under it
-#   q                quit
+#   q                ask whether to quit, in a dialog; Escape cancels
 #
-# Click the button on the status bar: no window is in focus. F6 returns to the
-# last one that was. Make the terminal small and large again: windows move to stay
-# within reach, then return.
+# A dialog takes all input: windows behind it ignore clicks and keys. Its "about"
+# button opens a second one on top, which Escape does not close. The button on the
+# status bar opens that one too, and has the focus again afterwards. No window is
+# then in focus, and F6 returns to the last one that was.
+#
+# Make the terminal small and large again: windows move to stay within reach, then
+# return.
 #
 #   ops run samples/vision/windows.cr
 def highlight(view : View) : Style
@@ -76,8 +80,15 @@ class Rows < Group
   end
 end
 
+# Runs a block when clicked, or on Enter or space.
 class Button < View
+  @on_press : Proc(Nil)? = nil
+
   def initialize(@label : String)
+  end
+
+  def on_press(&block : ->) : Nil
+    @on_press = block
   end
 
   def focusable? : Bool
@@ -87,23 +98,33 @@ class Button < View
   def draw(painter : Painter) : Nil
     painter.text(0, 0, "[ #{@label} ]", highlight(self))
   end
+
+  def handle(event : Event) : Bool
+    chosen = case event
+             when Key   then event.name?(:enter) || event.char?(' ')
+             when Mouse then event.action.press?
+             else            false
+             end
+    @on_press.try(&.call) if chosen
+    chosen
+  end
 end
 
 class Screen < Group
   getter desktop = Desktop.new
+  getter button = Button.new("about")
 
   def initialize
-    @button = Button.new("status")
     @backdrop = Backdrop.new
     add(desktop)
-    add(@button)
+    add(button)
     desktop.add(@backdrop)
   end
 
   def layout : Nil
     desktop.bounds = Rect.new(0, 0, bounds.width, bounds.height - 1)
     @backdrop.bounds = desktop.bounds
-    @button.bounds = Rect.new(1, bounds.height - 1, 10, 1)
+    button.bounds = Rect.new(1, bounds.height - 1, 9, 1)
   end
 
   def draw(painter : Painter) : Nil
@@ -117,7 +138,33 @@ def boxes(*labels : String) : Rows
   Rows.new(labels.map { |label| CheckBox.new(label).as(View) }.to_a)
 end
 
+def add_button(rows : Rows, label : String, &block : ->) : Nil
+  button = Button.new(label)
+  button.on_press(&block)
+  rows.add(button)
+end
+
+def about(desktop : Desktop) : Nil
+  rows = Rows.new([Text.new(["Escape does nothing here."])] of View)
+  dialog = Dialog(Bool).new("About", desktop.centered(32, 5), rows) { }
+  dialog.escape_cancels = false
+  add_button(rows, "OK") { dialog.close(true) }
+  rows.layout
+  desktop.add(dialog)
+end
+
+def confirm(desktop : Desktop, question : String, &answered : Bool? ->) : Nil
+  rows = Rows.new([Text.new([question])] of View)
+  dialog = Dialog(Bool).new("Confirm", desktop.centered(28, 6), rows, &answered)
+  add_button(rows, "Yes") { dialog.close(true) }
+  add_button(rows, "No") { dialog.close(false) }
+  add_button(rows, "about") { about(desktop) }
+  rows.layout
+  desktop.add(dialog)
+end
+
 screen = Screen.new
+screen.button.on_press { about(screen.desktop) }
 text = Text.new(["漢字 and plain text.", "Nothing here takes the", "focus, so the window does."])
 screen.desktop.add(Window.new("Fruit 果物", Rect.new(3, 2, 26, 6), boxes("apple りんご", "pear 梨", "plum")))
 screen.desktop.add(Window.new("Tea お茶", Rect.new(18, 5, 26, 6), boxes("green 緑茶", "black 紅茶")))
@@ -126,7 +173,7 @@ screen.desktop.add(Window.new("Notes", Rect.new(34, 3, 32, 6), text))
 App.run(screen) do |app|
   app.on_event do |event|
     next unless event.is_a?(Key)
-    app.quit if event.char?('q')
+    confirm(screen.desktop, "Quit? 終了しますか") { |answer| app.quit if answer } if event.char?('q')
     screen.desktop.arrange_window if event.char?('m')
     screen.desktop.click_through = !screen.desktop.click_through? if event.char?('c')
   end

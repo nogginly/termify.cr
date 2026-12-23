@@ -138,6 +138,10 @@ Dragging the bottom right corner resizes a window. `m`, pressed once, gives it a
 frame: arrows then move it and Shift with arrows resizes it, until Enter accepts or
 Escape puts it back.
 
+`q` opens a dialog. Nothing behind it may react to clicks or keys, F6 included. Its
+"about" button opens another on top, which Escape must not close; each one closed gives
+the focus back to what had it, the button on the status bar too.
+
 ```sh
 crystal run samples/vision/windows.cr
 ```

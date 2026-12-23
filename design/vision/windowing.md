@@ -102,8 +102,9 @@ reach could never be moved back.
 
 **Arranging by keyboard is a mode**, started by one key and marked by a heavy frame.
 Arrows move, Shift with arrows resizes, Enter accepts and Escape restores the
-placement. A mode, because terminals do not report a key being held, and because arrows
-with modifiers are often taken by the desktop environment or by a text field.
+placement. A mode, because the session does not ask terminals to report a key being
+held, which many cannot, and because arrows with modifiers are often taken by the
+desktop environment or by a text field.
 
 While it lasts the window's focus chain ends at the window itself. The keyboard then
 reaches it before its content with no rule in the router for it, and the content is
@@ -116,14 +117,41 @@ on many laptops.
 
 ---
 
-## 4. Where an event goes
+## 4. Dialogs
+
+A `Dialog` is a modal window: while it is in the tree, all input goes to it. Adding it to
+a group opens it. Being modal is a property of the view, not of how it was opened, so
+there is no state to disagree with the tree. It works in any group, so a full-screen
+application needs no desktop to ask a question.
+
+**Opening a dialog changes nobody's focus.** The focus chain goes through the topmost
+modal view, if there is one, before any group's `current`. Focusing a view inside a
+dialog stops at the dialog instead of climbing to the root. So every group still
+remembers what it did, and removing the dialog restores the focus with nothing saved and
+nothing to restore, even to a view outside the desktop. Focusing a view behind the
+dialog is remembered in the same way, and takes effect when it closes.
+
+**A dialog limits input, not drawing.** What is behind is still drawn and may change.
+Events the dialog leaves alone count as handled: they reach neither the views behind it
+nor `App#on_event`, or `q` could quit an application from behind a question. A drag in
+progress when a dialog opens is dropped.
+
+**The answer goes to a block**, and is nil when cancelled. A call that waited for the
+answer would read better, but would need a second event loop running inside the handler
+that opened the dialog, which is by then half finished. `Dialog(T)` makes the type of the
+answer part of the dialog's.
+
+---
+
+## 5. Where an event goes
 
 ```mermaid
 graph TD
     EVENT(["event"])
     KIND{{"what kind?"}}
 
-    CHAIN["the focused view, then<br/>each parent in turn"]
+    CHAIN["the focused view, then<br/>each parent in turn, up to a dialog"]
+    OPEN{{"dialog open?"}}
     KEYTAKEN{{"handled?"}}
     TAB{{"Tab?"}}
     MOVE["move the focus<br/>within the tab scope"]
@@ -135,7 +163,7 @@ graph TD
     RAISE{{"a press on a window<br/>out of focus?"}}
     FOCUSWIN["raise and focus it"]
     THROUGH{{"click-through on,<br/>or on the frame?"}}
-    UNDER["what is under the pointer,<br/>in reverse drawing order"]
+    UNDER["what is under the pointer,<br/>within any dialog,<br/>in reverse drawing order"]
     TAKEN{{"handled, or a press<br/>on a focusable view?"}}
 
     SIZE["root takes the new size,<br/>groups run layout"]
@@ -149,7 +177,9 @@ graph TD
     TAB -->|yes| MOVE --> FRAME
     TAB -->|no| SHORT --> SHORTTAKEN
     SHORTTAKEN -->|yes| FRAME
-    SHORTTAKEN -->|no| APP
+    SHORTTAKEN -->|no| OPEN
+    OPEN -->|"yes: consumed"| FRAME
+    OPEN -->|no| APP
 
     KIND -->|mouse| PRESSED
     PRESSED -->|yes| HOLDER --> FRAME
@@ -160,7 +190,8 @@ graph TD
     THROUGH -->|no| FRAME
     UNDER --> TAKEN
     TAKEN -->|yes| FRAME
-    TAKEN -->|no| APP --> FRAME
+    TAKEN -->|no| OPEN
+    APP --> FRAME
 
     KIND -->|resize| SIZE --> FRAME
 
@@ -207,7 +238,8 @@ Hiding a view     |Remove it from its group. One way to be absent is enough unti
 
 **Symptom: a view never appears.** Its bounds are still empty. `Group#add` does not run
 the group's `layout`, which waits for the size to change: after adding a view to a
-group already on screen, call `layout`.
+group already on screen, call `layout`. The same goes for a dialog whose buttons are
+added after it was made, which they must be if they are to close it.
 
 **Symptom: clicks reach the window behind.** A subclass of `Window` overrides `handle`
 without calling `super`, which is what stops the mouse.
