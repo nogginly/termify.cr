@@ -15,7 +15,7 @@ graph TD
     MD["Markdown<br/>renderer and style system"]
     TERM["Terminal + ScrollRegion<br/>stateful, talk to a real device"]
     ANSI["ANSI<br/>constants and pure functions"]
-    VIS["Vision<br/>cells, painting, emission, session"]
+    VIS["Vision<br/>cells, painting, emission, session, input"]
     MD --> ANSI
     TERM --> ANSI
     VIS --> TERM
@@ -25,11 +25,11 @@ graph TD
 `Markdown` and `Vision` are independent of each other; a user may want either,
 both, or only the foundation.
 
-Document                        |Covers                                                                
---------------------------------|----------------------------------------------------------------------
-[foundation.md](./foundation.md)|`ANSI`, `Terminal`, `ScrollRegion` -- the layer below everything else 
-[markdown.md](./markdown.md)    |`Markdown` -- the streaming renderer, styles, tables, gather events   
-[vision/](./vision/README.md)   |`Vision` -- the TUI layer, experimental; not all of it is built yet   
+Document                        |Covers                                                               
+--------------------------------|---------------------------------------------------------------------
+[foundation.md](./foundation.md)|`ANSI`, `Terminal`, `ScrollRegion` -- the layer below everything else
+[markdown.md](./markdown.md)    |`Markdown` -- the streaming renderer, styles, tables, gather events  
+[vision/](./vision/README.md)   |`Vision` -- the TUI layer, experimental; windowing is not built yet  
 
 Read the foundation before touching anything below a renderer.
 

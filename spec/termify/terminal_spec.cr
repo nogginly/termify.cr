@@ -138,6 +138,30 @@ Spectator.describe Termify::Terminal do
     end
   end
 
+  describe "#duplicate_input" do
+    it "reads what follows a reply, and leaves the input open when closed" do
+      reader, writer = IO.pipe
+      writer.print "\e[12;1Rnext"
+      term = ScriptedTerminal.new(reader, IO::Memory.new)
+      row = term.cursor_row
+
+      copy = term.duplicate_input
+      bytes = Bytes.new(16)
+      count = copy.read(bytes)
+      copy.close
+      writer.print "z"
+      expect({row, String.new(bytes[0, count]), reader.read_char}).to eq({12, "next", 'z'})
+    ensure
+      reader.try(&.close)
+      writer.try(&.close)
+    end
+
+    it "is the input itself when that is not a file descriptor" do
+      input = IO::Memory.new
+      expect(Termify::Terminal.new(input, IO::Memory.new).duplicate_input).to be(input)
+    end
+  end
+
   describe "#with_raw_input" do
     it "returns the block's value and restores raw input once" do
       term = CountingRawTerminal.new(IO::Memory.new, IO::Memory.new)
@@ -232,14 +256,14 @@ Spectator.describe Termify::Terminal do
         writer.try(&.close)
       end
 
-      it "restores the input's own read timeout" do
+      it "restores the input's own read timeout and buffering" do
         reader, writer = IO.pipe
         reader.read_timeout = 5.seconds
         term = ScriptedTerminal.new(reader, IO::Memory.new)
         term.query_timeout = 50.milliseconds
 
         term.cursor_row
-        expect(reader.read_timeout).to eq(5.seconds)
+        expect({reader.read_timeout, reader.read_buffering?}).to eq({5.seconds, true})
       ensure
         reader.try(&.close)
         writer.try(&.close)

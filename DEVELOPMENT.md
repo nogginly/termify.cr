@@ -93,11 +93,22 @@ crystal run samples/vision/frames.cr
 
 Bounces a box around the alternate screen at about 30 frames a second, showing
 the last frame's size in bytes. `q` quits, `x` raises an exception, and Ctrl-C
-sends SIGINT; each must leave a clean shell that echoes normally. Ctrl-Z is not
-handled yet.
+interrupts; each must leave a clean shell that echoes normally. Ctrl-Z suspends
+to a clean shell too, and `fg` carries on. Resizing keeps the box inside.
 
 ```sh
 crystal run samples/vision/bounce.cr
+```
+
+### `samples/vision/events`
+
+Shows the latest events, decoded, as they arrive: type, click, drag, use the
+wheel, paste several lines, resize the window. Ctrl-Z and `fg` must bring back a
+complete picture. With `motion`, every mouse movement is reported.
+
+```sh
+crystal run samples/vision/events.cr
+crystal run samples/vision/events.cr -- motion
 ```
 
 ### `samples/test01`

@@ -37,3 +37,5 @@ targets:
     main: samples/vision/frames.cr
   vision_bounce:
     main: samples/vision/bounce.cr
+  vision_events:
+    main: samples/vision/events.cr

@@ -1,7 +1,7 @@
 # Termify::Vision -- Design notes
 
-Status: **experimental**. Cells, painting, emission and the session are built.
-Input can be decoded but no session reads it yet, and windowing is design only.
+Status: **experimental**. Cells, painting, emission, the session and input are
+built; windowing is design only.
 These documents hold the settled decisions, their reasoning, and what is still
 open.
 
@@ -17,7 +17,7 @@ File                        |Covers
 [protocol.md](./protocol.md)|Vocabulary versus conversation; `Session`
 [cells.md](./cells.md)      |Geometry, cells and wide glyphs          
 [emission.md](./emission.md)|Damage, spans, SGR state, frames         
-[input.md](./input.md)      |Events and the decoder                   
+[input.md](./input.md)      |Events, the decoder, `Session#next_event`
 
 ---
 
@@ -66,10 +66,10 @@ graph TD
         SGR["SGR state<br/>emit only what changed"]
     end
 
-    subgraph input["Vision -- input (decoder only)"]
-        RAW["RawInput<br/>bytes from tty"]
+    subgraph input["Vision -- input"]
+        RAW["InputReader<br/>bytes from tty, on its own fiber"]
         DEC["Decoder<br/>keys, mouse, paste"]
-        EV["Event"]
+        EV["EventQueue<br/>Session#next_event"]
     end
 
     subgraph win["Vision -- windowing (design only)"]

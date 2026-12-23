@@ -67,8 +67,9 @@
 
       # Put the input in raw mode and return the `RawInput` that undoes it. An
       # input that is not a console is left alone. Output mode is left as-is
-      # (already set up by setup_console).
-      def enter_raw_input : RawInput
+      # (already set up by setup_console). Signal keys arrive as input whether or
+      # not *all_keys* is true.
+      def enter_raw_input(all_keys : Bool = false) : RawInput
         # A memory or pipe input has no console mode to change
         handle = console_handle(input)
         return RawInput.new { } unless handle

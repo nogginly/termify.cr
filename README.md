@@ -136,19 +136,27 @@ else from Termify, and its API may change before 1.0.
 ```crystal
 require "termify/vision"
 
-Termify::Vision::Session.open do |session|
-  Termify::Vision::Painter.new(session.surface).text(0, 0, "Hello, 漢字")
-  session.present
-  sleep 2.seconds
+include Termify::Vision
+
+Session.open do |session|
+  loop do
+    Painter.new(session.surface).text(0, 0, "Hello, 漢字. Press q to quit.")
+    session.present
+
+    case event = session.next_event
+    when Key then break if event.char?('q')
+    end
+  end
 end
 ```
 
 `Session.open` takes over the screen and gives it back however the block ends,
 including on an exception or Ctrl-C. Each `present` sends only the cells that
-changed since the last one.
+changed since the last one. `next_event` returns keys, pastes, resizes and, with
+`Session.open(mouse: :drag)`, the mouse. Ctrl-Z suspends and `fg` redraws.
 
 See [`samples/vision`](./samples/vision) for a demo of each part, ending with
-[`bounce`](./samples/vision/bounce.cr).
+[`events`](./samples/vision/events.cr).
 
 ## Credits
 
