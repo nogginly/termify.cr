@@ -66,8 +66,19 @@ module Termify::Vision
       super
     end
 
+    # The last modal child, or a modal within it.
+    def top_modal : View?
+      @children.reverse_each do |child|
+        modal = child.top_modal || (child.modal? ? child : nil)
+        return modal if modal
+      end
+      nil
+    end
+
+    # Goes through an open modal, whichever child is current. The current child is
+    # left alone, and so has the focus again once the modal is gone.
     def focus_end : View
-      child = current
+      child = top_modal || current
       child ? child.focus_end : self
     end
 

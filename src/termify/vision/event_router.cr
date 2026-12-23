@@ -8,6 +8,8 @@ module Termify::Vision
   #   until one handles it. Whoever takes a press also gets every drag, and the
   #   release, wherever the pointer goes.
   # - A press on a window that is not in focus brings it into focus first.
+  # - While a modal view is open, keys and mouse actions stay within it. Those it
+  #   leaves alone go no further.
   # - A resize sets the root's size.
   class EventRouter
     getter root : View
@@ -33,11 +35,23 @@ module Termify::Vision
 
     private def dispatch(event : Event) : Bool
       case event
-      in Key    then along_focus_chain(event) || tab(event) || shortcut(root, event)
-      in Paste  then along_focus_chain(event)
-      in Mouse  then mouse(event)
+      in Key    then within_modal { |scope| key(event, scope) }
+      in Paste  then within_modal { |scope| along_focus_chain(event, scope) }
+      in Mouse  then within_modal { |scope| mouse(event, scope) }
       in Resize then resize(event)
       end
+    end
+
+    # Yield the view that input is limited to: the topmost modal, or the root.
+    # With a modal open the event counts as handled, whatever became of it.
+    private def within_modal(& : View -> Bool) : Bool
+      modal = root.top_modal
+      handled = yield(modal || root)
+      handled || !modal.nil?
+    end
+
+    private def key(event : Key, scope : View) : Bool
+      along_focus_chain(event, scope) || tab(event) || shortcut(scope, event)
     end
 
     private def resize(event : Resize) : Bool
@@ -45,12 +59,12 @@ module Termify::Vision
       true
     end
 
-    private def along_focus_chain(event : Event) : Bool
+    private def along_focus_chain(event : Event, scope : View) : Bool
       view = root.focus_end
       loop do
         return true if view.handle(event)
         parent = view.parent
-        return false unless parent
+        return false if parent.nil? || view.same?(scope)
         view = parent
       end
     end
@@ -92,32 +106,38 @@ module Termify::Vision
       view.is_a?(Group) && view.children.reverse.any? { |child| shortcut(child, key) }
     end
 
-    private def mouse(event : Mouse) : Bool
+    private def mouse(event : Mouse, scope : View) : Bool
       case event.action
-      in .press?           then press(event)
-      in .drag?, .release? then follow(event)
-      in .move?, .scroll?  then !offer(root, event).nil?
+      in .press?           then press(event, scope)
+      in .drag?, .release? then follow(event, scope)
+      in .move?, .scroll?  then !offer_within(scope, event).nil?
       end
+    end
+
+    private def offer_within(scope : View, event : Mouse) : View?
+      parent = scope.parent
+      offer(scope, parent ? event.relative_to(*parent.origin) : event)
     end
 
     # A second button goes to whoever holds the first. A second press of the
     # same button means its release never arrived, so it starts afresh.
-    private def press(event : Mouse) : Bool
-      return follow(event) if @holder && event.button != @held
+    private def press(event : Mouse, scope : View) : Bool
+      return follow(event, scope) if @holder && event.button != @held
 
-      @holder = offer(root, event)
+      @holder = offer_within(scope, event)
       @held = event.button
       !@holder.nil?
     end
 
     # Send a drag or release to the view that took the press. One that has since
-    # left the tree gets nothing, and neither does anything else.
-    private def follow(event : Mouse) : Bool
+    # left the tree, or is now behind a modal view, gets nothing, and neither does
+    # anything else.
+    private def follow(event : Mouse, scope : View) : Bool
       holder = @holder
       return false unless holder
 
       @holder = nil if event.action.release? && event.button == @held
-      holder.handle(event.relative_to(*holder.origin)) if holder.root.same?(root)
+      holder.handle(event.relative_to(*holder.origin)) if holder.inside?(scope)
       true
     end
 

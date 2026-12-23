@@ -16,7 +16,7 @@ M2 Painting  |Done
 M3 Emission  |Done                       
 M4 Session   |Done                       
 M5 Input     |Done                       
-M6 Windowing |Under way, step 4 of 6 done
+M6 Windowing |Under way, step 5 of 6 done
 M7 Controls  |Not started                
 
 ## The rule for demonstrations

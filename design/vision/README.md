@@ -1,7 +1,7 @@
 # Termify::Vision -- Design notes
 
-Status: **experimental**. Everything up to windows that can be moved and
-resized is built; modals are not. These documents hold the settled decisions, their
+Status: **experimental**. Everything up to modal dialogs is built; changing
+views from another fiber is not. These documents hold the settled decisions, their
 reasoning, and what is still open.
 
 Named for Borland's Turbo Vision, which got the layering right in 1990 on hardware
@@ -74,7 +74,7 @@ graph TD
 
     subgraph win["Vision -- windowing"]
         APP["App + EventRouter<br/>event loop"]
-        VIEW["View, Group, Window, Desktop<br/>draw / handle"]
+        VIEW["View, Group, Window, Dialog, Desktop<br/>draw / handle"]
         FOCUS["Focus + z-order"]
     end
 

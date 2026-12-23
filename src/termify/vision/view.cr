@@ -50,12 +50,15 @@ module Termify::Vision
     end
 
     # Give this view the focus, or for a group, the view in it that last had it.
-    # Returns false, having done nothing, when neither can have it.
+    # Returns false, having done nothing, when neither can have it. For a view
+    # behind a modal one, this takes effect when that closes.
     def focus : Bool
       return false if focusables.empty?
 
       view : View = self
-      while group = view.parent
+      until view.modal?
+        group = view.parent
+        break unless group
         group.current = view
         view = group
       end
@@ -70,9 +73,27 @@ module Termify::Vision
     # True for the focused view and every view that contains it. A root is always
     # active.
     def active? : Bool
-      group = parent
-      return true unless group
-      group.current.same?(self) && group.active?
+      root.focus_end.inside?(self)
+    end
+
+    # True when this view is *other*, or somewhere within it.
+    def inside?(other : View) : Bool
+      view : View? = self
+      while view
+        return true if view.same?(other)
+        view = view.parent
+      end
+      false
+    end
+
+    # True for a view that gets all input for as long as it is in the tree.
+    def modal? : Bool
+      false
+    end
+
+    # The modal view within this one that is getting all input, if any.
+    def top_modal : View?
+      nil
     end
 
     # The view at the top of the tree this one is in.

@@ -3,7 +3,8 @@ require "./group"
 module Termify::Vision
   # A group whose windows overlap. The window in focus is always on top: giving
   # the focus to a window, or to anything in it, raises it. Views that are not
-  # windows stay beneath them all, whenever they were added.
+  # windows stay beneath them all, whenever they were added, and a `Dialog` stays
+  # above them all.
   #
   # Windows can hang over the left, right and bottom edges, but never so far that
   # the title cannot be dragged back. An override of `#layout` must call `super`.
@@ -28,7 +29,7 @@ module Termify::Vision
     # A window keeps the position it was given, and shows as near to it as this
     # size allows. So one moved by a shrinking screen returns when it grows.
     def layout : Nil
-      windows.each(&.settle)
+      @children.each { |child| child.settle if child.is_a?(Window) }
     end
 
     # The position nearest to *rect* at which the title of a window that size can
@@ -42,9 +43,14 @@ module Termify::Vision
       Rect.new(x, y, rect.width, rect.height)
     end
 
-    # The windows, bottom first.
+    # The windows, bottom first, without any that are modal.
     def windows : Array(Window)
-      @children.select(Window)
+      @children.select(Window).reject(&.modal?)
+    end
+
+    # Bounds of this size in the middle of the desktop.
+    def centered(width : Int32, height : Int32) : Rect
+      Rect.new((bounds.width - width) // 2, (bounds.height - height) // 2, width, height)
     end
 
     # Add *view*. A window opens on top, in focus.
@@ -76,13 +82,13 @@ module Termify::Vision
     end
 
     # Let the arrow keys arrange the top window, which comes into focus if it was
-    # not. Returns false when there is none.
+    # not. Returns false when there is none, or a dialog is open.
     def arrange_window : Bool
       window = windows.last?
       return false unless window
 
       window.start_arranging
-      true
+      window.arranging?
     end
 
     # The window keys. As shortcuts they work wherever the focus is, unless a
@@ -101,12 +107,17 @@ module Termify::Vision
       return unless view.is_a?(Window)
 
       @children.reject!(&.same?(view))
-      @children << view
+      @children.insert(slot_for(view), view)
     end
 
     protected def slot_for(view : View) : Int32
-      return slot_beneath_windows unless view.is_a?(Window)
-      super
+      if view.modal?
+        super
+      elsif view.is_a?(Window)
+        @children.index(&.modal?) || @children.size
+      else
+        slot_beneath_windows
+      end
     end
 
     private def slot_beneath_windows : Int32
