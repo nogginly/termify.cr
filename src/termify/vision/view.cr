@@ -1,0 +1,100 @@
+module Termify::Vision
+  # Something on the screen: it draws itself and may handle events. Applications
+  # extend this class for what they show, and `Group` for what holds other views.
+  #
+  # A view works in its own coordinates, for drawing and for the mouse: (0, 0) is
+  # its top-left cell wherever it sits. It never touches the terminal. It changes
+  # its own state, and `App` draws every view again after each batch of events.
+  abstract class View
+    # The group this view is in, or nil for a root or a view not in use.
+    getter parent : Group? = nil
+
+    # Position and size, in the parent's coordinates.
+    getter bounds : Rect = Rect.new(0, 0, 0, 0)
+
+    # Draw everything this view shows. The painter's area is the view's bounds.
+    abstract def draw(painter : Painter) : Nil
+
+    # Act on *event* and return true, or return false to let it go on: a key to
+    # the parent, a mouse action to whatever is beneath, then to the parent.
+    def handle(event : Event) : Bool
+      false
+    end
+
+    # True for a view that can have the keyboard focus. A press on it focuses it
+    # and goes no further, whatever `#handle` returns.
+    def focusable? : Bool
+      false
+    end
+
+    # Called after the size changes. A group places its children here.
+    def layout : Nil
+    end
+
+    # Called after this view gains or loses the focus. To draw the difference,
+    # ask `#focused?` in `#draw`.
+    def focus_changed(focused : Bool) : Nil
+    end
+
+    # Move or resize.
+    def bounds=(bounds : Rect) : Rect
+      resized = bounds.width != @bounds.width || bounds.height != @bounds.height
+      @bounds = bounds
+      layout if resized
+      bounds
+    end
+
+    # Give this view the focus, or for a group, the view in it that last had it.
+    # Returns false, having done nothing, when neither can have it.
+    def focus : Bool
+      return false if focusables.empty?
+
+      view : View = self
+      while group = view.parent
+        group.current = view
+        view = group
+      end
+      true
+    end
+
+    # True for the one view that keys go to first.
+    def focused? : Bool
+      focusable? && root.focus_end.same?(self)
+    end
+
+    # The view at the top of the tree this one is in.
+    def root : View
+      view : View = self
+      while group = view.parent
+        view = group
+      end
+      view
+    end
+
+    # Where this view's (0, 0) is, counted from outside the root.
+    def origin : {Int32, Int32}
+      x = bounds.x
+      y = bounds.y
+      group = parent
+      while group
+        x += group.bounds.x
+        y += group.bounds.y
+        group = group.parent
+      end
+      {x, y}
+    end
+
+    # Every view here that can have the focus, in the order Tab visits them.
+    def focusables : Array(View)
+      focusable? ? [self] of View : [] of View
+    end
+
+    # The end of the focus chain that starts at this view.
+    def focus_end : View
+      self
+    end
+
+    protected def parent=(@parent : Group?)
+    end
+  end
+end

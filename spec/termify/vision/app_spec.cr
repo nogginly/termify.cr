@@ -1,0 +1,89 @@
+require "../../spec_helper"
+require "../../../src/termify/vision"
+
+private alias App = Termify::Vision::App
+private alias Event = Termify::Vision::Event
+private alias Key = Termify::Vision::Key
+private alias Painter = Termify::Vision::Painter
+private alias Session = Termify::Vision::Session
+private alias View = Termify::Vision::View
+
+# Can be drawn on and asked; 6 by 1.
+private class AppTerminal < Termify::Terminal
+  def interactive? : Bool
+    true
+  end
+
+  def output_tty? : Bool
+    true
+  end
+
+  def size : Termify::Terminal::Size
+    Termify::Terminal::Size.new(6, 1)
+  end
+end
+
+# Shows what is typed, up to a `q`, which it leaves to the application.
+private class Typed < View
+  getter draws = 0
+  getter text = ">"
+
+  def focusable? : Bool
+    true
+  end
+
+  def draw(painter : Painter) : Nil
+    @draws += 1
+    painter.text(0, 0, text)
+  end
+
+  def handle(event : Event) : Bool
+    return false unless event.is_a?(Key)
+    char = event.code.as?(Char)
+    return false if char.nil? || char == 'q'
+    @text += char
+    true
+  end
+end
+
+Spectator.describe Termify::Vision::App do
+  let(view) { Typed.new }
+  let(app) { App.new(view) }
+
+  it "draws once, then hands on only what no view handled" do
+    unhandled = [] of Event
+    app.on_event do |event|
+      unhandled << event
+      app.quit
+    end
+    terminal = AppTerminal.new(IO::Memory.new("\e[?62cabq"), IO::Memory.new)
+    screen = Session.open(terminal, trap_signals: false) do |session|
+      app.run(session)
+      session.surface.to_s
+    end
+    expect({screen, view.text, view.draws, unhandled}).to eq({">     ", ">ab", 1, [Key.new('q')]})
+  end
+
+  it "draws again after each batch of events" do
+    reader, writer = IO.pipe
+    writer.print "\e[?62cab"
+    app.on_event { app.quit }
+    spawn do
+      sleep 100.milliseconds
+      writer.print "q"
+    end
+    screen = Session.open(AppTerminal.new(reader, IO::Memory.new), trap_signals: false) do |session|
+      app.run(session)
+      session.surface.to_s
+    end
+    expect({screen, view.draws}).to eq({">ab   ", 2})
+  ensure
+    reader.try(&.close)
+    writer.try(&.close)
+  end
+
+  it "raises when the input ends before it quits" do
+    terminal = AppTerminal.new(IO::Memory.new("\e[?62ca"), IO::Memory.new)
+    expect { App.run(view, terminal, trap_signals: false) { } }.to raise_error(IO::EOFError)
+  end
+end

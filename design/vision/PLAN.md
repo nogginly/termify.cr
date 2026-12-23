@@ -8,15 +8,16 @@ tested.
 
 ## Status
 
-Milestone    |State
--------------|-----
-M0 Groundwork|Done 
-M1 Cells     |Done 
-M2 Painting  |Done 
-M3 Emission  |Done 
-M4 Session   |Done 
-M5 Input     |Done 
-M6 Windowing |Next 
+Milestone    |State                      
+-------------|---------------------------
+M0 Groundwork|Done                       
+M1 Cells     |Done                       
+M2 Painting  |Done                       
+M3 Emission  |Done                       
+M4 Session   |Done                       
+M5 Input     |Done                       
+M6 Windowing |Under way, step 1 of 6 done
+M7 Controls  |Not started                
 
 ## The rule for demonstrations
 
@@ -38,10 +39,11 @@ graph TD
     T{{"Query timeout settled?"}}
     M4["M4 Session<br/>teardown stack, alt screen, sync output"]
     M5["M5 Input<br/>keys, mouse, resize, paste"]
-    M6["M6 Windowing<br/>App, views, focus, z-order"]
+    M6["M6 Windowing<br/>App, views, focus, windows, modals"]
+    M7["M7 Controls<br/>text cursor, field, button, list"]
 
     M0 --> M1 --> M2 --> M3 --> T
-    T -->|yes| M4 --> M5 --> M6
+    T -->|yes| M4 --> M5 --> M6 --> M7
 
     classDef seam stroke:#c47f00,stroke-width:3px
     class M2,M4 seam
@@ -123,10 +125,24 @@ paste a multi-line block, resize the window.
 
 ### M6. Windowing
 
-`App` event loop, view tree, focus and z-order.
+One PR for each step, each leaving something that works:
 
-**Demo:** `windows.cr`: two overlapping windows that can be focused, raised and
-dragged with the mouse, each holding text with wide glyphs.
+1. **Views.** `View`, `Group`, `EventRouter` and `App`: a full-screen application with
+   focus and Tab. Demo `views.cr`.
+2. **Windows.** `Desktop` and `Window`: overlap, raising, click settings, window keys.
+   Demo `windows.cr`, which the remaining steps extend.
+3. **Moving** a window by its title, and keeping it reachable.
+4. **Resizing** a window by its corner.
+5. **Modals.**
+6. **`App#post`**, to change views from another fiber.
+
+**Demo:** `windows.cr`: overlapping windows that can be focused, raised and dragged
+with the mouse, each holding text with wide glyphs.
+
+### M7. Controls
+
+The visible text cursor, owned by the focused view, then a text field, a button and a
+list. Controls offer callbacks, so that an application need not subclass each one.
 
 ---
 
@@ -155,5 +171,22 @@ Decided:
    Ctrl-C and Ctrl-Z itself unless told not to. CSI u is queried; paste and the
    mouse are not. The mouse is off unless asked for. The reasoning is in
    [input](./input.md) and [protocol](./protocol.md).
+8. **Clicking a window** that is not in focus always raises and focuses it first. A
+   setting on `Desktop`, on by default, also passes the click to the component under
+   it. The title bar always gets it, so a window behind can be dragged in one motion.
+9. **Tab** stays within the focused window. Keys that move between windows are
+   settings of `Desktop`, and nil disables them.
+10. **A desktop's own components** sit beneath its windows and can have the focus. No
+    window is then in focus, and the window keys return to the last one that was.
+11. **Off-screen windows.** A window keeps the position it was given. Where it shows
+    is worked out from that and the screen's size, keeping part of the title in
+    reach, so a window moved by a shrinking terminal returns when it grows. Only
+    dragging changes the stored position.
+12. **The mouse stops at a window**, so a click on its empty space never reaches a
+    window behind.
+13. **A modal** takes all input: clicks and the wheel outside it are consumed, window
+    keys do nothing, and keys it leaves unhandled go no further. Drawing and
+    `App#post` carry on behind it. Closing it restores the focus and calls back with
+    its answer. Modals stack.
 
 Open: none.
