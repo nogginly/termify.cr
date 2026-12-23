@@ -6,9 +6,27 @@ module Termify::Vision
   #
   # The frame is double when the window is in focus, and single otherwise. A
   # window can always have the focus, even when nothing in it can. Tab stays
-  # among the views inside it, and no mouse action passes through it. Dragging the
-  # title moves it.
+  # among the views inside it, and no mouse action passes through it.
+  #
+  # Dragging the title moves it, and dragging the bottom right corner resizes it.
+  # The keyboard does both once `#start_arranging` is called, with a heavy frame
+  # for as long as that lasts.
   class Window < Group
+    # What a drag of the mouse has hold of.
+    private enum Grip
+      None
+      Title
+      Corner
+    end
+
+    # Columns and rows that each arrow key stands for.
+    private STEPS = {
+      Key::Name::Up    => {0, -1},
+      Key::Name::Down  => {0, 1},
+      Key::Name::Left  => {-1, 0},
+      Key::Name::Right => {1, 0},
+    }
+
     property title : String
 
     # The view inside the frame.
@@ -18,8 +36,18 @@ module Termify::Vision
     # where it shows, which differs while the desktop is too small for that.
     getter placement : Rect = Rect.new(0, 0, 0, 0)
 
-    # Column of the title being dragged.
-    @grabbed : Int32? = nil
+    # The least size it can be given by the mouse or the arrow keys.
+    property minimum_width = 8
+    property minimum_height = 3
+
+    @grip = Grip::None
+
+    # Column of the title that the mouse has hold of.
+    @grip_column = 0
+
+    # The placement to return to if arranging is cancelled; nil when not
+    # arranging.
+    @before : Rect? = nil
 
     def initialize(@title : String, bounds : Rect, @content : View)
       add(content)
@@ -46,13 +74,48 @@ module Termify::Vision
       self.bounds = within_reach(Rect.new(bounds.x + columns, bounds.y + rows, bounds.width, bounds.height))
     end
 
+    # Resize by this many columns and rows, keeping the top left corner, down to
+    # `minimum_width` and `minimum_height`.
+    def resize(columns : Int32, rows : Int32) : Nil
+      return if columns.zero? && rows.zero?
+
+      width = Math.max(bounds.width + columns, minimum_width)
+      height = Math.max(bounds.height + rows, minimum_height)
+      self.bounds = within_reach(Rect.new(bounds.x, bounds.y, width, height))
+    end
+
+    # Bring this window into focus and let the arrow keys move it, or with Shift
+    # resize it, until Enter accepts or Escape puts it back. Every other key is
+    # ignored meanwhile. Losing the focus accepts.
+    def start_arranging : Nil
+      focus
+      @before ||= placement
+    end
+
+    def arranging? : Bool
+      !@before.nil?
+    end
+
+    # Stop arranging, and keep the position and size reached.
+    def finish_arranging : Nil
+      @before = nil
+    end
+
+    # Stop arranging, and return to the position and size before it.
+    def cancel_arranging : Nil
+      before = @before
+      return unless before
+      @before = nil
+      self.bounds = before
+    end
+
     def layout : Nil
       content.bounds = Rect.new(1, 1, bounds.width - 2, bounds.height - 2)
     end
 
     def draw(painter : Painter) : Nil
       painter.fill
-      painter.border(kind: active? ? Painter::Border::Double : Painter::Border::Single)
+      painter.border(kind: frame)
       painter.within(Rect.new(1, 0, bounds.width - 2, 1)).text(1, 0, " #{title} ")
       super
     end
@@ -65,12 +128,30 @@ module Termify::Vision
       true
     end
 
+    # While arranging, the keyboard belongs to the window and not to what it holds.
+    def focus_end : View
+      return self if arranging?
+      super
+    end
+
+    def focus_changed(focused : Bool) : Nil
+      finish_arranging unless focused
+    end
+
     # Take every mouse action that nothing inside wanted, so that none reaches
-    # what is behind. Those of the left button on the title move the window.
+    # what is behind, and while arranging every key and paste.
     def handle(event : Event) : Bool
-      return false unless event.is_a?(Mouse)
-      drag(event) if event.button.left?
-      true
+      case event
+      when Mouse
+        drag(event) if event.button.left?
+        true
+      when Key
+        return false unless arranging?
+        arrange(event)
+        true
+      else
+        arranging?
+      end
     end
 
     # Whether a press at (*x*, *y*) that brings this window into focus goes on
@@ -82,13 +163,53 @@ module Termify::Vision
       desktop.is_a?(Desktop) ? desktop.click_through? : true
     end
 
-    # Positions are counted from this window, which has moved since the last
-    # event, so what they differ by from the press is how far there is to go.
+    private def frame : Painter::Border
+      if arranging?
+        Painter::Border::Heavy
+      elsif active?
+        Painter::Border::Double
+      else
+        Painter::Border::Single
+      end
+    end
+
+    private def arrange(key : Key) : Nil
+      case key.code
+      when Key::Name::Enter  then finish_arranging
+      when Key::Name::Escape then cancel_arranging
+      else
+        step = STEPS[key.code]?
+        return unless step
+        key.modifiers.shift? ? resize(*step) : move(*step)
+      end
+    end
+
     private def drag(event : Mouse) : Nil
       case event.action
-      when .press?   then @grabbed = event.y.zero? ? event.x : nil
-      when .drag?    then @grabbed.try { |column| move(event.x - column, event.y) }
-      when .release? then @grabbed = nil
+      when .press?   then grab(event.x, event.y)
+      when .drag?    then pull(event.x, event.y)
+      when .release? then @grip = Grip::None
+      end
+    end
+
+    private def grab(x : Int32, y : Int32) : Nil
+      @grip_column = x
+      @grip = if y.zero?
+                Grip::Title
+              elsif x == bounds.width - 1 && y == bounds.height - 1
+                Grip::Corner
+              else
+                Grip::None
+              end
+    end
+
+    # Bring what was grabbed to (*x*, *y*). That is counted from this window as it
+    # is now, moved or resized since the press, so the difference is how far there
+    # is left to go.
+    private def pull(x : Int32, y : Int32) : Nil
+      case @grip
+      when .title?  then move(x - @grip_column, y)
+      when .corner? then resize(x - (bounds.width - 1), y - (bounds.height - 1))
       end
     end
 

@@ -22,9 +22,10 @@ module Termify::Vision
     def initialize(@root : View)
     end
 
-    # Send *event* where it belongs, then tell views whose focus changed.
-    # Returns false when no view wanted it.
+    # Send *event* where it belongs, and tell views whose focus changed because of
+    # it or since the last one. Returns false when no view wanted it.
     def route(event : Event) : Bool
+      report_focus
       handled = dispatch(event)
       report_focus
       handled
@@ -154,7 +155,7 @@ module Termify::Vision
       view.handle(event) || pressed
     end
 
-    # Comparing after every event catches a focus that moved because a view was
+    # Comparing around every event catches a focus that moved because a view was
     # removed, or because `View#focus` was called, as well as by Tab or a press.
     private def report_focus : Nil
       last = @focused

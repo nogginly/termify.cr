@@ -7,6 +7,9 @@ include Termify::Vision
 #
 #   click            raise a window and focus it; also tick a box, see `c`
 #   drag a title     move a window, also partly off the left, right or bottom
+#   drag its corner  resize it, by the bottom right
+#   m, or Ctrl-F5    press once, then: arrows move, Shift-arrows resize, Enter
+#                    accepts, Escape puts the window back
 #   Tab, Shift-Tab   move within the window
 #   F6, Shift-F6     move between windows
 #   space            tick the focused box
@@ -106,7 +109,7 @@ class Screen < Group
   def draw(painter : Painter) : Nil
     super
     through = desktop.click_through? ? "on" : "off"
-    painter.text(13, bounds.height - 1, "F6 window   Tab view   c click-through: #{through}   q quit")
+    painter.text(13, bounds.height - 1, "F6 window   Tab view   m arrange   c click-through: #{through}   q quit")
   end
 end
 
@@ -124,6 +127,7 @@ App.run(screen) do |app|
   app.on_event do |event|
     next unless event.is_a?(Key)
     app.quit if event.char?('q')
+    screen.desktop.arrange_window if event.char?('m')
     screen.desktop.click_through = !screen.desktop.click_through? if event.char?('c')
   end
 end

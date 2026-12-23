@@ -1,8 +1,8 @@
 # Termify::Vision -- Design notes
 
-Status: **experimental**. Everything up to windows that can be moved is
-built; resizing them, and modals, are not. These documents hold the settled
-decisions, their reasoning, and what is still open.
+Status: **experimental**. Everything up to windows that can be moved and
+resized is built; modals are not. These documents hold the settled decisions, their
+reasoning, and what is still open.
 
 Named for Borland's Turbo Vision, which got the layering right in 1990 on hardware
 that gave it no room to be wrong. Its lesson, and this design's organising idea:

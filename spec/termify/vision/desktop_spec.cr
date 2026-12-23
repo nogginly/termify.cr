@@ -42,6 +42,14 @@ private F6       = Key.new(Key::Name::F6)
 private SHIFT_F6 = Key.new(Key::Name::F6, Modifiers::Shift)
 private TAB      = Key.new(Key::Name::Tab)
 
+private ARRANGE     = Key.new(Key::Name::F5, Modifiers::Ctrl)
+private LEFT        = Key.new(Key::Name::Left)
+private UP          = Key.new(Key::Name::Up)
+private SHIFT_RIGHT = Key.new(Key::Name::Right, Modifiers::Shift)
+private SHIFT_DOWN  = Key.new(Key::Name::Down, Modifiers::Shift)
+private ENTER       = Key.new(Key::Name::Enter)
+private ESCAPE      = Key.new(Key::Name::Escape)
+
 private def press(x : Int32, y : Int32) : Mouse
   Mouse.new(Mouse::Action::Press, Mouse::Button::Left, x, y)
 end
@@ -155,6 +163,66 @@ Spectator.describe Termify::Vision::Desktop do
       router.route(press(5, 3))
       router.route(drag(0, 0))
       expect(second.bounds).to eq(Rect.new(4, 1, 8, 3))
+    end
+  end
+
+  describe "dragging the bottom right corner" do
+    it "resizes the window, down to its minimum" do
+      second.minimum_width = 5
+      router.route(press(11, 3))
+      sizes = [drag(9, 3), drag(13, 5), drag(0, 0)].map do |event|
+        router.route(event)
+        {second.bounds.width, second.bounds.height}
+      end
+      expect({sizes, second.content.bounds}).to eq({[{6, 3}, {10, 5}, {5, 3}], Rect.new(1, 1, 3, 1)})
+    end
+  end
+
+  describe "arranging by keyboard" do
+    it "marks the window with a heavy frame" do
+      router.route(ARRANGE)
+      expect(dump(desktop, 12, 4)).to eq([
+        "┌─ A ──┐    ",
+        "│aaa┏━ B ━━┓",
+        "└───┃bbbbbb┃",
+        "    ┗━━━━━━┛",
+      ].join('\n'))
+    end
+
+    it "moves with arrows and resizes with Shift, until Enter" do
+      {ARRANGE, LEFT, UP, SHIFT_RIGHT, SHIFT_DOWN, ENTER}.each { |key| router.route(key) }
+      router.route(LEFT)
+      expect({second.bounds, second_content.seen}).to eq({Rect.new(3, 0, 9, 4), [ARRANGE, LEFT]})
+    end
+
+    it "puts the window back on Escape" do
+      {ARRANGE, LEFT, SHIFT_DOWN, ESCAPE}.each { |key| router.route(key) }
+      expect({second.bounds, second.arranging?}).to eq({Rect.new(4, 1, 8, 3), false})
+    end
+
+    it "keeps every other key from what the window holds, and from Tab" do
+      router.route(ARRANGE)
+      handled = {router.route(Key.new('x')), router.route(TAB), router.route(F6)}
+      expect({handled, second_content.seen, second_content.focused?, second.arranging?})
+        .to eq({ {true, true, true}, [ARRANGE], false, true })
+    end
+
+    it "ends, keeping the new position, when another window is clicked" do
+      second.start_arranging
+      router.route(LEFT)
+      router.route(press(1, 1))
+      expect({second.arranging?, second.bounds, first.active?}).to eq({false, Rect.new(3, 1, 8, 3), true})
+    end
+
+    it "ends even when it was started since the last event" do
+      second.start_arranging
+      router.route(press(1, 1))
+      expect(second.arranging?).to be_false
+    end
+
+    it "has a key that can be turned off" do
+      desktop.arrange_key = nil
+      expect({router.route(ARRANGE), second.arranging?}).to eq({false, false})
     end
   end
 
