@@ -130,6 +130,10 @@ Shift-F6 visit them in turn. With click-through off (`c`), the click that raises
 window must not also tick a box in it. With the focus on the status bar's button no
 window has a double frame, and F6 returns to the last that did.
 
+Dragging a title moves a window. Half off the left edge its text must be cut off, not
+slide, and some of the title must stay in sight at every edge. Shrinking the terminal
+moves windows into reach, and enlarging it puts back those not dragged meanwhile.
+
 ```sh
 crystal run samples/vision/windows.cr
 ```

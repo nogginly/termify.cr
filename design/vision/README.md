@@ -1,7 +1,7 @@
 # Termify::Vision -- Design notes
 
-Status: **experimental**. Everything up to overlapping windows is built;
-moving and resizing them, and modals, are not. These documents hold the settled
+Status: **experimental**. Everything up to windows that can be moved is
+built; resizing them, and modals, are not. These documents hold the settled
 decisions, their reasoning, and what is still open.
 
 Named for Borland's Turbo Vision, which got the layering right in 1990 on hardware
