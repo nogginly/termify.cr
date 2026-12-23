@@ -33,3 +33,13 @@ inside.text(9, 1, "x")
 screen.text(2, 9, "Every line is 34 columns wide.")
 
 puts surface
+
+# The same box partly off each side. It is cut off, border and all, and never
+# slides or shrinks to fit.
+[-2, 8].each do |x|
+  narrow = Surface.new(12, 3)
+  box = Painter.new(narrow).within(Rect.new(x, 0, 10, 3))
+  box.border
+  box.within(Rect.new(1, 1, 8, 1)).text(0, 0, "漢字 ab")
+  puts "", "x = #{x}", narrow
+end

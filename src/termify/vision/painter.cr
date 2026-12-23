@@ -2,6 +2,10 @@ module Termify::Vision
   # Draws into an area of a `Surface`. Coordinates are relative to the area's
   # top-left corner, and nothing is drawn outside it.
   #
+  # An area may be partly hidden, beyond its parent or off the surface. Whatever
+  # draws in it need not know: it draws all of itself, and only what falls inside
+  # `clip` shows.
+  #
   # A painter is a value: `#within` returns a new painter for a smaller area,
   # so nesting needs nothing restored afterwards.
   struct Painter
@@ -26,27 +30,31 @@ module Termify::Vision
 
     getter surface : Surface
 
-    # The area drawn into, in surface coordinates. Always inside the surface.
+    # The area drawn into, in surface coordinates, hidden parts included.
     getter area : Rect
 
-    def initialize(@surface : Surface, area : Rect = surface.bounds)
-      @area = area.intersect(surface.bounds)
+    # The part of `area` that shows, in surface coordinates. Always inside the
+    # surface.
+    getter clip : Rect
+
+    def initialize(@surface : Surface, @area : Rect = surface.bounds, clip : Rect = surface.bounds)
+      @clip = area.intersect(clip).intersect(surface.bounds)
     end
 
-    # The area in this painter's own coordinates.
+    # The whole area in this painter's own coordinates, hidden parts included.
     def bounds : Rect
       Rect.new(0, 0, area.width, area.height)
     end
 
-    # A painter for *rect*, given in this painter's coordinates and limited to
-    # this painter's area.
+    # A painter for *rect*, given in this painter's coordinates. It keeps the
+    # position and size of *rect*, and shows only what this painter would.
     def within(rect : Rect) : Painter
-      Painter.new(surface, Rect.new(area.x + rect.x, area.y + rect.y, rect.width, rect.height).intersect(area))
+      Painter.new(surface, Rect.new(area.x + rect.x, area.y + rect.y, rect.width, rect.height), clip)
     end
 
     # Write one glyph at (x, y).
     def put(x : Int32, y : Int32, glyph : Glyph, style : Style = Style::DEFAULT) : Nil
-      surface.put_glyph(area.x + x, area.y + y, glyph, style, area)
+      surface.put_glyph(area.x + x, area.y + y, glyph, style, clip)
     end
 
     # Write *string* on row *y* from column *x*, advancing by each glyph's width.
@@ -67,8 +75,9 @@ module Termify::Vision
       target = within(rect)
       glyph = Glyph.new(char)
       step = Math.max(glyph.width, 1)
-      target.area.height.times do |row|
-        (0...target.area.width).step(step) { |column| target.put(column, row, glyph, style) }
+      shown = target.clip
+      (shown.y...shown.bottom).each do |row|
+        (target.area.x...shown.right).step(step) { |column| surface.put_glyph(column, row, glyph, style, shown) }
       end
     end
 

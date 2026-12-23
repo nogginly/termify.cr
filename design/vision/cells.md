@@ -113,6 +113,12 @@ value holding the surface and an area of it. Coordinates are relative to the
 area, and `within` returns a new painter for a sub-area, limited to its parent.
 A view draws at (0, 0) wherever it sits, and cannot draw outside itself.
 
+A painter holds **two rectangles**: `area`, where the view is, and `clip`, the part
+of it that shows. They differ when a view hangs over an edge. One rectangle, trimmed
+to fit, would do both jobs only while everything is fully visible: trimming the left
+edge moves (0, 0), so content slides sideways instead of being cut off, and a border
+drawn around the trimmed size closes up into a smaller box.
+
 A clip stack on `Surface` was the first design and was rejected: it is mutable
 state shared by everything that draws, every push needs a pop that survives an
 exception, and a forgotten pop clips the rest of the frame. Passing a value makes

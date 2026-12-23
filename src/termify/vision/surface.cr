@@ -68,8 +68,8 @@ module Termify::Vision
     # Write *glyph* in *style* at column *x*, row *y*, within *clip*.
     #
     # - Outside *clip* or the surface: nothing is written.
-    # - A glyph of width 2 whose right half would fall outside *clip* or the
-    #   surface: a blank is written at *x* instead.
+    # - A glyph of width 2 with only one half inside *clip* and the surface: a
+    #   blank is written where that half would be.
     # - A control character or a glyph of width 0: nothing is written. Text
     #   from `Glyph.each` never contains either.
     #
@@ -77,15 +77,12 @@ module Termify::Vision
     # lies outside *clip*: the invariant outranks the clip.
     def put_glyph(x : Int32, y : Int32, glyph : Glyph, style : Style = Style::DEFAULT, clip : Rect = bounds) : Nil
       area = clip.intersect(bounds)
-      return unless area.contains?(x, y) && paintable?(glyph)
+      return unless paintable?(glyph)
 
-      if glyph.width == 1
+      if glyph.width == 2
+        put_wide(x, y, glyph, style, area)
+      elsif area.contains?(x, y)
         write(x, y, Cell.new(glyph, style, Cell::Occupancy::Narrow))
-      elsif area.contains?(x + 1, y)
-        write(x, y, Cell.new(glyph, style, Cell::Occupancy::Lead))
-        write(x + 1, y, Cell.continuation(style))
-      else
-        write(x, y, Cell.blank(style))
       end
     end
 
@@ -122,6 +119,19 @@ module Termify::Vision
 
     private def changed?(x : Int32, y : Int32) : Bool
       @full_repaint || @cells[index(x, y)] != @prev[index(x, y)]
+    end
+
+    private def put_wide(x : Int32, y : Int32, glyph : Glyph, style : Style, area : Rect) : Nil
+      left = area.contains?(x, y)
+      right = area.contains?(x + 1, y)
+      if left && right
+        write(x, y, Cell.new(glyph, style, Cell::Occupancy::Lead))
+        write(x + 1, y, Cell.continuation(style))
+      elsif left
+        write(x, y, Cell.blank(style))
+      elsif right
+        write(x + 1, y, Cell.blank(style))
+      end
     end
 
     private def paintable?(glyph : Glyph) : Bool

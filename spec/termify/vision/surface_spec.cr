@@ -111,6 +111,13 @@ Spectator.describe Termify::Vision::Surface do
       expect({surface.to_s, occupancy(surface)}).to eq({"   ", "..."})
     end
 
+    it "writes a blank for a wide glyph that straddles the clip's left edge" do
+      dotted = Surface.new(4, 1)
+      4.times { |column| put(dotted, column, '.') }
+      put(dotted, 1, '漢', clip: Rect.new(2, 0, 2, 1))
+      expect(dotted.to_s).to eq(".. .")
+    end
+
     it "writes nothing outside the surface, without raising" do
       surface = Surface.new(2, 1)
       [-1, 2].each { |column| put(surface, column, 'a') }
