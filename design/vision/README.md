@@ -1,8 +1,8 @@
 # Termify::Vision -- Design notes
 
-Status: **experimental**. Everything up to the view tree and its event loop
-is built; windows are not. These documents hold the settled decisions, their
-reasoning, and what is still open.
+Status: **experimental**. Everything up to overlapping windows is built;
+moving and resizing them, and modals, are not. These documents hold the settled
+decisions, their reasoning, and what is still open.
 
 Named for Borland's Turbo Vision, which got the layering right in 1990 on hardware
 that gave it no room to be wrong. Its lesson, and this design's organising idea:
@@ -17,7 +17,7 @@ File                          |Covers
 [cells.md](./cells.md)        |Geometry, cells and wide glyphs          
 [emission.md](./emission.md)  |Damage, spans, SGR state, frames         
 [input.md](./input.md)        |Events, the decoder, `Session#next_event`
-[windowing.md](./windowing.md)|Views, focus, event routing, `App`       
+[windowing.md](./windowing.md)|Views, focus, windows, routing, `App`    
 
 ---
 
@@ -72,9 +72,9 @@ graph TD
         EV["EventQueue<br/>Session#next_event"]
     end
 
-    subgraph win["Vision -- windowing (no windows yet)"]
+    subgraph win["Vision -- windowing"]
         APP["App + EventRouter<br/>event loop"]
-        VIEW["View, Group<br/>draw / handle"]
+        VIEW["View, Group, Window, Desktop<br/>draw / handle"]
         FOCUS["Focus + z-order"]
     end
 

@@ -24,7 +24,7 @@ module Termify::Vision
     def add(view : View, bounds : Rect = view.bounds) : View
       raise ArgumentError.new("The view is already in a group") if view.parent
 
-      @children << view
+      @children.insert(slot_for(view), view)
       view.parent = self
       view.bounds = bounds
       view
@@ -60,12 +60,23 @@ module Termify::Vision
       super
     end
 
+    def tab_stops : Array(View)
+      inside = @children.reject(&.tab_scope?).flat_map(&.tab_stops)
+      return inside unless inside.empty?
+      super
+    end
+
     def focus_end : View
       child = current
       child ? child.focus_end : self
     end
 
     protected def current=(@current : View?)
+    end
+
+    # Where in `@children` to put *view* when it is added.
+    protected def slot_for(view : View) : Int32
+      @children.size
     end
   end
 end

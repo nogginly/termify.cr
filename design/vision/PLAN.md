@@ -16,7 +16,7 @@ M2 Painting  |Done
 M3 Emission  |Done                       
 M4 Session   |Done                       
 M5 Input     |Done                       
-M6 Windowing |Under way, step 1 of 6 done
+M6 Windowing |Under way, step 2 of 6 done
 M7 Controls  |Not started                
 
 ## The rule for demonstrations
@@ -175,7 +175,7 @@ Decided:
    setting on `Desktop`, on by default, also passes the click to the component under
    it. The title bar always gets it, so a window behind can be dragged in one motion.
 9. **Tab** stays within the focused window. Keys that move between windows are
-   settings of `Desktop`, and nil disables them.
+   settings of `Desktop`, and nil disables them. They work wherever the focus is.
 10. **A desktop's own components** sit beneath its windows and can have the focus. No
     window is then in focus, and the window keys return to the last one that was.
 11. **Off-screen windows.** A window keeps the position it was given. Where it shows

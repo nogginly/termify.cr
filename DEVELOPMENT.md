@@ -123,6 +123,17 @@ the one under the pointer. Clicking the label must focus the counter beneath it.
 crystal run samples/vision/views.cr
 ```
 
+### `samples/vision/windows`
+
+Three overlapping windows above a status bar. Clicking a window raises it, and F6 and
+Shift-F6 visit them in turn. With click-through off (`c`), the click that raises a
+window must not also tick a box in it. With the focus on the status bar's button no
+window has a double frame, and F6 returns to the last that did.
+
+```sh
+crystal run samples/vision/windows.cr
+```
+
 ### `samples/test01`
 
 This is a test app that has a Markdown string that it renders. I've been tweaking the Markdown to test aspects of the rendering.

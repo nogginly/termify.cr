@@ -1,0 +1,128 @@
+require "../../src/termify/vision"
+
+include Termify::Vision
+
+# Overlapping windows on a desktop, above a status bar. The double frame marks the
+# window in focus, and reversed text the view in focus.
+#
+#   click            raise a window and focus it; also tick a box, see `c`
+#   Tab, Shift-Tab   move within the window
+#   F6, Shift-F6     move between windows
+#   space            tick the focused box
+#   c                switch click-through: whether the click that raises a window
+#                    also ticks the box under it
+#   q                quit
+#
+# Click the button on the status bar: no window is in focus. F6 returns to the
+# last one that was.
+#
+#   ops run samples/vision/windows.cr
+def highlight(view : View) : Style
+  view.focused? ? Style.new(attrs: Style::Attr::Reverse) : Style::DEFAULT
+end
+
+class Backdrop < View
+  def draw(painter : Painter) : Nil
+    painter.fill(char: '·')
+  end
+end
+
+class Text < View
+  def initialize(@lines : Array(String))
+  end
+
+  def draw(painter : Painter) : Nil
+    @lines.each_with_index { |line, row| painter.text(1, row, line) }
+  end
+end
+
+class CheckBox < View
+  def initialize(@label : String)
+    @ticked = false
+  end
+
+  def focusable? : Bool
+    true
+  end
+
+  def draw(painter : Painter) : Nil
+    painter.text(0, 0, "[#{@ticked ? 'x' : ' '}] #{@label}", highlight(self))
+  end
+
+  def handle(event : Event) : Bool
+    chosen = case event
+             when Key   then event.char?(' ')
+             when Mouse then event.action.press?
+             else            false
+             end
+    @ticked = !@ticked if chosen
+    chosen
+  end
+end
+
+# One view on each row.
+class Rows < Group
+  def initialize(views : Array(View))
+    views.each { |view| add(view) }
+  end
+
+  def layout : Nil
+    children.each_with_index { |child, row| child.bounds = Rect.new(1, row, bounds.width - 2, 1) }
+  end
+end
+
+class Button < View
+  def initialize(@label : String)
+  end
+
+  def focusable? : Bool
+    true
+  end
+
+  def draw(painter : Painter) : Nil
+    painter.text(0, 0, "[ #{@label} ]", highlight(self))
+  end
+end
+
+class Screen < Group
+  getter desktop = Desktop.new
+
+  def initialize
+    @button = Button.new("status")
+    @backdrop = Backdrop.new
+    add(desktop)
+    add(@button)
+    desktop.add(@backdrop)
+  end
+
+  def layout : Nil
+    desktop.bounds = Rect.new(0, 0, bounds.width, bounds.height - 1)
+    @backdrop.bounds = desktop.bounds
+    @button.bounds = Rect.new(1, bounds.height - 1, 10, 1)
+  end
+
+  def draw(painter : Painter) : Nil
+    super
+    through = desktop.click_through? ? "on" : "off"
+    painter.text(13, bounds.height - 1, "F6 window   Tab view   c click-through: #{through}   q quit")
+  end
+end
+
+def boxes(*labels : String) : Rows
+  Rows.new(labels.map { |label| CheckBox.new(label).as(View) }.to_a)
+end
+
+screen = Screen.new
+text = Text.new(["漢字 and plain text.", "Nothing here takes the", "focus, so the window does."])
+screen.desktop.add(Window.new("Fruit 果物", Rect.new(3, 2, 26, 6), boxes("apple りんご", "pear 梨", "plum")))
+screen.desktop.add(Window.new("Tea お茶", Rect.new(18, 5, 26, 6), boxes("green 緑茶", "black 紅茶")))
+screen.desktop.add(Window.new("Notes", Rect.new(34, 3, 32, 6), text))
+
+App.run(screen) do |app|
+  app.on_event do |event|
+    next unless event.is_a?(Key)
+    app.quit if event.char?('q')
+    screen.desktop.click_through = !screen.desktop.click_through? if event.char?('c')
+  end
+end
+puts "Session closed cleanly."

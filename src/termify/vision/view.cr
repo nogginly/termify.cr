@@ -21,6 +21,13 @@ module Termify::Vision
       false
     end
 
+    # Act on *key* and return true. Offered to views wherever the focus is, once
+    # the focused view, its parents and Tab have all left the key alone. Views in
+    # a window that is not in focus are left out.
+    def shortcut(key : Key) : Bool
+      false
+    end
+
     # True for a view that can have the keyboard focus. A press on it focuses it
     # and goes no further, whatever `#handle` returns.
     def focusable? : Bool
@@ -62,6 +69,14 @@ module Termify::Vision
       focusable? && root.focus_end.same?(self)
     end
 
+    # True for the focused view and every view that contains it. A root is always
+    # active.
+    def active? : Bool
+      group = parent
+      return true unless group
+      group.current.same?(self) && group.active?
+    end
+
     # The view at the top of the tree this one is in.
     def root : View
       view : View = self
@@ -84,8 +99,19 @@ module Termify::Vision
       {x, y}
     end
 
-    # Every view here that can have the focus, in the order Tab visits them.
+    # Every view here that can have the focus.
     def focusables : Array(View)
+      focusable? ? [self] of View : [] of View
+    end
+
+    # True for a view that Tab neither leaves nor enters, such as a window.
+    def tab_scope? : Bool
+      false
+    end
+
+    # The views here that Tab visits, in order: those that can have the focus,
+    # except inside another `#tab_scope?`.
+    def tab_stops : Array(View)
       focusable? ? [self] of View : [] of View
     end
 
