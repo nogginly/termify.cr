@@ -16,7 +16,7 @@ M2 Painting  |Done
 M3 Emission  |Done                       
 M4 Session   |Done                       
 M5 Input     |Done                       
-M6 Windowing |Under way, step 3 of 6 done
+M6 Windowing |Under way, step 4 of 6 done
 M7 Controls  |Not started                
 
 ## The rule for demonstrations
@@ -132,7 +132,7 @@ One PR for each step, each leaving something that works:
 2. **Windows.** `Desktop` and `Window`: overlap, raising, click settings, window keys.
    Demo `windows.cr`, which the remaining steps extend.
 3. **Moving** a window by its title, and keeping it reachable.
-4. **Resizing** a window by its corner.
+4. **Resizing** a window by its corner, and moving and resizing by keyboard.
 5. **Modals.**
 6. **`App#post`**, to change views from another fiber.
 

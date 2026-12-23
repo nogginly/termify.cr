@@ -134,6 +134,10 @@ Dragging a title moves a window. Half off the left edge its text must be cut off
 slide, and some of the title must stay in sight at every edge. Shrinking the terminal
 moves windows into reach, and enlarging it puts back those not dragged meanwhile.
 
+Dragging the bottom right corner resizes a window. `m`, pressed once, gives it a heavy
+frame: arrows then move it and Shift with arrows resizes it, until Enter accepts or
+Escape puts it back.
+
 ```sh
 crystal run samples/vision/windows.cr
 ```

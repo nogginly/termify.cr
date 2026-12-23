@@ -21,6 +21,10 @@ module Termify::Vision
     # As `next_window_key`, in the opposite order. Nil for none.
     property previous_window_key : Key? = Key.new(Key::Name::F6, Modifiers::Shift)
 
+    # Pressed once, lets the arrow keys move and resize the window in focus; see
+    # `Window#start_arranging`. Nil for none.
+    property arrange_key : Key? = Key.new(Key::Name::F5, Modifiers::Ctrl)
+
     # A window keeps the position it was given, and shows as near to it as this
     # size allows. So one moved by a shrinking screen returns when it grows.
     def layout : Nil
@@ -71,12 +75,23 @@ module Termify::Vision
       windows.last.focus
     end
 
+    # Let the arrow keys arrange the top window, which comes into focus if it was
+    # not. Returns false when there is none.
+    def arrange_window : Bool
+      window = windows.last?
+      return false unless window
+
+      window.start_arranging
+      true
+    end
+
     # The window keys. As shortcuts they work wherever the focus is, unless a
     # view on the focus chain takes the key first.
     def shortcut(key : Key) : Bool
       case key
       when next_window_key     then next_window
       when previous_window_key then previous_window
+      when arrange_key         then arrange_window
       else                          false
       end
     end

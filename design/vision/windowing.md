@@ -100,6 +100,20 @@ the window shows, which makes the new position the one it keeps.
 of the title row always show. The title is the only handle, so a window without it in
 reach could never be moved back.
 
+**Arranging by keyboard is a mode**, started by one key and marked by a heavy frame.
+Arrows move, Shift with arrows resizes, Enter accepts and Escape restores the
+placement. A mode, because terminals do not report a key being held, and because arrows
+with modifiers are often taken by the desktop environment or by a text field.
+
+While it lasts the window's focus chain ends at the window itself. The keyboard then
+reaches it before its content with no rule in the router for it, and the content is
+told that it lost the focus. A window that loses the focus stops arranging, so the mode
+cannot be left on in a window that is not in use.
+
+The key is a setting, `Desktop#arrange_key`, and `Desktop#arrange_window` lets an
+application bind its own. The default is Turbo Vision's, but function keys are awkward
+on many laptops.
+
 ---
 
 ## 4. Where an event goes
