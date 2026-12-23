@@ -74,6 +74,8 @@ crystal run samples/vision/widths.cr -- "your text"
 Paints overlapping bordered boxes into a surface and prints it as plain text: CJK
 text cut at a box's edge, and a wide glyph half-overwritten. Each repair shows as
 a blank where half a glyph would have been, and every line stays the full width.
+Then the same box twice on a narrow surface, hanging off its left and right edges:
+it must be cut off, not slide or shrink.
 
 ```sh
 crystal run samples/vision/paint.cr
