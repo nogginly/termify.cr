@@ -168,6 +168,16 @@ Spectator.describe Termify::Vision::Session do
       end
     end
 
+    it "returns nil when another fiber wakes it" do
+      with_open_input do |term, _, _|
+        event = Session.open(term, trap_signals: false) do |session|
+          spawn { session.wake }
+          session.next_event
+        end
+        expect(event).to be_nil
+      end
+    end
+
     it "sees input that has already arrived when given no time at all" do
       with_open_input do |term, _, typing|
         event = Session.open(term, trap_signals: false) do |session|

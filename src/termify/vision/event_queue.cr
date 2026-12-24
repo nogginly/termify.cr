@@ -24,6 +24,7 @@ module Termify::Vision
     @events = Deque(Event).new
     @notices = Notice::None
     @finished = false
+    @interrupted = false
     @lock = Mutex.new
     @wake = Channel(Nil).new(1)
 
@@ -40,6 +41,12 @@ module Termify::Vision
     # No more events will be pushed.
     def finish : Nil
       @lock.synchronize { @finished = true }
+      wake
+    end
+
+    # Make the current `#wait`, or else the next, return false at once.
+    def interrupt : Nil
+      @lock.synchronize { @interrupted = true }
       wake
     end
 
@@ -62,14 +69,22 @@ module Termify::Vision
       end
     end
 
-    # Wait until something may have arrived. False when *span* passed first;
-    # with no *span*, always true. Other fibers run even when *span* is zero.
+    # Wait until something may have arrived. False when *span* passed first or
+    # `#interrupt` was called. Other fibers run even when *span* is zero.
     def wait(span : Time::Span?) : Bool
       select
       when @wake.receive
-        true
+        !take_interrupt
       when timeout(span || IDLE)
         span.nil?
+      end
+    end
+
+    private def take_interrupt : Bool
+      @lock.synchronize do
+        taken = @interrupted
+        @interrupted = false
+        taken
       end
     end
 

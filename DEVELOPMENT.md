@@ -125,7 +125,7 @@ crystal run samples/vision/views.cr
 
 ### `samples/vision/windows`
 
-Three overlapping windows above a status bar. Clicking a window raises it, and F6 and
+Four overlapping windows above a status bar. Clicking a window raises it, and F6 and
 Shift-F6 visit them in turn. With click-through off (`c`), the click that raises a
 window must not also tick a box in it. With the focus on the status bar's button no
 window has a double frame, and F6 returns to the last that did.
@@ -141,6 +141,9 @@ Escape puts it back.
 `q` opens a dialog. Nothing behind it may react to clicks or keys, F6 included. Its
 "about" button opens another on top, which Escape must not close; each one closed gives
 the focus back to what had it, the button on the status bar too.
+
+The Download bar is moved by another fiber. It must keep moving behind a dialog, during
+a drag, and while a window is being arranged.
 
 ```sh
 crystal run samples/vision/windows.cr

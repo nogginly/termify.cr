@@ -17,6 +17,12 @@ module Termify::Vision
     @on_event : (Event ->)? = nil
     @quitting = false
 
+    # The session being run on, to be woken by other fibers.
+    @session : Session? = nil
+
+    @posted = [] of Proc(Nil)
+    @lock = Mutex.new
+
     def initialize(@root : View)
       @router = EventRouter.new(root)
     end
@@ -36,19 +42,46 @@ module Termify::Vision
       @on_event = block
     end
 
-    # End `#run` once the current event has been dealt with.
+    # Run the block between frames on the fiber that draws, then draw. Views may
+    # only be changed there, so any other fiber must change them through this.
+    #
+    # ```
+    # spawn do
+    #   loop do
+    #     sleep 1.second
+    #     app.post { clock.time = Time.local }
+    #   end
+    # end
+    # ```
+    #
+    # Returns at once, without waiting for the block. Blocks run in the order
+    # posted, and an exception in one ends `#run`. One posted before `#run` runs
+    # before the first frame; one posted after `#quit` never does.
+    def post(&block : ->) : Nil
+      @lock.synchronize { @posted << block }
+      @session.try(&.wake)
+    end
+
+    # End `#run` once the current event or posted block has been dealt with. May be
+    # called from any fiber.
     def quit : Nil
       @quitting = true
+      @session.try(&.wake)
     end
 
     # Run on a session that is already open, until `#quit`. Raises `IO::EOFError`
     # if the input ends first.
     def run(session : Session) : Nil
+      @session = session
       @router.route(Resize.new(session.surface.width, session.surface.height))
+      run_posted
       until @quitting
         draw(session)
         take_events(session)
+        run_posted
       end
+    ensure
+      @session = nil
     end
 
     # Everything is drawn every time, back to front. `Session#present` sends only
@@ -60,8 +93,20 @@ module Termify::Vision
       session.present
     end
 
-    # Wait for an event, then take whatever else is waiting, so that a burst of
-    # them, as in a fast drag, costs one frame rather than one each.
+    # Run what was waiting when called. A block that posts another does not hold up
+    # the next frame.
+    private def run_posted : Nil
+      blocks = @lock.synchronize do
+        taken = @posted
+        @posted = [] of Proc(Nil)
+        taken
+      end
+      blocks.each { |block| block.call unless @quitting }
+      @router.report_focus
+    end
+
+    # Wait for an event or a wake-up, then take whatever else is waiting, so that a
+    # burst of events, as in a fast drag, costs one frame rather than one each.
     private def take_events(session : Session) : Nil
       dispatch(session.next_event)
       deadline = Time.instant + BATCH

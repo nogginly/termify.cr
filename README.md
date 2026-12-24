@@ -155,8 +155,11 @@ including on an exception or Ctrl-C. Each `present` sends only the cells that
 changed since the last one. `next_event` returns keys, pastes, resizes and, with
 `Session.open(mouse: :drag)`, the mouse. Ctrl-Z suspends and `fg` redraws.
 
+On top of that, `App.run` runs a tree of views: components that draw themselves and
+handle events, overlapping windows that can be moved and resized, and modal dialogs.
+
 See [`samples/vision`](./samples/vision) for a demo of each part, ending with
-[`events`](./samples/vision/events.cr).
+[`windows`](./samples/vision/windows.cr).
 
 ## Credits
 
