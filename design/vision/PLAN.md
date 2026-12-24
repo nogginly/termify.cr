@@ -137,12 +137,18 @@ One PR for each step, each leaving something that works:
 6. **`App#post`**, to change views from another fiber.
 
 **Demo:** `windows.cr`: overlapping windows that can be focused, raised and dragged
-with the mouse, each holding text with wide glyphs.
+with the mouse, each holding text with wide glyphs. Then release 0.9.0, covering M5
+as well, as its own PR.
 
 ### M7. Controls
 
-The visible text cursor, owned by the focused view, then a text field, a button and a
-list. Controls offer callbacks, so that an application need not subclass each one.
+Theming comes first, so that no control is written with its looks fixed:
+
+1. **Theme.** Named sections of properties, which components look up as they draw.
+2. **Theme files** in JSON, with a schema.
+3. **Controls.** The visible text cursor, owned by the focused view, then a text field,
+   a button and a list. Controls offer callbacks, so that an application need not
+   subclass each one.
 
 ---
 
@@ -164,7 +170,7 @@ Decided:
 4. **Width table source.** A generator script in `scripts/`, run by hand, its
    output committed with the Unicode version recorded in it.
 5. **Releases.** None until M4, then 0.8.0 with Vision marked experimental, then
-   one per milestone.
+   one per milestone, except that 0.9.0 covers both M5 and M6.
 6. **This plan** lives here, beside the design, until Vision is done.
 7. **Input.** Events come from `session.next_event(timeout = nil)` on the
    application's fiber, and the screen changes only there. The session acts on
@@ -188,5 +194,22 @@ Decided:
     keys do nothing, and keys it leaves unhandled go no further. Drawing and
     `App#post` carry on behind it. Closing it restores the focus and calls back with
     its answer. Modals stack.
+14. **Theming.** A theme maps section names to partial styles. A section names what a
+    thing is, with an optional state: `button`, `button.focused`. For each property a
+    component takes the state's value, then the section's, then what surrounds it, such
+    as the window's background. There are no selectors.
+    - Themes are defined in code, and a JSON file may override them. JSON gives a schema
+      to check a file against and leaves no doubt about how a value is read.
+    - Components register their sections and defaults, so an application's own work as
+      the built-in ones do.
+    - The painter carries the theme, so a window can give its contents another.
+    - A property is on, off or not set, so a state can turn off what its section turns
+      on. The Markdown stylesheet cannot.
+    - Borders and symbols are included; sizes and positions belong to `layout`.
+    - The defaults use the terminal's own colours.
 
-Open: none.
+Open:
+
+1. **The shape of a theme file**, to settle in M7 step 2: states nested in their section,
+   or sections named `button.focused`; and how a schema allows for the sections that
+   applications add.
