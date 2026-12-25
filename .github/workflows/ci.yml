@@ -67,6 +67,10 @@ jobs:
         if: ${{ runner.os == 'Linux' }}
         run: crystal spec -Dtest
 
+      - name: Check the Vision skill (Linux)
+        if: ${{ runner.os == 'Linux' }}
+        run: crystal run scripts/check_skill.cr
+
       # ---- Build releases on all platforms
 
       # Non-Windows

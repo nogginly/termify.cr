@@ -8,16 +8,16 @@ tested.
 
 ## Status
 
-Milestone    |State     
--------------|----------
-M0 Groundwork|Done      
-M1 Cells     |Done      
-M2 Painting  |Done      
-M3 Emission  |Done      
-M4 Session   |Done      
-M5 Input     |Done      
-M6 Windowing |Done      
-M7 Controls  |Skill next
+Milestone    |State
+-------------|-----
+M0 Groundwork|Done 
+M1 Cells     |Done 
+M2 Painting  |Done 
+M3 Emission  |Done 
+M4 Session   |Done 
+M5 Input     |Done 
+M6 Windowing |Done 
+M7 Controls  |Built
 
 ## The rule for demonstrations
 
@@ -160,8 +160,9 @@ Theming comes first, so that no control is written with its looks fixed:
    - A pull-down list: one row that opens a `List` and closes when a row is clicked.
 4. **A skill** that teaches an AI assistant to build applications and components with
    Vision, for users of the shard. It comes last, because the theme and the controls
-   change how both are built. It explains use and links to these documents for the
-   reasons. Its examples come from `samples/vision/`, which `ops test` compiles.
+   change how both are built. One skill, in `skills/termify-vision`, with a file each for
+   applications, components and testing. It explains use and not reasons, and its examples
+   are compiled by `ops test`.
 
 ---
 
@@ -235,7 +236,4 @@ Decided:
     view takes it, and the button is marked as the default only while that is so.
 18. **In a list**, keys and clicks select, and only Enter chooses.
 
-Open:
-
-1. **The skill:** where it lives in the repository, and how a user of the shard installs
-   it. One skill for both applications and components is suggested, not settled.
+Open: nothing.
