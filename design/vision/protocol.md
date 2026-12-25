@@ -62,6 +62,9 @@ The CSI u, paste and mouse steps follow the alternate screen. Terminals keep a
 separate CSI u setting for each screen, so popping it on the wrong one would
 leave the shell's keyboard changed.
 
+A session leaves the mouse alone unless asked, because reporting it takes over the
+terminal's own text selection. `App.run` asks, since windows need it.
+
 Every session query is write-a-request, read-a-reply, and inherits `Terminal`'s
 pattern rather than inventing a second one: the `IO` pair supplied at
 construction, `interactive?` as the gate on asking, and the separate tty check

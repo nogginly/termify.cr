@@ -216,6 +216,9 @@ post-process phase did the same. Coming last means a view that has the focus can
 key for itself. Windows out of focus are left out, so a shortcut cannot act on
 something the user is not working in.
 
+The window keys are settings of `Desktop`: `next_window_key`, `previous_window_key` and
+`arrange_key`. Nil turns one off, for an application that needs the key.
+
 **The mouse goes in reverse drawing order until something handles it**: the topmost
 view, then what is beneath it, then their parent, which was drawn before them all. So
 one rule covers both a click falling through a cosmetic label onto a button, and a

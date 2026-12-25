@@ -44,7 +44,9 @@ Read the foundation before touching anything below a renderer.
 - Traps whose symptom does not say which layer is at fault live below.
 - A `PLAN.md` beside a layer's design is the one exception to the present tense:
   it tracks work under way, is updated as that work proceeds, and is deleted when
-  it is done. Git keeps it.
+  it is done. Git keeps it. There is none at present.
+- Each layer is finished when a person can see it work, so each part has a sample to run.
+  Specs are the proof; samples show what they cannot, that it looks right on a terminal.
 
 ---
 

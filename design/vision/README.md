@@ -121,13 +121,11 @@ graph TD
 oversight -- a user may want only ANSI and Terminal, only Markdown, or only
 Vision.
 
-An earlier sketch had markdown render into the grid, which would have meant
-parsing back the escape sequences Termify had just generated -- round-tripping
-through a serialisation we control, which works and then quietly rots. If
-markdown-in-a-window is ever wanted, `InlineRenderer#runs` already yields text
-plus style, which is a cell in all but name, and a `RunPainter` is a small
-addition at the edge. Designing that seam now, for a use case nobody has, would
-be paying for it twice.
+Rendering Markdown to text and reading that back into cells is ruled out. It would mean
+parsing escape sequences Termify had just generated, and the text has already lost what a
+view needs: it is not wrapped to a width, and no longer says where a block began or what
+its source was. A view for Markdown needs the renderer to hand over blocks instead. That is
+planned, and described in [SCOPE.md](../../SCOPE.md).
 
 Everything is in `Termify::Vision`, one file per type in `src/termify/vision/`.
 `src/termify.cr` does not require it: users opt in with `require "termify/vision"`,
@@ -143,15 +141,7 @@ None at present.
 
 ---
 
-## 4. Build order
-
-Each layer is genuinely independent of the next, so they are built bottom-up,
-one at a time. The order, its milestones and how each is demonstrated are in
-[PLAN.md](./PLAN.md) while the work is under way.
-
----
-
-## 5. Prototype defects, as design constraints
+## 4. Prototype defects, as design constraints
 
 The `term_ui` prototype's bugs are worth keeping because each one is a constraint
 in disguise. Beyond the RLE, SGR and flush issues in [emission](./emission.md):
