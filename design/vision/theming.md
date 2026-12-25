@@ -98,6 +98,28 @@ right when a theme changes the colours of the section.
 
 ---
 
+## 4. Windows, dialogs and the application
+
+Section       |States               |Used for                                             
+--------------|---------------------|-----------------------------------------------------
+`window`      |                     |The background, and what is drawn on it with no style
+`window-frame`|`active`, `arranging`|The frame and its border                             
+`window-title`|`active`             |The title                                            
+`dialog`      |                     |As `window`, for a `Dialog`                          
+`dialog-frame`|`active`, `arranging`|As `window-frame`                                    
+`dialog-title`|`active`             |As `window-title`                                    
+
+By default they set only borders: single, double when active and heavy while arranging.
+
+A dialog has sections of its own, so that a question can stand out. They do not fall back
+on a window's, which would be a second way for a look to be found. `Window#section` names
+the one to use, and a subclass may override it for another kind of window.
+
+`App#theme` can be changed at any time, and the next frame shows it. Everything is drawn
+every time, so there is no other step.
+
+---
+
 ## Appendix A -- Deliberately unsupported
 
 Not supported                      |Why                                                                                                       
@@ -109,6 +131,10 @@ Attributes on a background         |`Painter#on` uses only the colours. An under
 ---
 
 ## Appendix B -- Traps
+
+**Symptom: text in a window cannot be read, but only on some terminals.** The theme sets
+the window's `bg` and not its `fg`, so the text has the terminal's own colour, which may
+be close to that background. Set both.
 
 **Symptom: a component has the terminal's background inside a coloured container.** It
 passes `Style::DEFAULT`, or a style built from nothing. Leave the style out, or take it

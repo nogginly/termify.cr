@@ -6,9 +6,13 @@ private alias Event = Termify::Vision::Event
 private alias EventRouter = Termify::Vision::EventRouter
 private alias Group = Termify::Vision::Group
 private alias Key = Termify::Vision::Key
+private alias Look = Termify::Vision::Look
 private alias Mouse = Termify::Vision::Mouse
 private alias Painter = Termify::Vision::Painter
 private alias Rect = Termify::Vision::Rect
+private alias Style = Termify::Vision::Style
+private alias Surface = Termify::Vision::Surface
+private alias Theme = Termify::Vision::Theme
 private alias View = Termify::Vision::View
 private alias Window = Termify::Vision::Window
 
@@ -162,5 +166,17 @@ Spectator.describe Termify::Vision::Dialog do
 
   it "can be centered" do
     expect(desktop.centered(10, 3)).to eq(Rect.new(5, 1, 10, 3))
+  end
+
+  it "has looks of its own, apart from a window's" do
+    theme = Theme.new
+    theme.set("window", Look.new(bg: Colorize::ColorANSI::Blue))
+    theme.set("dialog", Look.new(reverse: true))
+    surface = Surface.new(20, 6)
+    desktop.add(dialog)
+    root.draw(Painter.new(surface, theme: theme))
+    expect({surface[1, 1].style, surface[7, 2].style, surface[7, 1].style})
+      .to eq({Style.new(bg: Colorize::ColorANSI::Blue), Style.new(attrs: Style::Attr::Reverse),
+              Style.new(attrs: Style::Attr::Reverse)})
   end
 end

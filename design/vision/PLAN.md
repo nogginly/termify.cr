@@ -8,16 +8,16 @@ tested.
 
 ## Status
 
-Milestone    |State          
--------------|---------------
-M0 Groundwork|Done           
-M1 Cells     |Done           
-M2 Painting  |Done           
-M3 Emission  |Done           
-M4 Session   |Done           
-M5 Input     |Done           
-M6 Windowing |Done           
-M7 Controls  |Theme under way
+Milestone    |State      
+-------------|-----------
+M0 Groundwork|Done       
+M1 Cells     |Done       
+M2 Painting  |Done       
+M3 Emission  |Done       
+M4 Session   |Done       
+M5 Input     |Done       
+M6 Windowing |Done       
+M7 Controls  |Theme built
 
 ## The rule for demonstrations
 

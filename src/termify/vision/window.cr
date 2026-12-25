@@ -1,16 +1,25 @@
 require "./group"
 
 module Termify::Vision
+  Theme.register("window")
+  Theme.register("window-frame", active: Look.new(border: Painter::Border::Double),
+    arranging: Look.new(border: Painter::Border::Heavy))
+  Theme.register("window-title", active: Look.new)
+
   # A framed, titled view on a `Desktop`, holding one view as its content. Use a
   # `Group` as the content to show several.
   #
-  # The frame is double when the window is in focus, and single otherwise. A
-  # window can always have the focus, even when nothing in it can. Tab stays
-  # among the views inside it, and no mouse action passes through it.
+  # By default the frame is double when the window is in focus, and single
+  # otherwise. A window can always have the focus, even when nothing in it can. Tab
+  # stays among the views inside it, and no mouse action passes through it.
   #
   # Dragging the title moves it, and dragging the bottom right corner resizes it.
   # The keyboard does both once `#start_arranging` is called, with a heavy frame
   # for as long as that lasts.
+  #
+  # Its looks are the theme's sections `window`, for its background and what is
+  # drawn on that, `window-frame` with the states `active` and `arranging`, and
+  # `window-title` with `active`.
   class Window < Group
     # What a drag of the mouse has hold of.
     private enum Grip
@@ -113,11 +122,19 @@ module Termify::Vision
       content.bounds = Rect.new(1, 1, bounds.width - 2, bounds.height - 2)
     end
 
+    # The theme section for the background. The frame and the title use the same
+    # name followed by `-frame` and `-title`. Override it, and register all three,
+    # for a kind of window with looks of its own.
+    def section : String
+      "window"
+    end
+
     def draw(painter : Painter) : Nil
-      painter.fill
-      painter.border(kind: frame)
-      painter.within(Rect.new(1, 0, bounds.width - 2, 1)).text(1, 0, " #{title} ")
-      super
+      painter = painter.on(section)
+      painter.frame("#{section}-frame", active: active?, arranging: arranging?)
+      title_row = painter.within(Rect.new(1, 0, bounds.width - 2, 1))
+      title_row.text(1, 0, " #{title} ", painter.style("#{section}-title", active: active?))
+      super(painter)
     end
 
     def focusable? : Bool
@@ -161,16 +178,6 @@ module Termify::Vision
       return true unless content.bounds.contains?(x, y)
       desktop = parent
       desktop.is_a?(Desktop) ? desktop.click_through? : true
-    end
-
-    private def frame : Painter::Border
-      if arranging?
-        Painter::Border::Heavy
-      elsif active?
-        Painter::Border::Double
-      else
-        Painter::Border::Single
-      end
     end
 
     private def arrange(key : Key) : Nil

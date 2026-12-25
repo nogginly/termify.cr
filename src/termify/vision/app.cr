@@ -14,6 +14,9 @@ module Termify::Vision
     # The view that fills the screen.
     getter root : View
 
+    # How everything looks. Another theme shows from the next frame on.
+    property theme : Theme
+
     @on_event : (Event ->)? = nil
     @quitting = false
 
@@ -23,16 +26,17 @@ module Termify::Vision
     @posted = [] of Proc(Nil)
     @lock = Mutex.new
 
-    def initialize(@root : View)
+    def initialize(@root : View, @theme : Theme = Theme::DEFAULT)
       @router = EventRouter.new(root)
     end
 
     # Yield an app for *root* to be set up, then run it on *terminal* until
-    # `#quit`. The terminal is not touched before the block returns. See
-    # `Session.open` for the other arguments.
+    # `#quit`, with the looks in *theme*. The terminal is not touched before the
+    # block returns. See `Session.open` for the other arguments.
     def self.run(root : View, terminal : Terminal = Terminal.new, trap_signals : Bool = true,
-                 mouse : MouseTracking = MouseTracking::Drag, control_keys : Bool = true, & : App ->) : Nil
-      app = new(root)
+                 mouse : MouseTracking = MouseTracking::Drag, control_keys : Bool = true,
+                 theme : Theme = Theme::DEFAULT, & : App ->) : Nil
+      app = new(root, theme)
       yield app
       Session.open(terminal, trap_signals, mouse, control_keys) { |session| app.run(session) }
     end
@@ -87,7 +91,7 @@ module Termify::Vision
     # Everything is drawn every time, back to front. `Session#present` sends only
     # the cells that changed.
     private def draw(session : Session) : Nil
-      painter = Painter.new(session.surface)
+      painter = Painter.new(session.surface, theme: theme)
       painter.fill
       root.draw(painter.within(root.bounds))
       session.present

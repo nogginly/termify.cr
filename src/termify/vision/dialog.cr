@@ -1,6 +1,11 @@
 require "./window"
 
 module Termify::Vision
+  Theme.register("dialog")
+  Theme.register("dialog-frame", active: Look.new(border: Painter::Border::Double),
+    arranging: Look.new(border: Painter::Border::Heavy))
+  Theme.register("dialog-title", active: Look.new)
+
   # A modal window: while it is open, all input goes to it. Add it to a `Desktop`
   # or any other `Group` to open it. It closes with an answer of type *T*, or
   # with nil when cancelled, and passes that to the block.
@@ -15,6 +20,9 @@ module Termify::Vision
   #
   # Whatever had the focus has it again afterwards. Views behind are still drawn,
   # and may change. Dialogs stack: only the last one opened gets input.
+  #
+  # Its looks are the theme's sections `dialog`, `dialog-frame` and `dialog-title`,
+  # with the same states as a window's.
   class Dialog(T) < Window
     # Whether Escape cancels. A view in the dialog that handles Escape gets it
     # first.
@@ -29,6 +37,10 @@ module Termify::Vision
 
     def modal? : Bool
       true
+    end
+
+    def section : String
+      "dialog"
     end
 
     # Close with *answer*. Does nothing when not open.
