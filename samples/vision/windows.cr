@@ -45,15 +45,6 @@ class Backdrop < View
   end
 end
 
-class Text < View
-  def initialize(@lines : Array(String))
-  end
-
-  def draw(painter : Painter) : Nil
-    @lines.each_with_index { |line, row| painter.text(1, row, line) }
-  end
-end
-
 # Fills up, then starts again.
 class ProgressBar < View
   Theme.register("progress-bar")
@@ -124,18 +115,18 @@ end
 # In the spirit of Turbo Vision. A focused button turns off the reverse it has by
 # default, and changes the colour of its text instead.
 def turbo : Theme
-  frame = Look.new(fg: Colorize::ColorANSI::White)
+  frame = Look.new(fg: :white)
   theme = Theme.new
-  theme.set("backdrop", Look.new(fg: Colorize::ColorANSI::LightGray, bg: Colorize::ColorANSI::Blue))
-  theme.set("window", Look.new(fg: Colorize::ColorANSI::Black, bg: Colorize::ColorANSI::Cyan))
+  theme.set("backdrop", Look.new(fg: :light_gray, bg: :blue))
+  theme.set("window", Look.new(fg: :black, bg: :cyan))
   theme.set("window-frame", active: frame)
-  theme.set("window-title", active: Look.new(fg: Colorize::ColorANSI::White, bold: true))
-  theme.set("dialog", Look.new(fg: Colorize::ColorANSI::Black, bg: Colorize::ColorANSI::LightGray))
+  theme.set("window-title", active: Look.new(fg: :white, bold: true))
+  theme.set("dialog", Look.new(fg: :black, bg: :light_gray))
   theme.set("dialog-frame", frame)
-  theme.set("button", Look.new(fg: Colorize::ColorANSI::Black, bg: Colorize::ColorANSI::Green),
-    focused: Look.new(reverse: false, fg: Colorize::ColorANSI::White, bold: true))
-  theme.set("progress-bar", Look.new(fg: Colorize::ColorANSI::Blue))
-  theme.set("status-bar", Look.new(fg: Colorize::ColorANSI::Black, bg: Colorize::ColorANSI::LightGray))
+  theme.set("button", Look.new(fg: :black, bg: :green),
+    focused: Look.new(reverse: false, fg: :white, bold: true))
+  theme.set("progress-bar", Look.new(fg: :blue))
+  theme.set("status-bar", Look.new(fg: :black, bg: :light_gray))
   theme
 end
 
@@ -154,7 +145,7 @@ def boxes(*labels : String) : Rows
 end
 
 def about(desktop : Desktop) : Nil
-  text = Text.new(["Escape does nothing here."])
+  text = Label.new(" Escape does nothing here.")
   dialog = Dialog(Bool).new("About", desktop.centered(32, 5), text) { }
   dialog.escape_cancels = false
   dialog.button("OK", default: true) { true }
@@ -162,7 +153,7 @@ def about(desktop : Desktop) : Nil
 end
 
 def confirm(desktop : Desktop, question : String, &answered : Bool? ->) : Nil
-  dialog = Dialog(Bool).new("Confirm", desktop.centered(34, 5), Text.new([question]), &answered)
+  dialog = Dialog(Bool).new("Confirm", desktop.centered(34, 5), Label.new(" #{question}"), &answered)
   dialog.button("Yes") { true }
   dialog.button("No", default: true) { false }
   dialog.button("about") { about(desktop) }
@@ -172,7 +163,7 @@ end
 screen = Screen.new
 screen.status.button.on_press { about(screen.desktop) }
 progress = ProgressBar.new
-text = Text.new(["漢字 and plain text.", "Nothing here takes the", "focus, so the window does."])
+text = Label.new(" 漢字 and plain text.\n Nothing here takes the\n focus, so the window does.")
 screen.desktop.add(Window.new("Download 受信中", Rect.new(30, 10, 38, 3), progress))
 screen.desktop.add(Window.new("Fruit 果物", Rect.new(3, 2, 26, 6), boxes("apple りんご", "pear 梨", "plum")))
 screen.desktop.add(Window.new("Tea お茶", Rect.new(18, 5, 26, 6), boxes("green 緑茶", "black 紅茶")))

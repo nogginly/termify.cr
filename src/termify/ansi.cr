@@ -125,6 +125,14 @@ module Termify
       end
     end
 
+    # The colour that *value* stands for: a colour itself, or anything `.color?` takes,
+    # as a symbol or a string. Raises `ArgumentError` for a name that is no colour.
+    def self.color(value : Color | Symbol | String) : Color
+      return value unless value.is_a?(Symbol | String)
+
+      color?(value.to_s) || raise ArgumentError.new("Unknown color: #{value}")
+    end
+
     # -------------------------------------------------------------------------
     # Writing
     # -------------------------------------------------------------------------

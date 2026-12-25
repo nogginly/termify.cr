@@ -1,7 +1,7 @@
 # Termify Design -- Vision: controls
 
-Part of the [Vision design](./README.md). Views to build applications from: text
-fields, buttons, check boxes and lists.
+Part of the [Vision design](./README.md). Views to build applications from:
+labels, text fields, buttons, check boxes and lists.
 
 ---
 
@@ -20,6 +20,10 @@ even with nothing to do: Backspace in an empty field must not go on to mean some
 else.
 
 **Each has a section in the theme**, registered with looks that need no colours.
+
+A `Label` is the least of them: lines of text that take no input. It does not wrap, because
+that would make its height depend on its width, and the group around it has to place it
+before either is known.
 
 ---
 

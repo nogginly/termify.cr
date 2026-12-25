@@ -4,7 +4,7 @@ module Termify::Vision
   # so that a state can turn off what its section turns on.
   #
   # ```
-  # Termify::Vision::Look.new(fg: Colorize::ColorANSI::White, bold: true)
+  # Termify::Vision::Look.new(fg: :white, bg: "#205080", bold: true)
   # Termify::Vision::Look.new(bold: false)
   # ```
   #
@@ -25,10 +25,15 @@ module Termify::Vision
     # The line style of a frame. Only `Painter#frame` uses it.
     getter border : Painter::Border?
 
-    def initialize(*, @fg : ANSI::Color? = nil, @bg : ANSI::Color? = nil,
+    # A colour is given as a symbol or a string that `ANSI.color?` knows, or as a value
+    # such as `Colorize::ColorANSI::White`. Raises `ArgumentError` for an unknown name.
+    def initialize(*, fg : ANSI::Color | Symbol | String? = nil,
+                   bg : ANSI::Color | Symbol | String? = nil,
                    @bold : Bool? = nil, @dim : Bool? = nil, @italic : Bool? = nil,
                    @underline : Bool? = nil, @reverse : Bool? = nil, @strikethrough : Bool? = nil,
                    @border : Painter::Border? = nil)
+      @fg = fg.nil? ? nil : ANSI.color(fg)
+      @bg = bg.nil? ? nil : ANSI.color(bg)
     end
 
     # This look with *other* laid over it: each property is that of *other* where it

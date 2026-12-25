@@ -30,18 +30,6 @@ require "termify/vision"
 
 include Termify::Vision
 
-# There is no built-in label, so define one.
-class Label < View
-  property text : String
-
-  def initialize(@text : String = "")
-  end
-
-  def draw(painter : Painter) : Nil
-    painter.text(0, 0, text)
-  end
-end
-
 class TodoScreen < Group
   def initialize
     @tasks = ["Buy tea", "Call Ada"]
@@ -116,6 +104,7 @@ end
 
 | Control | Make it | Callbacks | Read or set |
 |---|---|---|---|
+| `Label` | `Label.new("one\ntwo")` | | `text`, `width`, `height` |
 | `TextField` | `TextField.new("text")` | `on_change { \|text\| }`, `on_submit { \|text\| }` | `text` |
 | `Button` | `Button.new("Save")` | `on_press { }` | `label`, `width` |
 | `CheckBox` | `CheckBox.new("Wrap", ticked: true)` | `on_change { \|ticked\| }` | `ticked?`, `ticked=`, `width` |
@@ -126,7 +115,7 @@ end
 - Setting a value from code does not call its callback. Only the user's changes do.
 - Arrows and clicks in a `List` select, and call `on_select`. Only Enter chooses.
 - `Group` holds other views. `Desktop` is a group for windows that overlap.
-- There is no label, menu, tab bar, table, pull-down list or multi-line editor. Build
+- There is no menu, tab bar, table, pull-down list or multi-line editor. Build
   those as views: see `references/component.md`.
 
 ## Keys and mouse
@@ -159,10 +148,9 @@ one, use Ctrl or function keys for commands. Ctrl-C quits and Ctrl-Z suspends by
 |---|---|
 | Nothing shows | No `bounds` were set. Set them in the parent's `layout` |
 | A child has no size, though `initialize` set it from `bounds` | A view has no size until it is in a running app. Use `layout` |
-| "can't infer the type of instance variable" | Declare the type, as in `@rows : Array(Label)`, when it is set from `map` or a block |
+| "can't infer the type of instance variable" | Declare the type, as in `@rows : Array(Button)`, when it is set from `map` or a block |
 | "can't infer the type parameter T" for `Dialog` | Give the answer's type: `Dialog(Bool).new` |
 | "No section 'x' is registered" | `Theme.register("x")` for your own component |
-| "ambiguous call, implicit cast" for a colour | Use `Colorize::ColorANSI::Blue`, not `:blue` |
 | Enter in a dialog does not press its default button | The focused `TextField` has `on_submit`, or the `List` has `on_choose`. Leave them out in a dialog |
 | A list ignores a change to its array | Assign `list.items = array` again |
 | The screen is garbled | Something wrote to the terminal: see rule 5 |

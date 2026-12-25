@@ -152,6 +152,18 @@
             }
           }
         },
+        "label": {
+          "description": "Text that is only shown.",
+          "allOf": [
+            { "$ref": "#/definitions/section" }
+          ],
+          "properties": {
+            "states": {
+              "properties": {},
+              "additionalProperties": false
+            }
+          }
+        },
         "text-field": {
           "description": "A line of text that can be edited.",
           "allOf": [
