@@ -155,7 +155,7 @@ module Termify::Vision
     end
 
     private def paintable?(glyph : Glyph) : Bool
-      !glyph.char.control? && !glyph.width.zero?
+      !Glyph.control?(glyph.char) && !glyph.width.zero?
     end
 
     # Store *cell* at (x, y), first blanking the other half of any wide glyph

@@ -140,7 +140,9 @@ grid through `Glyph.each`. It normalises to NFC, which folds a letter and its
 combining accent into one code point wherever Unicode has one; walks grapheme
 clusters; and keeps each cluster's first code point. Control characters and
 clusters that would occupy no column are skipped, so every glyph it yields has
-width 1 or 2 and the painting layer never sees a zero-width glyph.
+width 1 or 2 and the painting layer never sees a zero-width glyph. Control means
+`Glyph.control?`, the characters a terminal acts on. `Char#control?` also covers the
+private use areas, and icons from Powerline and Nerd fonts would vanish.
 
 Crystal's `String::Grapheme` is a **struct** with a single-codepoint fast path --
 so a `Cell` holding one would stay flat and `prev` copyable. Two things argue for

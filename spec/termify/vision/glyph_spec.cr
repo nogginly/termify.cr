@@ -47,7 +47,15 @@ Spectator.describe Termify::Vision::Glyph do
     end
 
     it "skips control characters" do
-      expect(glyphs("a\e\tb")).to eq(['a', 'b'])
+      expect(glyphs("a\e\tb\u007F\u009Bc")).to eq(['a', 'b', 'c'])
+    end
+
+    it "keeps icons, soft hyphens and code points that are not assigned yet" do
+      expect(glyphs("\u{E0B0}\u{F0001}\u00AD\u0378")).to eq(['\u{E0B0}', '\u{F0001}', '\u00AD', '\u0378'])
+    end
+
+    it "skips marks that change the direction of text" do
+      expect(glyphs("a\u202Eb")).to eq(['a', 'b'])
     end
 
     it "skips a cluster that would occupy no column" do

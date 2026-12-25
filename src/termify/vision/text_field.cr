@@ -209,14 +209,12 @@ module Termify::Vision
       width
     end
 
-    # `Char#control?` would not do: it is also true of the joiner inside a combined
-    # emoji, and of the icons that some fonts add.
     private def single_line(string : String) : String
       String.build do |line|
         string.each_char do |char|
           if char.in?('\n', '\t')
             line << ' '
-          elsif !char.ascii_control? && !char.in?('\u0080'..'\u009F')
+          elsif !Glyph.control?(char)
             line << char
           end
         end

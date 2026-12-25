@@ -126,6 +126,12 @@ Spectator.describe Termify::Vision::Surface do
     end
   end
 
+  it "writes an icon from the private use areas" do
+    surface = Surface.new(2, 1)
+    surface.put_glyph(0, 0, Glyph.new('\u{E0B0}'))
+    expect(surface.to_s).to eq("\u{E0B0} ")
+  end
+
   it "writes nothing for a control character or a zero-width glyph" do
     surface = Surface.new(2, 1)
     put(surface, 0, '\e')

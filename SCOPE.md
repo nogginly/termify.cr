@@ -15,10 +15,7 @@ as deliberately unsupported, or nowhere at all.
 
 ## Must fix
 
-**Draw private use characters and soft hyphens in Vision.** `Glyph.each` and
-`Surface#put_glyph` leave out whatever `Char#control?` is true of, and that includes the
-private use areas, where Powerline and Nerd fonts keep their icons, and U+00AD. They
-vanish without a trace. Only real control characters should be left out.
+Nothing outstanding.
 
 ---
 
