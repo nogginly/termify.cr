@@ -12,7 +12,8 @@ include Termify::Vision
 #                    accepts, Escape puts the window back
 #   Tab, Shift-Tab   move within the window
 #   F6, Shift-F6     move between windows
-#   space            tick the focused box
+#   space            tick the focused box, or press the focused button
+#   click a button   counts on release: slide off first and nothing happens
 #   c                switch click-through: whether the click that raises a window
 #                    also ticks the box under it
 #   t                switch the theme: plain, then turbo in colour, then mono, which
@@ -53,32 +54,6 @@ class Text < View
   end
 end
 
-class CheckBox < View
-  Theme.register("check-box", focused: Look.new(reverse: true))
-
-  def initialize(@label : String)
-    @ticked = false
-  end
-
-  def focusable? : Bool
-    true
-  end
-
-  def draw(painter : Painter) : Nil
-    painter.text(0, 0, "[#{@ticked ? 'x' : ' '}] #{@label}", painter.style("check-box", focused: focused?))
-  end
-
-  def handle(event : Event) : Bool
-    chosen = case event
-             when Key   then event.char?(' ')
-             when Mouse then event.action.press?
-             else            false
-             end
-    @ticked = !@ticked if chosen
-    chosen
-  end
-end
-
 # Fills up, then starts again.
 class ProgressBar < View
   Theme.register("progress-bar")
@@ -107,38 +82,6 @@ class Rows < Group
   end
 end
 
-# Runs a block when clicked, or on Enter or space.
-class Button < View
-  Theme.register("button", focused: Look.new(reverse: true))
-
-  @on_press : Proc(Nil)? = nil
-
-  def initialize(@label : String)
-  end
-
-  def on_press(&block : ->) : Nil
-    @on_press = block
-  end
-
-  def focusable? : Bool
-    true
-  end
-
-  def draw(painter : Painter) : Nil
-    painter.text(0, 0, "[ #{@label} ]", painter.style("button", focused: focused?))
-  end
-
-  def handle(event : Event) : Bool
-    chosen = case event
-             when Key   then event.name?(:enter) || event.char?(' ')
-             when Mouse then event.action.press?
-             else            false
-             end
-    @on_press.try(&.call) if chosen
-    chosen
-  end
-end
-
 class StatusBar < Group
   Theme.register("status-bar")
 
@@ -150,7 +93,7 @@ class StatusBar < Group
   end
 
   def layout : Nil
-    button.bounds = Rect.new(1, 0, 9, 1)
+    button.bounds = Rect.new(1, 0, button.width, 1)
   end
 
   def draw(painter : Painter) : Nil
@@ -210,28 +153,19 @@ def boxes(*labels : String) : Rows
   Rows.new(labels.map { |label| CheckBox.new(label).as(View) }.to_a)
 end
 
-def add_button(rows : Rows, label : String, &block : ->) : Nil
-  button = Button.new(label)
-  button.on_press(&block)
-  rows.add(button)
-end
-
 def about(desktop : Desktop) : Nil
-  rows = Rows.new([Text.new(["Escape does nothing here."])] of View)
-  dialog = Dialog(Bool).new("About", desktop.centered(32, 5), rows) { }
+  text = Text.new(["Escape does nothing here."])
+  dialog = Dialog(Bool).new("About", desktop.centered(32, 5), text) { }
   dialog.escape_cancels = false
-  add_button(rows, "OK") { dialog.close(true) }
-  rows.layout
+  dialog.button("OK", default: true) { true }
   desktop.add(dialog)
 end
 
 def confirm(desktop : Desktop, question : String, &answered : Bool? ->) : Nil
-  rows = Rows.new([Text.new([question])] of View)
-  dialog = Dialog(Bool).new("Confirm", desktop.centered(28, 6), rows, &answered)
-  add_button(rows, "Yes") { dialog.close(true) }
-  add_button(rows, "No") { dialog.close(false) }
-  add_button(rows, "about") { about(desktop) }
-  rows.layout
+  dialog = Dialog(Bool).new("Confirm", desktop.centered(34, 5), Text.new([question]), &answered)
+  dialog.button("Yes") { true }
+  dialog.button("No", default: true) { false }
+  dialog.button("about") { about(desktop) }
   desktop.add(dialog)
 end
 

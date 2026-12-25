@@ -29,7 +29,7 @@ Document                        |Covers
 --------------------------------|---------------------------------------------------------------------
 [foundation.md](./foundation.md)|`ANSI`, `Terminal`, `ScrollRegion` -- the layer below everything else
 [markdown.md](./markdown.md)    |`Markdown` -- the streaming renderer, styles, tables, gather events  
-[vision/](./vision/README.md)   |`Vision` -- the TUI layer, experimental; most controls still to come 
+[vision/](./vision/README.md)   |`Vision` -- the TUI layer, experimental; some controls still to come 
 
 Read the foundation before touching anything below a renderer.
 

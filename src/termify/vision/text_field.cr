@@ -98,7 +98,7 @@ module Termify::Vision
     end
 
     def cursor : {Int32, Int32}?
-      {width_of(text[0, @caret]) - @scroll, 0}
+      {Glyph.width_of(text[0, @caret]) - @scroll, 0}
     end
 
     def handle(event : Event) : Bool
@@ -148,7 +148,7 @@ module Termify::Vision
       return false unless event.action.press? && event.button.left?
 
       column = event.x + @scroll
-      move_to(stops.reverse.find(0) { |stop| width_of(text[0, stop]) <= column })
+      move_to(stops.reverse.find(0) { |stop| Glyph.width_of(text[0, stop]) <= column })
     end
 
     private def move_to(caret : Int32) : Bool
@@ -198,15 +198,9 @@ module Termify::Vision
       width = bounds.width
       return if width.zero?
 
-      column = width_of(text[0, @caret])
-      longest = Math.max(width_of(text) + 1 - width, 0)
+      column = Glyph.width_of(text[0, @caret])
+      longest = Math.max(Glyph.width_of(text) + 1 - width, 0)
       @scroll = @scroll.clamp(column + 1 - width, column).clamp(0, longest)
-    end
-
-    private def width_of(string : String) : Int32
-      width = 0
-      Glyph.each(string) { |glyph| width += glyph.width }
-      width
     end
 
     private def single_line(string : String) : String
