@@ -34,6 +34,12 @@ module Termify::Vision
       false
     end
 
+    # Where the text cursor goes in this view, or nil for none. Only the focused
+    # view is asked, after each time everything is drawn.
+    def cursor : {Int32, Int32}?
+      nil
+    end
+
     # Called after the size changes. A group places its children here.
     def layout : Nil
     end
@@ -116,6 +122,22 @@ module Termify::Vision
         group = group.parent
       end
       {x, y}
+    end
+
+    # The cursor of the focused view, counted from outside this one. Nil when it has
+    # none, or when that is beyond the edge of a view that contains it.
+    def focused_cursor : {Int32, Int32}?
+      view = focus_end
+      place = view.cursor
+      while place
+        x, y = place
+        return if x < 0 || y < 0 || x >= view.bounds.width || y >= view.bounds.height
+
+        place = {x + view.bounds.x, y + view.bounds.y}
+        parent = view.parent
+        return place if parent.nil? || view.same?(self)
+        view = parent
+      end
     end
 
     # Every view here that can have the focus.

@@ -81,6 +81,20 @@
             }
           }
         },
+        "text-field": {
+          "description": "A line of text that can be edited.",
+          "allOf": [
+            { "$ref": "#/definitions/section" }
+          ],
+          "properties": {
+            "states": {
+              "properties": {
+                "focused": { "$ref": "#/definitions/look" }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
         "dialog-title": {
           "description": "The title of a dialog.",
           "allOf": [

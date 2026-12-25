@@ -98,7 +98,7 @@ right when a theme changes the colours of the section.
 
 ---
 
-## 4. Windows, dialogs and the application
+## 4. The sections Vision registers
 
 Section       |States               |Used for                                             
 --------------|---------------------|-----------------------------------------------------
@@ -108,8 +108,10 @@ Section       |States               |Used for
 `dialog`      |                     |As `window`, for a `Dialog`                          
 `dialog-frame`|`active`, `arranging`|As `window-frame`                                    
 `dialog-title`|`active`             |As `window-title`                                    
+`text-field`  |`focused`            |A text field, for its whole width                     
 
-By default they set only borders: single, double when active and heavy while arranging.
+By default frames are single, double when active and heavy while arranging, and a text
+field is underlined. No default sets a colour.
 
 A dialog has sections of its own, so that a question can stand out. They do not fall back
 on a window's, which would be a second way for a look to be found. `Window#section` names
