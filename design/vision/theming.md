@@ -1,7 +1,7 @@
 # Termify Design -- Vision: theming
 
 Part of the [Vision design](./README.md). How a component finds out what it looks
-like. Themes are set in code; theme files come next: see [PLAN.md](./PLAN.md).
+like. A theme is set in code, read from a file, or both.
 
 ---
 
@@ -117,6 +117,48 @@ the one to use, and a subclass may override it for another kind of window.
 
 `App#theme` can be changed at any time, and the next frame shows it. Everything is drawn
 every time, so there is no other step.
+
+---
+
+## 5. Theme files
+
+`Theme#load` lays a JSON file over a theme, one property at a time, so a file that sets
+only a background keeps the text colour the application chose. `Theme#set` replaces a
+whole section instead, because code that sets one says all it means to.
+
+```json
+{
+  "$schema": "https://raw.githubusercontent.com/nogginly/termify.cr/main/schema/vision-theme.json",
+  "sections": {
+    "button": {
+      "fg": "white",
+      "bg": "#205080",
+      "states": { "focused": { "bold": true } }
+    }
+  }
+}
+```
+
+**States have a key of their own.** Beside the properties, a misspelt `blod` could not be
+told from a state that the schema has not heard of.
+
+**`schema/vision-theme.json` lets an editor check a file** as it is typed. It lists
+Vision's own sections, and accepts others as long as what is in them is valid, since it
+cannot know those of an application. It also accepts only one spelling of a colour's
+name, where the loader takes any that `ANSI.color?` does. It is written by hand, and the
+specs compare it with what is registered.
+
+**The person who wrote the file is not the one who wrote the program**, so a mistake is
+not an exception. `load` returns a list of problems, each with its line, and uses the
+rest. It does not print them, because the screen may already belong to the application.
+A file that is not JSON changes nothing, since nothing after the error can be trusted.
+
+**A colour that cannot be read shows on the screen**, as white on magenta. Leaving it out
+could make text impossible to read, such as black on a background that was never set.
+Both colours are replaced, although one may be right: with only one, a look with two
+mistakes would be magenta on magenta. The replacement is a `Look`, so an application
+without colour can use another, or none. A wrong attribute or border leaves the text
+readable, and is only reported.
 
 ---
 

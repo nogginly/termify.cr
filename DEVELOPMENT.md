@@ -146,11 +146,16 @@ the focus back to what had it, the button on the status bar too.
 background behind it, and the focused button is white on green. Mono uses no colours: its
 dialogs are reversed, and the focused button in one shows as normal text.
 
+Given a theme file, it starts with that. Copy `night.json` and misspell the window's
+background: every window must turn white on magenta, and the mistake must be listed, with
+its line, once the sample has quit.
+
 The Download bar is moved by another fiber. It must keep moving behind a dialog, during
 a drag, and while a window is being arranged.
 
 ```sh
 crystal run samples/vision/windows.cr
+crystal run samples/vision/windows.cr -- samples/vision/night.json
 ```
 
 ### `samples/test01`

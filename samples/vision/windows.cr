@@ -30,7 +30,12 @@ include Termify::Vision
 # Make the terminal small and large again: windows move to stay within reach, then
 # return.
 #
+# Given a theme file, it starts with that one, and `t` comes back to it. Mistakes in
+# the file are listed before the screen opens, so they can be read after quitting,
+# and a colour that cannot be read shows as white on magenta.
+#
 #   ops run samples/vision/windows.cr
+#   crystal run samples/vision/windows.cr -- samples/vision/night.json
 class Backdrop < View
   Theme.register("backdrop")
 
@@ -240,8 +245,13 @@ screen.desktop.add(Window.new("Tea お茶", Rect.new(18, 5, 26, 6), boxes("green
 screen.desktop.add(Window.new("Notes", Rect.new(34, 3, 32, 6), text))
 
 themes = [{"plain", Theme::DEFAULT}, {"turbo", turbo}, {"mono", mono}]
+if path = ARGV.first?
+  theme = Theme.new
+  File.open(path) { |file| theme.load(file) }.each { |problem| STDERR.puts "#{path}, #{problem}" }
+  themes.unshift({"file", theme})
+end
 
-App.run(screen) do |app|
+App.run(screen, theme: themes[0][1]) do |app|
   describe = -> do
     through = screen.desktop.click_through? ? "on" : "off"
     screen.status.text = "F6 window  Tab view  m move  c through: #{through}  t theme: #{themes[0][0]}  q quit"

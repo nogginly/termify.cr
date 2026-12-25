@@ -31,6 +31,19 @@ module Termify::Vision
                    @border : Painter::Border? = nil)
     end
 
+    # This look with *other* laid over it: each property is that of *other* where it
+    # is set there.
+    def merge(other : Look) : Look
+      Look.new(fg: pick(fg, other.fg), bg: pick(bg, other.bg),
+        bold: pick(bold, other.bold), dim: pick(dim, other.dim), italic: pick(italic, other.italic),
+        underline: pick(underline, other.underline), reverse: pick(reverse, other.reverse),
+        strikethrough: pick(strikethrough, other.strikethrough), border: pick(border, other.border))
+    end
+
+    private def pick(mine, theirs)
+      theirs.nil? ? mine : theirs
+    end
+
     # *attrs* with those set here turned on or off. Leaves reverse alone, since
     # that is a matter of colours.
     def apply(attrs : Style::Attr) : Style::Attr

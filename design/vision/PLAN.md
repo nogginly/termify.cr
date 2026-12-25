@@ -8,16 +8,16 @@ tested.
 
 ## Status
 
-Milestone    |State      
--------------|-----------
-M0 Groundwork|Done       
-M1 Cells     |Done       
-M2 Painting  |Done       
-M3 Emission  |Done       
-M4 Session   |Done       
-M5 Input     |Done       
-M6 Windowing |Done       
-M7 Controls  |Theme built
+Milestone    |State            
+-------------|-----------------
+M0 Groundwork|Done             
+M1 Cells     |Done             
+M2 Painting  |Done             
+M3 Emission  |Done             
+M4 Session   |Done             
+M5 Input     |Done             
+M6 Windowing |Done             
+M7 Controls  |Theme files built
 
 ## The rule for demonstrations
 
@@ -147,7 +147,7 @@ Theming comes first, so that no control is written with its looks fixed:
 1. **Theme.** Named sections of properties, which components look up as they draw. In
    one PR of two commits: `Look`, `Theme` and the painter, which change nothing seen;
    then windows, dialogs and `App.run` use them, and `windows.cr` switches themes.
-2. **Theme files** in JSON, with a schema.
+2. **Theme files** in JSON, with a schema. `windows.cr` takes one as an argument.
 3. **Controls.** The visible text cursor, owned by the focused view, then a text field,
    a button and a list. Controls offer callbacks, so that an application need not
    subclass each one.
@@ -217,11 +217,10 @@ Decided:
     - Borders are included, and symbols once a control draws one; sizes and positions
       belong to `layout`.
     - The defaults use the terminal's own colours.
+    - In a file, a section's states are under a `states` key. Mistakes are reported and
+      the rest is used, and a colour that cannot be read shows as white on magenta.
 
 Open:
 
-1. **The shape of a theme file**, to settle in M7 step 2: states nested in their section,
-   or sections named `button.focused`; and how a schema allows for the sections that
-   applications add.
-2. **The skill:** where it lives in the repository, and how a user of the shard installs
+1. **The skill:** where it lives in the repository, and how a user of the shard installs
    it. One skill for both applications and components is suggested, not settled.

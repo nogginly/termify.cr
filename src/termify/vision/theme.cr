@@ -61,6 +61,20 @@ module Termify::Vision
       end
     end
 
+    # Something wrong in a theme file. `to_s` gives the line and what it is.
+    record Problem, line : Int32, message : String do
+      def to_s(io : IO) : Nil
+        io << "line " << line << ": " << message
+      end
+    end
+
+    # What `#load` puts in place of colours it cannot read: hard to miss, and
+    # readable.
+    INVALID = Look.new(fg: Colorize::ColorANSI::White, bg: Colorize::ColorANSI::Magenta)
+
+    # Some editors put this at the start of a file. It is not part of the JSON.
+    private BYTE_ORDER_MARK = '\uFEFF'
+
     # The looks that components register, and nothing else.
     DEFAULT = new
 
@@ -82,6 +96,39 @@ module Termify::Vision
       registered = Theme.registered(name)
       states.each_key { |state| Theme.check_state(name, registered, state.to_s) }
       @sections[name] = Theme.section(look, states)
+    end
+
+    # Every registered section, with the names of its states.
+    def self.registry : Hash(String, Array(String))
+      @@registered.transform_values(&.states.keys)
+    end
+
+    # Lay a theme file over this theme, property by property, and return what was
+    # wrong with it. The file is JSON, as described by `schema/vision-theme.json`.
+    #
+    # ```
+    # problems = File.open("theme.json") { |file| theme.load(file) }
+    # problems.each { |problem| STDERR.puts problem }
+    # ```
+    #
+    # Report the problems before `App.run` or after it, since the screen belongs to
+    # the application in between.
+    #
+    # What cannot be used is left out, and the rest applies. But a look with a
+    # colour that cannot be read is given *invalid* too, so that the mistake shows
+    # on the screen; nil leaves out only that colour. A file that is not valid JSON,
+    # in UTF-8, changes nothing.
+    def load(file : IO, invalid : Look? = INVALID) : Array(Problem)
+      text = file.gets_to_end.lchop(BYTE_ORDER_MARK)
+      garbled = text.each_line.index { |line| !line.valid_encoding? }
+      return [Problem.new(garbled + 1, "not valid UTF-8, so nothing in it was used")] if garbled
+
+      reader = ThemeReader.new(text, invalid)
+      reader.read
+      reader.sections.each { |name, look, states| lay(name, look, states) }
+      reader.problems
+    rescue error : JSON::ParseException
+      [Problem.new(error.line_number.to_i, "not valid JSON, so nothing in it was used: #{error.message}")]
     end
 
     # The style for section *name* drawn on *base*, with the states whose value is
@@ -134,6 +181,15 @@ module Termify::Vision
       looks = {} of String => Look
       states.each { |state, state_look| looks[state.to_s] = state_look }
       Section.new(look, looks)
+    end
+
+    # Lay looks over those this theme already gives section *name*.
+    private def lay(name : String, look : Look, states : Hash(String, Look)) : Nil
+      if own = @sections[name]?
+        look = own.look.merge(look)
+        states = own.states.merge(states) { |_, mine, theirs| mine.merge(theirs) }
+      end
+      @sections[name] = Section.new(look, states)
     end
 
     # Yield the looks that apply, each to be laid over the ones before.
