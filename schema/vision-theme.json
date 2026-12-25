@@ -81,6 +81,38 @@
             }
           }
         },
+        "button": {
+          "description": "A button. It is default while Enter would press it from elsewhere in its dialog.",
+          "allOf": [
+            { "$ref": "#/definitions/section" }
+          ],
+          "properties": {
+            "states": {
+              "properties": {
+                "default": { "$ref": "#/definitions/look" },
+                "focused": { "$ref": "#/definitions/look" },
+                "pressed": { "$ref": "#/definitions/look" }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "check-box": {
+          "description": "A choice between yes and no.",
+          "allOf": [
+            { "$ref": "#/definitions/section" }
+          ],
+          "properties": {
+            "states": {
+              "properties": {
+                "ticked": { "$ref": "#/definitions/look" },
+                "focused": { "$ref": "#/definitions/look" },
+                "pressed": { "$ref": "#/definitions/look" }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
         "text-field": {
           "description": "A line of text that can be edited.",
           "allOf": [

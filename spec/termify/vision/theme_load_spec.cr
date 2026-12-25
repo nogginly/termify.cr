@@ -170,7 +170,7 @@ Spectator.describe Termify::Vision::Theme do
 
   it "loads the sample theme, whose own sections only the sample registers" do
     unknown = File.open("#{__DIR__}/../../../samples/vision/night.json") { |file| theme.load(file) }
-    expect(unknown.map(&.message)).to eq([%(no section named "backdrop"), %(no section named "button"),
+    expect(unknown.map(&.message)).to eq([%(no section named "backdrop"),
                                           %(no section named "progress-bar"), %(no section named "status-bar")])
   end
 end

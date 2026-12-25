@@ -10,8 +10,10 @@ include Termify::Vision
 #   Ctrl-U, Ctrl-K   delete to the start or the end
 #   click            put the cursor there
 #   Tab, Shift-Tab   move between the fields
-#   Enter            show the text in a dialog. The cursor is gone until Escape
-#                    closes it, and is then back where it was
+#   Enter            show the text in a dialog. The cursor is gone until that closes,
+#                    and is then back where it was
+#   Ctrl-T           ask for a title for the window. Enter in the field presses the
+#                    default button, OK, which does nothing while the field is empty
 #   Escape           quit
 #
 # The third field is narrow, so its text scrolls. The line at the bottom is updated by
@@ -60,12 +62,27 @@ desktop = Desktop.new
 form = Form.new
 form.fields.each do |field|
   field.on_submit do |text|
-    desktop.add(Dialog(Bool).new("Escape closes", desktop.centered(30, 3), Label.new(" #{text}")) { })
+    dialog = Dialog(Bool).new("Submitted", desktop.centered(30, 5), Label.new(" #{text}")) { }
+    dialog.button("OK", default: true) { true }
+    desktop.add(dialog)
   end
 end
-desktop.add(Window.new("Fields", Rect.new(4, 2, 38, 9), form))
+window = Window.new("Fields", Rect.new(4, 2, 38, 9), form)
+desktop.add(window)
+
+def ask_title(desktop : Desktop, title : String, &answered : String? ->) : Nil
+  field = TextField.new(title)
+  dialog = Dialog(String).new("Title", desktop.centered(30, 4), field, &answered)
+  dialog.button("OK", default: true) { field.text unless field.text.blank? }
+  dialog.button("Cancel") { dialog.cancel }
+  desktop.add(dialog)
+end
 
 App.run(desktop) do |app|
-  app.on_event { |event| app.quit if event.is_a?(Key) && event.name?(:escape) }
+  app.on_event do |event|
+    next unless event.is_a?(Key)
+    app.quit if event.name?(:escape)
+    ask_title(desktop, window.title) { |title| window.title = title if title } if event.char?('t', :ctrl)
+  end
 end
 puts "Session closed cleanly."

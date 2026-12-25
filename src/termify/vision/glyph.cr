@@ -34,6 +34,13 @@ module Termify::Vision
       char.ascii_control? || char.in?('\u0080'..'\u009F')
     end
 
+    # Columns that *text* occupies.
+    def self.width_of(text : String) : Int32
+      width = 0
+      each(text) { |glyph| width += glyph.width }
+      width
+    end
+
     # Yield the glyphs of *text* in order, one per user-perceived character.
     #
     # The text is normalised to NFC first, which folds a letter and its

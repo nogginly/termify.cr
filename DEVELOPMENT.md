@@ -138,6 +138,8 @@ Dragging the bottom right corner resizes a window. `m`, pressed once, gives it a
 frame: arrows then move it and Shift with arrows resizes it, until Enter accepts or
 Escape puts it back.
 
+A button acts when the mouse is released, and not at all if the pointer has slid off.
+
 `q` opens a dialog. Nothing behind it may react to clicks or keys, F6 included. Its
 "about" button opens another on top, which Escape must not close; each one closed gives
 the focus back to what had it, the button on the status bar too.
@@ -164,6 +166,9 @@ Three text fields in a window. The terminal's cursor must be in the focused one,
 whole characters over the wide text and the combined emoji, and follow the window as it is
 dragged. Enter opens a dialog, which must hide the cursor until it closes. The narrow
 field must scroll.
+
+Ctrl-T asks for a title. Enter in the field must press OK, except when the field is
+empty. OK is bold until Cancel has the focus, when Enter must press that instead.
 
 ```sh
 crystal run samples/vision/fields.cr

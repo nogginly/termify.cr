@@ -8,16 +8,16 @@ tested.
 
 ## Status
 
-Milestone    |State                     
--------------|--------------------------
-M0 Groundwork|Done                      
-M1 Cells     |Done                      
-M2 Painting  |Done                      
-M3 Emission  |Done                      
-M4 Session   |Done                      
-M5 Input     |Done                      
-M6 Windowing |Done                      
-M7 Controls  |Theme and text field built
+Milestone    |State              
+-------------|-------------------
+M0 Groundwork|Done               
+M1 Cells     |Done               
+M2 Painting  |Done               
+M3 Emission  |Done               
+M4 Session   |Done               
+M5 Input     |Done               
+M6 Windowing |Done               
+M7 Controls  |All but lists built
 
 ## The rule for demonstrations
 
@@ -153,6 +153,9 @@ Theming comes first, so that no control is written with its looks fixed:
    1. The visible text cursor and `TextField`. Demo `fields.cr`.
    2. `Button`, `CheckBox`, and buttons that a dialog places itself.
    3. `List`.
+
+   Later, and not urgent: more editing keys in `TextField`, such as moving and deleting
+   by words.
 4. **A skill** that teaches an AI assistant to build applications and components with
    Vision, for users of the shard. It comes last, because the theme and the controls
    change how both are built. It explains use and links to these documents for the
@@ -221,11 +224,13 @@ Decided:
     - The defaults use the terminal's own colours.
     - In a file, a section's states are under a `states` key. Mistakes are reported and
       the rest is used, and a colour that cannot be read shows as white on magenta.
-
 15. **The text cursor** is the terminal's own. The focused view says where it goes, and
     `App` asks it after each time everything is drawn.
 16. **A click presses a button on release**, if the pointer is still on it, so that a
     press can be abandoned by sliding off.
+17. **Dialogs vary by content**, not by subclass. A button's block returns the answer,
+    and nil keeps the dialog open. Enter goes to the default button unless the focused
+    view takes it, and the button is marked as the default only while that is so.
 
 Open:
 

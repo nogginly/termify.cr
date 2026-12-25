@@ -1,6 +1,7 @@
 require "../../spec_helper"
 require "../../../src/termify/vision"
 
+private alias Button = Termify::Vision::Button
 private alias Desktop = Termify::Vision::Desktop
 private alias Event = Termify::Vision::Event
 private alias EventRouter = Termify::Vision::EventRouter
@@ -12,6 +13,7 @@ private alias Painter = Termify::Vision::Painter
 private alias Rect = Termify::Vision::Rect
 private alias Style = Termify::Vision::Style
 private alias Surface = Termify::Vision::Surface
+private alias TextField = Termify::Vision::TextField
 private alias Theme = Termify::Vision::Theme
 private alias View = Termify::Vision::View
 private alias Window = Termify::Vision::Window
@@ -35,6 +37,8 @@ end
 
 private ESCAPE = Key.new(Key::Name::Escape)
 private F6     = Key.new(Key::Name::F6)
+private ENTER  = Key.new(Key::Name::Enter)
+private TAB    = Key.new(Key::Name::Tab)
 
 private def mouse(action : Mouse::Action, x : Int32, y : Int32, button = Mouse::Button::Left) : Mouse
   Mouse.new(action, button, x, y)
@@ -178,5 +182,100 @@ Spectator.describe Termify::Vision::Dialog do
     expect({surface[1, 1].style, surface[7, 2].style, surface[7, 1].style})
       .to eq({Style.new(bg: Colorize::ColorANSI::Blue), Style.new(attrs: Style::Attr::Reverse),
               Style.new(attrs: Style::Attr::Reverse)})
+  end
+
+  describe "with buttons" do
+    let(name) { TextField.new }
+    let(names) { [] of String? }
+    let(surface) { Surface.new(20, 6) }
+    let(form) do
+      Termify::Vision::Dialog(String).new("Name", Rect.new(0, 0, 20, 4), name) { |answer| names << answer }
+    end
+
+    before_each do
+      form.button("Save", default: true) { name.text unless name.text.blank? }
+      form.button("Stop") { form.cancel }
+      desktop.add(form)
+    end
+
+    def type(string : String) : Nil
+      string.each_char { |char| router.route(Key.new(char)) }
+    end
+
+    # The attributes that the first and second buttons are drawn with.
+    def looks : {Style::Attr, Style::Attr}
+      root.draw(Painter.new(surface))
+      {surface[1, 2].style.attrs, surface[11, 2].style.attrs}
+    end
+
+    it "places them beneath the content, which has the focus" do
+      type("Ada")
+      root.draw(Painter.new(surface))
+      expect(surface.to_s.lines.first(4))
+        .to eq(["╔═ Name ═══════════╗", "║Ada               ║", "║[ Save ]  [ Stop ]║", "╚══════════════════╝"])
+    end
+
+    it "closes with what the button's block returns" do
+      type("Ada")
+      router.route(TAB)
+      router.route(ENTER)
+      expect({names, form.parent}).to eq({["Ada"], nil})
+    end
+
+    it "stays open when that is nil" do
+      router.route(ENTER)
+      still_open = !form.parent.nil?
+      type("Ada")
+      router.route(ENTER)
+      expect({still_open, names}).to eq({true, ["Ada"]})
+    end
+
+    it "lets another button that has the focus take Enter" do
+      type("Ada")
+      2.times { router.route(TAB) }
+      router.route(ENTER)
+      expect(names).to eq([nil])
+    end
+
+    it "marks the default only while Enter would press it" do
+      in_field = looks
+      router.route(TAB)
+      on_save = looks
+      router.route(TAB)
+      expect({in_field, on_save, looks}).to eq({
+        {Style::Attr::Bold, Style::Attr::None},
+        {Style::Attr::Bold | Style::Attr::Reverse, Style::Attr::None},
+        {Style::Attr::None, Style::Attr::Reverse},
+      })
+    end
+
+    it "has one default at most, the last" do
+      form.button("x", default: true) { nil }
+      router.route(ENTER)
+      expect({names, form.parent.nil?}).to eq({[] of String?, false})
+    end
+  end
+
+  it "accepts false as an answer" do
+    dialog.button("No") { false }
+    desktop.add(dialog)
+    router.route(TAB)
+    router.route(ENTER)
+    expect(answers).to eq([false])
+  end
+
+  it "gives the default button the focus when the content cannot have it" do
+    question = Termify::Vision::Dialog(Bool).new("Q", Rect.new(0, 0, 20, 4), Group.new) { |answer| answers << answer }
+    question.button("Yes") { true }
+    no = question.button("No", default: true) { false }
+    desktop.add(question)
+    expect(no.focused?).to be_true
+  end
+
+  it "leaves Enter alone without a default button" do
+    dialog.button("No") { false }
+    desktop.add(dialog)
+    router.route(ENTER)
+    expect({answers, field.focused?}).to eq({[] of Bool?, true})
   end
 end

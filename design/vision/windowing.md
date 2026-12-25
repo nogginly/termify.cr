@@ -148,7 +148,8 @@ progress when a dialog opens is dropped.
 **The answer goes to a block**, and is nil when cancelled. A call that waited for the
 answer would read better, but would need a second event loop running inside the handler
 that opened the dialog, which is by then half finished. `Dialog(T)` makes the type of the
-answer part of the dialog's.
+answer part of the dialog's. Its buttons give the answer: see
+[controls](./controls.md#5-the-buttons-of-a-dialog).
 
 ---
 
@@ -248,7 +249,7 @@ Hiding a view     |Remove it from its group. One way to be absent is enough unti
 **Symptom: a view never appears.** Its bounds are still empty. `Group#add` does not run
 the group's `layout`, which waits for the size to change: after adding a view to a
 group already on screen, call `layout`. The same goes for a dialog whose buttons are
-added after it was made, which they must be if they are to close it.
+added to its content after it was made. `Dialog#button` does this itself.
 
 **Symptom: a view changed by another fiber is out of date until a key is pressed.** It
 was changed directly and not through `App#post`, so nothing woke the loop.

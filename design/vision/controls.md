@@ -1,7 +1,7 @@
 # Termify Design -- Vision: controls
 
-Part of the [Vision design](./README.md). Views to build applications from. A text field
-is built; buttons, check boxes and lists come next: see [PLAN.md](./PLAN.md).
+Part of the [Vision design](./README.md). Views to build applications from. Text
+fields, buttons and check boxes are built; lists come next: see [PLAN.md](./PLAN.md).
 
 ---
 
@@ -68,13 +68,53 @@ would show how wide it is.
 
 ---
 
+## 4. Buttons and check boxes
+
+Both are `Pressable`, which has what they share and can be extended for another.
+
+**A click counts on release**, if the pointer is still on the view, so that a press made
+by mistake can be abandoned by sliding off. While the pointer is on it the view is
+`pressed`, a state of its own in the theme. By default that turns off the reverse that
+the focus turned on, which the press has just done.
+
+**Losing the focus abandons a press.** A dialog opened from another fiber in the middle
+of one takes the mouse, and the release never arrives.
+
+**The space bar presses either. Enter presses only a button**, because in a dialog Enter
+in a check box should still press the default button.
+
+---
+
+## 5. The buttons of a dialog
+
+`Dialog#button` adds one to the bottom row. **Its block returns the answer to close with,
+and nil means stay open.** One rule covers a plain question, a form whose answer is read
+from its fields, a form that is not filled in yet, and a button that does something else
+such as help.
+
+`Dialog` is one concrete class, and what varies is the view inside it. A subclass for each
+kind of dialog was the alternative. But one with a list and a text field would then need
+a subclass of its own, and everything it shares with the others is in the frame and the
+buttons. Extending `Dialog` still works for one that is used often.
+
+**Enter presses the default button from anywhere in the dialog.** There is no rule for
+this in the router: a view that has no use for Enter leaves it alone, and it goes up the
+focus chain to the dialog. A button that has the focus takes Enter itself, and so does a
+text field with an `on_submit` block.
+
+**The default button is marked only while Enter would press it**, as in Turbo Vision, so
+the mark goes when another button has the focus. A mark that stayed would say that Enter
+presses one button when it presses another.
+
+---
+
 ## Appendix A -- Deliberately unsupported
 
 Not supported           |Why                                                                                                                                    
 ------------------------|---------------------------------------------------------------------------------------------------------------------------------------
 Selecting text, and undo|Terminals select with the mouse themselves, and Ctrl-U and Ctrl-K cover starting afresh. Possible later without changing what is there.
 Several lines           |An editor is a different control: it needs a cursor that remembers its column, and scrolling both ways.                                
-Moving by words         |Ctrl and Alt with arrows are often taken by the desktop environment or the terminal.                                                   
+Disabling a control     |No use for it so far. A dialog can refuse an answer by staying open.                                                                   
 
 ---
 
@@ -86,6 +126,9 @@ application with text fields should bind commands to keys with Ctrl, or to funct
 
 **Symptom: a view has a cursor, but none is shown.** It does not have the focus, or
 `#focusable?` is false. Only the focused view is asked.
+
+**Symptom: Enter in a dialog's text field does not press the default button.** The field
+has an `on_submit` block, which takes Enter. Leave it out in a dialog.
 
 **Symptom: part of an emoji disappears from a text.** Something filtered it with
 `Char#control?`, which is also true of the joiner inside it. Use `Glyph.control?`.
