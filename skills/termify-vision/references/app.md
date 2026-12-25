@@ -19,17 +19,6 @@ require "termify/vision"
 
 include Termify::Vision
 
-class Label < View
-  property text : String
-
-  def initialize(@text : String = "")
-  end
-
-  def draw(painter : Painter) : Nil
-    text.each_line.with_index { |line, row| painter.text(0, row, line) }
-  end
-end
-
 class Screen < Group
   getter desktop = Desktop.new
   getter status = Label.new("F6: next window  Ctrl-N: new  Ctrl-Q: quit")
@@ -155,14 +144,12 @@ A theme gives a look to named **sections**. Set only what should differ from the
 
 ```crystal
 def ocean : Theme
-  white = Colorize::ColorANSI::White
-  black = Colorize::ColorANSI::Black
   theme = Theme.new
-  theme.set("window", Look.new(fg: white, bg: Colorize::ColorANSI::Blue))
+  theme.set("window", Look.new(fg: :white, bg: :blue))
   theme.set("window-frame", active: Look.new(border: Painter::Border::Rounded, bold: true))
-  theme.set("dialog", Look.new(fg: black, bg: Colorize::ColorANSI::LightGray))
-  theme.set("button", Look.new(fg: black, bg: Colorize::ColorANSI::Green),
-    focused: Look.new(reverse: false, fg: white, bold: true))
+  theme.set("dialog", Look.new(fg: :black, bg: :light_gray))
+  theme.set("button", Look.new(fg: :black, bg: "#50a070"),
+    focused: Look.new(reverse: false, fg: :white, bold: true))
   theme
 end
 ```
@@ -172,6 +159,7 @@ end
 | `window`, `dialog` | |
 | `window-frame`, `dialog-frame` | `active`, `arranging` |
 | `window-title`, `dialog-title` | `active` |
+| `label` | |
 | `text-field` | `focused` |
 | `button` | `default`, `focused`, `pressed` |
 | `check-box` | `ticked`, `focused`, `pressed` |
@@ -181,9 +169,9 @@ end
 
 - `Look.new` takes `fg`, `bg`, `bold`, `dim`, `italic`, `underline`, `reverse`,
   `strikethrough` and `border`. Leave out what should not change; `false` turns off.
-- A colour is a value such as `Colorize::ColorANSI::Blue`, `Termify::ANSI::Color256::Navy` or
-  `Colorize::ColorRGB.new(32, 80, 128)`. A symbol such as `:blue` does not compile.
-  `Termify::ANSI.color?("#205080")` reads one from text, and is nil for a bad one.
+- A colour is a symbol or a string: `:blue`, `:light_gray`, `:navy_blue`, `"#205080"`. The 16
+  terminal colours and the 256 xterm names work, and `:default` is the terminal's own. A name
+  that is no colour raises `ArgumentError` when the look is made.
 - Set `fg` and `bg` together for `window` and `dialog`, or the text may be unreadable on some
   terminals.
 - What has the focus is reversed by default. To give it colours instead, add `reverse: false`.

@@ -16,13 +16,6 @@ include Termify::Vision
 #
 #   ops run samples/vision/files.cr
 #   crystal run samples/vision/files.cr -- some/directory
-class Label < View
-  property text = ""
-
-  def draw(painter : Painter) : Nil
-    painter.text(0, 0, text)
-  end
-end
 
 # The parent directory, then what is in this one, directories first.
 def entries(directory : Path) : Array(Path)

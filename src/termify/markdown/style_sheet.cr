@@ -129,12 +129,7 @@ module Termify
 
       # Convert color value from symbol/string
       private def color_from(value : Symbol | String | ANSI::Color?)
-        case value
-        when Symbol, String
-          ANSI.color?(value.to_s) || raise ArgumentError.new("Unknown color: #{value}")
-        else
-          value
-        end
+        value.nil? ? nil : ANSI.color(value)
       end
 
       # Look up the style for a block element; returns BlockStyle::NONE if not mapped.

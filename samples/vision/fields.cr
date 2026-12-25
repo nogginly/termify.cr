@@ -23,16 +23,6 @@ include Termify::Vision
 # beyond the edge.
 #
 #   ops run samples/vision/fields.cr
-class Label < View
-  property text : String
-
-  def initialize(@text : String)
-  end
-
-  def draw(painter : Painter) : Nil
-    painter.text(0, 0, text)
-  end
-end
 
 class Form < Group
   # The columns that each field has.

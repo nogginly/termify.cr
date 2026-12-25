@@ -13,6 +13,17 @@ Spectator.describe Termify::Vision::Look do
       .to eq({nil, nil, nil, nil, nil, nil, nil, nil, nil})
   end
 
+  it "takes colours as symbols, strings or values" do
+    named = Look.new(fg: :light_blue, bg: "#ff8000")
+    expect({named.fg, named.bg}).to eq({Color::LightBlue, Colorize::ColorRGB.new(255, 128, 0)})
+    expect(Look.new(fg: :blue)).to eq(Look.new(fg: Color::Blue))
+    expect(Look.new(fg: "DeepSkyBlue1").fg).to eq(Termify::ANSI::Color256::DeepSkyBlue1)
+  end
+
+  it "refuses a name that is no colour" do
+    expect { Look.new(bg: :gren) }.to raise_error(ArgumentError, "Unknown color: gren")
+  end
+
   describe "#merge" do
     it "takes what the other sets, on or off, and keeps the rest" do
       merged = Look.new(fg: Color::Red, bold: true, dim: true).merge(Look.new(bg: Color::Blue, bold: false))

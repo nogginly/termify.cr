@@ -108,6 +108,7 @@ Section         |States                         |Used for
 `dialog`        |                               |As `window`, for a `Dialog`                          
 `dialog-frame`  |`active`, `arranging`          |As `window-frame`                                    
 `dialog-title`  |`active`                       |As `window-title`                                    
+`label`         |                               |Text that is only shown                              
 `text-field`    |`focused`                      |A text field, for its whole width                    
 `button`        |`default`, `focused`, `pressed`|A button, with its brackets                          
 `check-box`     |`ticked`, `focused`, `pressed` |A check box, with its label                          
