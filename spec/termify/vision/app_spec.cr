@@ -6,6 +6,8 @@ private alias Event = Termify::Vision::Event
 private alias Key = Termify::Vision::Key
 private alias Painter = Termify::Vision::Painter
 private alias Session = Termify::Vision::Session
+private alias Style = Termify::Vision::Style
+private alias Theme = Termify::Vision::Theme
 private alias View = Termify::Vision::View
 
 # Can be drawn on and asked; 6 by 1.
@@ -44,6 +46,19 @@ private class Typed < View
     @text += char
     true
   end
+end
+
+# Fills its background, in a section of its own.
+private class Themed < View
+  Theme.register("spec-app-view")
+
+  def draw(painter : Painter) : Nil
+    painter.on("spec-app-view")
+  end
+end
+
+private def coloured(color : Colorize::ColorANSI) : Theme
+  Theme.new.tap(&.set("spec-app-view", Termify::Vision::Look.new(bg: color)))
 end
 
 Spectator.describe Termify::Vision::App do
@@ -85,6 +100,34 @@ Spectator.describe Termify::Vision::App do
   it "raises when the input ends before it quits" do
     terminal = AppTerminal.new(IO::Memory.new("\e[?62ca"), IO::Memory.new)
     expect { App.run(view, terminal, trap_signals: false) { } }.to raise_error(IO::EOFError)
+  end
+
+  it "draws with its theme, and with another once that is changed" do
+    red = coloured(Colorize::ColorANSI::Red)
+    blue = coloured(Colorize::ColorANSI::Blue)
+    app = App.new(Themed.new, red)
+    seen = [] of Style
+    reader, writer = IO.pipe
+    writer.print "\e[?62cq"
+    Session.open(AppTerminal.new(reader, IO::Memory.new), trap_signals: false) do |session|
+      app.on_event do
+        seen << session.surface[0, 0].style
+        app.theme = blue
+        app.post do
+          seen << session.surface[0, 0].style
+          app.post do
+            seen << session.surface[0, 0].style
+            app.quit
+          end
+        end
+      end
+      app.run(session)
+    end
+    expect(seen).to eq([Style.new(bg: Colorize::ColorANSI::Red), Style.new(bg: Colorize::ColorANSI::Red),
+                        Style.new(bg: Colorize::ColorANSI::Blue)])
+  ensure
+    reader.try(&.close)
+    writer.try(&.close)
   end
 
   describe "#post" do

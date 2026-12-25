@@ -142,6 +142,10 @@ Escape puts it back.
 "about" button opens another on top, which Escape must not close; each one closed gives
 the focus back to what had it, the button on the status bar too.
 
+`t` switches between three themes. In turbo, no text may have the terminal's own
+background behind it, and the focused button is white on green. Mono uses no colours: its
+dialogs are reversed, and the focused button in one shows as normal text.
+
 The Download bar is moved by another fiber. It must keep moving behind a dialog, during
 a drag, and while a window is being arranged.
 

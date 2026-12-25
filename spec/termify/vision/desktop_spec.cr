@@ -2,15 +2,19 @@ require "../../spec_helper"
 require "../../../src/termify/vision"
 
 private alias Desktop = Termify::Vision::Desktop
+private alias Color = Colorize::ColorANSI
 private alias Event = Termify::Vision::Event
 private alias EventRouter = Termify::Vision::EventRouter
 private alias Group = Termify::Vision::Group
 private alias Key = Termify::Vision::Key
+private alias Look = Termify::Vision::Look
 private alias Modifiers = Termify::Vision::Modifiers
 private alias Mouse = Termify::Vision::Mouse
 private alias Painter = Termify::Vision::Painter
 private alias Rect = Termify::Vision::Rect
+private alias Style = Termify::Vision::Style
 private alias Surface = Termify::Vision::Surface
+private alias Theme = Termify::Vision::Theme
 private alias View = Termify::Vision::View
 private alias Window = Termify::Vision::Window
 
@@ -342,5 +346,45 @@ Spectator.describe Termify::Vision::Window do
     window = Window.new("Text", Rect.new(0, 0, 8, 3), Tile.new('.'))
     Desktop.new.add(window)
     expect(window.focused?).to be_true
+  end
+
+  describe "with a theme" do
+    let(theme) do
+      Theme.new.tap do |theme|
+        theme.set("window", Look.new(fg: Color::Black, bg: Color::Cyan, bold: true))
+        theme.set("window-frame", Look.new(border: Painter::Border::Rounded),
+          active: Look.new(fg: Color::White), arranging: Look.new(fg: Color::Red))
+        theme.set("window-title", active: Look.new(bold: true))
+      end
+    end
+    let(window) { Window.new("T", Rect.new(0, 0, 7, 3), Tile.new('x', focusable: true)) }
+    let(surface) { Surface.new(7, 3) }
+
+    # The styles of the frame, the title and the content.
+    def styles : {Style, Style, Style}
+      window.draw(Painter.new(surface, theme: theme))
+      {surface[0, 0].style, surface[3, 0].style, surface[1, 1].style}
+    end
+
+    it "gives its colours, and no attributes, to what it holds" do
+      on_cyan = Style.new(fg: Color::Black, bg: Color::Cyan)
+      expect(styles).to eq({on_cyan.copy_with(fg: Color::White), on_cyan.copy_with(attrs: Style::Attr::Bold), on_cyan})
+      expect(surface.to_s).to eq("╔═ T ═╗\n║xxxxx║\n╚═════╝")
+    end
+
+    it "shows that it is being arranged before that it is in focus" do
+      window.start_arranging
+      expect(styles[0]).to eq(Style.new(fg: Color::Red, bg: Color::Cyan))
+      expect(surface.to_s).to eq("┏━ T ━┓\n┃xxxxx┃\n┗━━━━━┛")
+    end
+
+    it "uses the plain look of the frame out of focus" do
+      desktop = Desktop.new
+      desktop.bounds = Rect.new(0, 0, 7, 3)
+      desktop.add(window)
+      desktop.add(Window.new("U", Rect.new(6, 2, 1, 1), Tile.new('u')))
+      expect(styles[0]).to eq(Style.new(fg: Color::Black, bg: Color::Cyan))
+      expect(surface.to_s).to eq("╭─ T ─╮\n│xxxxx│\n╰─────╯")
+    end
   end
 end

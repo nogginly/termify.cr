@@ -109,9 +109,10 @@ graph TD
 
 `Surface#put_glyph` takes its clip as an argument, so the clip-edge rule sits next
 to the repair it interacts with. Everything above it draws through a `Painter`: a
-value holding the surface and an area of it. Coordinates are relative to the
-area, and `within` returns a new painter for a sub-area, limited to its parent.
-A view draws at (0, 0) wherever it sits, and cannot draw outside itself.
+value holding the surface and an area of it, and the theme and colours to draw with
+(see [theming](./theming.md)). Coordinates are relative to the area, and `within`
+returns a new painter for a sub-area, limited to its parent. A view draws at (0, 0)
+wherever it sits, and cannot draw outside itself.
 
 A painter holds **two rectangles**: `area`, where the view is, and `clip`, the part
 of it that shows. They differ when a view hangs over an edge. One rectangle, trimmed

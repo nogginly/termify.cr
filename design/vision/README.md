@@ -1,8 +1,8 @@
 # Termify::Vision -- Design notes
 
-Status: **experimental**. Everything up to windowing is built; controls, such
-as text fields and buttons, are not. These documents hold the settled decisions, their
-reasoning, and what is still open.
+Status: **experimental**. Everything up to windowing is built, and the theme
+that controls will use; controls, such as text fields and buttons, are not. These
+documents hold the settled decisions, their reasoning, and what is still open.
 
 Named for Borland's Turbo Vision, which got the layering right in 1990 on hardware
 that gave it no room to be wrong. Its lesson, and this design's organising idea:
@@ -18,6 +18,7 @@ File                          |Covers
 [emission.md](./emission.md)  |Damage, spans, SGR state, frames         
 [input.md](./input.md)        |Events, the decoder, `Session#next_event`
 [windowing.md](./windowing.md)|Views, focus, windows, routing, `App`    
+[theming.md](./theming.md)    |Sections, looks, states, what is drawn on
 
 ---
 
@@ -56,6 +57,7 @@ graph TD
 
     subgraph paint["Vision -- painting"]
         PAINTER["Painter<br/>an area of the surface<br/>text, fills, borders"]
+        THEME["Theme<br/>sections and states to looks"]
         SURF["Surface<br/>cells + prev, orphan repair<br/>no damage tracking"]
     end
 
@@ -88,6 +90,7 @@ graph TD
     RECT --> SURF
     STYLE --> CELL --> SURF
 
+    THEME -->|styles| PAINTER
     PAINTER --> SURF
     SURF --> SPANS --> SPAN --> BACK
     SGR --> BACK
