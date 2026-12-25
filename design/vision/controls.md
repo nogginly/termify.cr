@@ -88,4 +88,4 @@ application with text fields should bind commands to keys with Ctrl, or to funct
 `#focusable?` is false. Only the focused view is asked.
 
 **Symptom: part of an emoji disappears from a text.** Something filtered it with
-`Char#control?`, which is also true of the joiner inside it.
+`Char#control?`, which is also true of the joiner inside it. Use `Glyph.control?`.

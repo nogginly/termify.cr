@@ -25,6 +25,15 @@ module Termify::Vision
       1
     end
 
+    # True for characters that tell a terminal to do something: C0, DEL and C1.
+    #
+    # `Char#control?` is wider. It is also true of format characters, such as the
+    # joiner inside a combined emoji, of the private use areas, where fonts put
+    # icons, and of code points newer than Crystal's Unicode data.
+    def self.control?(char : Char) : Bool
+      char.ascii_control? || char.in?('\u0080'..'\u009F')
+    end
+
     # Yield the glyphs of *text* in order, one per user-perceived character.
     #
     # The text is normalised to NFC first, which folds a letter and its
@@ -35,7 +44,7 @@ module Termify::Vision
     def self.each(text : String, & : Glyph ->) : Nil
       text.unicode_normalize.each_grapheme do |grapheme|
         char = grapheme.to_s[0]
-        next if char.control?
+        next if control?(char)
         glyph = Glyph.new(char)
         yield glyph unless glyph.width.zero?
       end
