@@ -1,0 +1,24 @@
+{
+  "$schema": "../../schema/vision-theme.json",
+  "sections": {
+    "backdrop": { "fg": "#3b4261", "bg": "#16161e" },
+    "window": { "fg": "#a9b1d6", "bg": "#24283b" },
+    "window-frame": {
+      "fg": "#565f89",
+      "border": "rounded",
+      "states": {
+        "active": { "fg": "#7aa2f7", "border": "rounded", "bold": true },
+        "arranging": { "fg": "#ff9e64" }
+      }
+    },
+    "window-title": { "states": { "active": { "fg": "#7aa2f7", "bold": true } } },
+    "dialog": { "fg": "#16161e", "bg": "#7aa2f7" },
+    "button": {
+      "fg": "#c0caf5",
+      "bg": "#414868",
+      "states": { "focused": { "bg": "#e0af68" } }
+    },
+    "progress-bar": { "fg": "#9ece6a" },
+    "status-bar": { "fg": "#a9b1d6", "bg": "#1f2335" }
+  }
+}

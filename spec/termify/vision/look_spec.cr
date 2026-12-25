@@ -2,6 +2,7 @@ require "../../spec_helper"
 require "../../../src/termify/vision"
 
 private alias Attr = Termify::Vision::Style::Attr
+private alias Color = Colorize::ColorANSI
 private alias Look = Termify::Vision::Look
 
 Spectator.describe Termify::Vision::Look do
@@ -10,6 +11,19 @@ Spectator.describe Termify::Vision::Look do
     expect({look.fg, look.bg, look.bold, look.dim, look.italic, look.underline,
             look.reverse, look.strikethrough, look.border})
       .to eq({nil, nil, nil, nil, nil, nil, nil, nil, nil})
+  end
+
+  describe "#merge" do
+    it "takes what the other sets, on or off, and keeps the rest" do
+      merged = Look.new(fg: Color::Red, bold: true, dim: true).merge(Look.new(bg: Color::Blue, bold: false))
+      expect(merged).to eq(Look.new(fg: Color::Red, bg: Color::Blue, bold: false, dim: true))
+    end
+
+    it "covers every property" do
+      full = Look.new(fg: Color::Red, bg: Color::Blue, bold: true, dim: false, italic: true, underline: false,
+        reverse: true, strikethrough: false, border: Termify::Vision::Painter::Border::Heavy)
+      expect({Look.new.merge(full), full.merge(Look.new)}).to eq({full, full})
+    end
   end
 
   describe "#apply" do

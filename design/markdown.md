@@ -241,8 +241,9 @@ Rules that hold across the hierarchy:
 
 `Stylesheet` maps `BlockElement` and `InlineElement` to styles in two independent
 hashes. Its Symbol/String constructor exists for ergonomics — `{:h1 => {bold: true}}`
-— and routes `:code_block` to `CodeBlockStyle` specifically. `color_from` accepts a
-named ANSI colour, a 256-colour name, or a `#rrggbb` hex string.
+— and routes `:code_block` to `CodeBlockStyle` specifically. Colours given as
+text are looked up by `ANSI.color?`: a named ANSI colour, a 256-colour name, or a
+`#rrggbb` hex string.
 
 ---
 

@@ -110,6 +110,21 @@ module Termify
       sgr(bg_params(color))
     end
 
+    # A colour written as `#` and six hexadecimal digits, and nothing else.
+    private HEX_COLOR_RE = /\A#([0-9a-fA-F]{2})([0-9a-fA-F]{2})([0-9a-fA-F]{2})\z/
+
+    # The colour called *name*, or nil if there is none: a name from
+    # `Colorize::ColorANSI` or `Color256`, such as `light_blue` or `DeepSkyBlue1`,
+    # or `#rrggbb`. A name in both means the one in `ColorANSI`, whose `default`
+    # is the terminal's own colour.
+    def self.color?(name : String) : Color?
+      if match = HEX_COLOR_RE.match(name)
+        Colorize::ColorRGB.new(match[1].to_u8(16), match[2].to_u8(16), match[3].to_u8(16))
+      else
+        Colorize::ColorANSI.parse?(name) || Color256.parse?(name)
+      end
+    end
+
     # -------------------------------------------------------------------------
     # Writing
     # -------------------------------------------------------------------------
