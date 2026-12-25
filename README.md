@@ -156,10 +156,26 @@ changed since the last one. `next_event` returns keys, pastes, resizes and, with
 `Session.open(mouse: :drag)`, the mouse. Ctrl-Z suspends and `fg` redraws.
 
 On top of that, `App.run` runs a tree of views: components that draw themselves and
-handle events, overlapping windows that can be moved and resized, and modal dialogs.
+handle events, overlapping windows that can be moved and resized, modal dialogs, themes,
+and controls such as text fields, buttons and lists.
 
-See [`samples/vision`](./samples/vision) for a demo of each part, ending with
-[`windows`](./samples/vision/windows.cr).
+See [`samples/vision`](./samples/vision) for a demo of each part, among them
+[`windows`](./samples/vision/windows.cr) and [`files`](./samples/vision/files.cr).
+
+#### Building with an AI assistant
+
+[`skills/termify-vision`](./skills/termify-vision/SKILL.md) teaches an assistant to build
+apps and components with Vision. It comes with the shard, so it matches the version you
+have. After `shards install`, link it to where your assistant looks for skills. For Claude
+Code, from the top of your project:
+
+```sh
+mkdir -p .claude/skills
+ln -s ../../lib/termify/skills/termify-vision .claude/skills/termify-vision
+```
+
+With an assistant that has no skills, ask it to read `lib/termify/skills/termify-vision/SKILL.md`
+first. It is plain Markdown, and a fair introduction for people too.
 
 ## Credits
 

@@ -1,0 +1,240 @@
+# Building an app with Vision
+
+Read `SKILL.md` first. The Crystal here, from top to bottom, is one program.
+
+1. [A screen with windows](#1-a-screen-with-windows)
+2. [Dialogs](#2-dialogs)
+3. [Work in the background](#3-work-in-the-background)
+4. [Themes](#4-themes)
+5. [Running it](#5-running-it)
+
+## 1. A screen with windows
+
+`Desktop` holds windows that overlap. The user can drag them by the title, resize them by the
+bottom right corner, and switch with F6. The usual screen is a group with a desktop and a
+status line beneath it.
+
+```crystal
+require "termify/vision"
+
+include Termify::Vision
+
+class Label < View
+  property text : String
+
+  def initialize(@text : String = "")
+  end
+
+  def draw(painter : Painter) : Nil
+    text.each_line.with_index { |line, row| painter.text(0, row, line) }
+  end
+end
+
+class Screen < Group
+  getter desktop = Desktop.new
+  getter status = Label.new("F6: next window  Ctrl-N: new  Ctrl-Q: quit")
+
+  def initialize
+    add(desktop)
+    add(status)
+  end
+
+  def layout : Nil
+    desktop.bounds = Rect.new(0, 0, bounds.width, bounds.height - 1)
+    status.bounds = Rect.new(0, bounds.height - 1, bounds.width, 1)
+  end
+end
+
+screen = Screen.new
+notes = Label.new("One view fills a window.\nUse a Group for several.")
+screen.desktop.add(Window.new("Notes", Rect.new(2, 1, 34, 6), notes))
+```
+
+- The rectangle includes the frame. The content is given the inside, two smaller each way.
+- `desktop.add(window)` opens it on top, in focus. `desktop.remove(window)` closes it. There
+  is no close button.
+- `window.focus` brings it to the front. `desktop.windows` lists them, the top one last.
+- A plain view added to a desktop stays behind the windows, as a background. To give it a size,
+  extend `Desktop`, override `layout`, set its bounds and call `super`.
+
+An app without windows needs no `Desktop`. Use a `Group` as the root, as in `SKILL.md`.
+
+## 2. Dialogs
+
+A `Dialog(T)` takes all input until it closes. `T` is the type of its answer. Its content can
+be any view, so there is one class for questions, input and forms.
+
+**The rule for buttons:** the block returns the answer and the dialog closes. If it returns nil,
+the dialog stays open.
+
+```crystal
+def ask_name(desktop : Desktop, name : String, &answered : String ->) : Nil
+  field = TextField.new(name)
+  dialog = Dialog(String).new("Name", desktop.centered(40, 4), field) do |answer|
+    answered.call(answer) if answer # nil when cancelled
+  end
+  # An empty name returns nil, so the dialog stays open.
+  dialog.button("OK", default: true) { field.text unless field.text.blank? }
+  dialog.button("Cancel") { dialog.cancel }
+  desktop.add(dialog)
+end
+```
+
+Enter presses the default button, even from the text field. Escape cancels, unless
+`dialog.escape_cancels = false`.
+
+The height is 2 for the frame, 1 for the buttons, and the rest for the content.
+
+A form is a group of fields, with a record as the answer:
+
+```crystal
+record Person, name : String, subscribed : Bool
+
+class PersonForm < Group
+  def initialize
+    @label = Label.new("Name")
+    @name = TextField.new
+    @subscribed = CheckBox.new("Send news")
+    add(@label)
+    add(@name)
+    add(@subscribed)
+  end
+
+  def layout : Nil
+    @label.bounds = Rect.new(1, 0, 5, 1)
+    @name.bounds = Rect.new(7, 0, bounds.width - 8, 1)
+    @subscribed.bounds = Rect.new(1, 2, @subscribed.width, 1)
+  end
+
+  # Nil until the form is filled in.
+  def person : Person?
+    Person.new(@name.text, @subscribed.ticked?) unless @name.text.blank?
+  end
+end
+
+def ask_person(desktop : Desktop, &answered : Person ->) : Nil
+  form = PersonForm.new
+  dialog = Dialog(Person).new("New person", desktop.centered(40, 7), form) do |answer|
+    answered.call(answer) if answer
+  end
+  dialog.button("Add", default: true) { form.person }
+  dialog.button("Cancel") { dialog.cancel }
+  desktop.add(dialog)
+end
+```
+
+`desktop.centered` needs the desktop to have its size, which it has once the app runs. To
+open a dialog at the start, do it in `app.post { ... }`.
+
+Opening a dialog returns at once. Code after `desktop.add(dialog)` runs before the answer,
+so put what depends on the answer in the block.
+
+## 3. Work in the background
+
+Anything slow blocks the screen if it runs in a callback. Run it in another fiber, and change
+views only inside `app.post`:
+
+```crystal
+def count(app : App, label : Label) : Nil
+  spawn do
+    10.times do |step|
+      sleep 200.milliseconds # the slow work
+      app.post { label.text = "Step #{step + 1} of 10" }
+    end
+  end
+end
+```
+
+`app.post` returns at once and the screen is drawn after the block. This is also how to make a
+clock or an animation. An exception in the fiber does not reach the app: rescue it there and
+post a message.
+
+## 4. Themes
+
+A theme gives a look to named **sections**. Set only what should differ from the defaults.
+
+```crystal
+def ocean : Theme
+  white = Colorize::ColorANSI::White
+  black = Colorize::ColorANSI::Black
+  theme = Theme.new
+  theme.set("window", Look.new(fg: white, bg: Colorize::ColorANSI::Blue))
+  theme.set("window-frame", active: Look.new(border: Painter::Border::Rounded, bold: true))
+  theme.set("dialog", Look.new(fg: black, bg: Colorize::ColorANSI::LightGray))
+  theme.set("button", Look.new(fg: black, bg: Colorize::ColorANSI::Green),
+    focused: Look.new(reverse: false, fg: white, bold: true))
+  theme
+end
+```
+
+| Section | States |
+|---|---|
+| `window`, `dialog` | |
+| `window-frame`, `dialog-frame` | `active`, `arranging` |
+| `window-title`, `dialog-title` | `active` |
+| `text-field` | `focused` |
+| `button` | `default`, `focused`, `pressed` |
+| `check-box` | `ticked`, `focused`, `pressed` |
+| `list` | |
+| `list-row` | `selected`, `focused` |
+| `list-scrollbar` | |
+
+- `Look.new` takes `fg`, `bg`, `bold`, `dim`, `italic`, `underline`, `reverse`,
+  `strikethrough` and `border`. Leave out what should not change; `false` turns off.
+- A colour is a value such as `Colorize::ColorANSI::Blue`, `Termify::ANSI::Color256::Navy` or
+  `Colorize::ColorRGB.new(32, 80, 128)`. A symbol such as `:blue` does not compile.
+  `Termify::ANSI.color?("#205080")` reads one from text, and is nil for a bad one.
+- Set `fg` and `bg` together for `window` and `dialog`, or the text may be unreadable on some
+  terminals.
+- What has the focus is reversed by default. To give it colours instead, add `reverse: false`.
+- `app.theme = other` switches at any time.
+
+Users can have a theme file. `load` lays it over the theme and returns the mistakes in it:
+
+```crystal
+def load_theme(path : String) : Theme
+  theme = ocean
+  if File.exists?(path)
+    problems = File.open(path) { |file| theme.load(file) }
+    problems.each { |problem| STDERR.puts "#{path}, #{problem}" } # before App.run
+  end
+  theme
+end
+```
+
+```json
+{
+  "$schema": "https://raw.githubusercontent.com/nogginly/termify.cr/main/schema/vision-theme.json",
+  "sections": {
+    "button": { "fg": "white", "bg": "#205080", "states": { "focused": { "bold": true } } }
+  }
+}
+```
+
+## 5. Running it
+
+```crystal
+App.run(screen, theme: load_theme("theme.json")) do |app|
+  count(app, notes)
+
+  app.on_event do |event|
+    next unless event.is_a?(Key)
+    if event.char?('q', :ctrl)
+      app.quit
+    elsif event.char?('n', :ctrl)
+      ask_person(screen.desktop) do |person|
+        text = "#{person.name}#{person.subscribed ? ", subscribed" : ""}"
+        screen.desktop.add(Window.new(person.name, screen.desktop.centered(30, 4), Label.new(text)))
+      end
+    elsif event.char?('r', :ctrl)
+      window = screen.desktop.windows.last?
+      ask_name(screen.desktop, window.title) { |name| window.title = name } if window
+    end
+  end
+end
+puts "Goodbye."
+```
+
+The block sets the app up and returns, and only then does the app run. `App.run` returns after
+`app.quit`, with the terminal restored. The mouse is on by default. `mouse: MouseTracking::None`
+turns it off and gives the user back the terminal's own text selection.

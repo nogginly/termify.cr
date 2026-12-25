@@ -15,7 +15,8 @@ Command                             |Description
 `ops build-debug` (or `build`, `bd`)|Make a debug build of `benchmark` sample, in `bin/debug` folder.                  
 `ops build-release` (or `br`)       |Make a release / production build of `benchmark` sample,  in `bin/release` folder.
 `ops lint`                          |Run `ameba` on the source code                                                    
-`ops test`                          |Run `crystal spec` on the source code                                             
+`ops test`                          |Run `crystal spec`, check the Vision skill, lint, and build the samples            
+`ops test_skill`                    |Check that the examples in the Vision skill compile                               
 `ops clean`                         |Remove debug and release build files                                              
 `ops wipe`                          |In addition to cleaning, remove all compiler caches                               
 
@@ -193,7 +194,40 @@ This is a test app that has a Markdown string that it renders. I've been tweakin
 crystal run samples/test01.cr
 ```
 
-###
+## Adding a component to Vision
+
+How to write a component is in [the skill](./skills/termify-vision/references/component.md),
+and is the same here as in an application. One that comes with Vision also needs:
+
+1. **A file of its own** in `src/termify/vision/`. Files load alphabetically, so it must
+   `require` the file of the class it extends, such as `./view` or `./pressable`.
+2. **Its sections in the theme**, registered in that file, with defaults that use attributes
+   and not colours. Add them to `schema/vision-theme.json`, or a spec fails, and to the
+   tables in `design/vision/theming.md` and the skill's `app.md`, which `ops test_skill`
+   checks.
+3. **Callbacks that report only what the user does**, and not what code sets.
+4. **Every key it has no use for left alone**, so that Tab, Escape, default buttons and
+   shortcuts still work.
+5. **Specs that need no terminal**, comparing the whole of what is drawn, with wide
+   characters among it.
+6. **A demo** in `samples/vision/`, or a place in one, with a target in `shard.yml` and an
+   entry above that says what must be seen.
+7. **Its reasons in `design/vision/controls.md`**: what was decided, what was rejected, and any
+   trap found on the way.
+8. **A row in the table of controls** in the skill's `SKILL.md`.
+
+If it is generic and directly beneath an abstract class, see the trap about `same?` in
+`controls.md`.
+
+## The skill for building with Vision
+
+`skills/termify-vision` is for people who *use* the shard. It says how, and leaves the reasons
+to `design/`. Smaller models read it too, so it names everything exactly, repeats what matters,
+and does not send the reader through several files for one task.
+
+The blocks of Crystal in each of its files are one program, from top to bottom. `ops test_skill`
+compiles them, so a change to the API that breaks one is noticed. An error gives the line in
+the Markdown.
 
 ## Contributions
 
