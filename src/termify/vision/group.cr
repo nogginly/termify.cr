@@ -38,7 +38,7 @@ module Termify::Vision
 
       @children.delete_at(index)
       view.parent = nil
-      @current = @children[index]? || @children.last? if view.same?(@current)
+      @current = @children[index]? || @children.last? if @current.try(&.same?(view))
     end
 
     # The child the focus chain goes through: the one that last had the focus, or

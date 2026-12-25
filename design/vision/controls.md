@@ -1,7 +1,7 @@
 # Termify Design -- Vision: controls
 
-Part of the [Vision design](./README.md). Views to build applications from. Text
-fields, buttons and check boxes are built; lists come next: see [PLAN.md](./PLAN.md).
+Part of the [Vision design](./README.md). Views to build applications from: text
+fields, buttons, check boxes and lists.
 
 ---
 
@@ -108,6 +108,32 @@ presses one button when it presses another.
 
 ---
 
+## 6. Lists
+
+A `List(T)` is a box of rows, in place among other views, and not one that drops down.
+
+**It holds the application's own objects**, and a block says what to show for each. So
+`on_select` and `on_choose` give back an object. With a list of strings, every
+application would have to find out which object the string stood for.
+
+**Selecting and choosing are different.** Arrows, a click and a drag all select, and
+`on_select` hears of each change, however it was made. Only Enter chooses. A click that
+chose would give no way to look at a row with the mouse without acting on it.
+
+**Enter is left to the views around the list** unless it has an `on_choose` block, as in
+a text field, so in a dialog it presses the default button.
+
+**The wheel scrolls and does not select**, so the selected row may be out of view. The
+next key that moves the selection brings it back.
+
+**Replacing the items keeps what was selected**, if it is still among them. A directory
+that is read again should not lose its place because a file was added above it.
+
+The bar appears only when there are more rows than fit. Its thumb is kept off both ends
+until the list is there, or a long list would seem to be at its end a page too soon.
+
+---
+
 ## Appendix A -- Deliberately unsupported
 
 Not supported           |Why                                                                                                                                    
@@ -115,6 +141,8 @@ Not supported           |Why
 Selecting text, and undo|Terminals select with the mouse themselves, and Ctrl-U and Ctrl-K cover starting afresh. Possible later without changing what is there.
 Several lines           |An editor is a different control: it needs a cursor that remembers its column, and scrolling both ways.                                
 Disabling a control     |No use for it so far. A dialog can refuse an answer by staying open.                                                                   
+Dragging the scrollbar  |It shows where the list is. The wheel, Page Up and Page Down move it.                                                                  
+Selecting several rows  |No use for it so far. A list of check boxes can be a `Group`.                                                                          
 
 ---
 
@@ -127,8 +155,16 @@ application with text fields should bind commands to keys with Ctrl, or to funct
 **Symptom: a view has a cursor, but none is shown.** It does not have the focus, or
 `#focusable?` is false. Only the focused view is asked.
 
-**Symptom: Enter in a dialog's text field does not press the default button.** The field
-has an `on_submit` block, which takes Enter. Leave it out in a dialog.
+**Symptom: Enter in a dialog's text field or list does not press the default button.**
+It has an `on_submit` or `on_choose` block, which takes Enter. Leave that out in a dialog.
+
+**Symptom: a list's selection or scrolling is wrong after its items changed.** Its array
+was changed in place. Assign it to `items` again.
+
+**Symptom: "expected argument #1 to 'same?' to be Nil or Reference", in code that has not
+changed.** A generic class was added directly beneath an abstract one, such as
+`List(T)` beneath `View`. Crystal then rejects `same?` with an argument that may be nil.
+Compare with `try(&.same?(other))`, called on the one that may be nil.
 
 **Symptom: part of an emoji disappears from a text.** Something filtered it with
 `Char#control?`, which is also true of the joiner inside it. Use `Glyph.control?`.

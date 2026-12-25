@@ -8,16 +8,16 @@ tested.
 
 ## Status
 
-Milestone    |State              
--------------|-------------------
-M0 Groundwork|Done               
-M1 Cells     |Done               
-M2 Painting  |Done               
-M3 Emission  |Done               
-M4 Session   |Done               
-M5 Input     |Done               
-M6 Windowing |Done               
-M7 Controls  |All but lists built
+Milestone    |State     
+-------------|----------
+M0 Groundwork|Done      
+M1 Cells     |Done      
+M2 Painting  |Done      
+M3 Emission  |Done      
+M4 Session   |Done      
+M5 Input     |Done      
+M6 Windowing |Done      
+M7 Controls  |Skill next
 
 ## The rule for demonstrations
 
@@ -152,10 +152,12 @@ Theming comes first, so that no control is written with its looks fixed:
    one. In three PRs:
    1. The visible text cursor and `TextField`. Demo `fields.cr`.
    2. `Button`, `CheckBox`, and buttons that a dialog places itself.
-   3. `List`.
+   3. `List`. Demo `files.cr`.
 
-   Later, and not urgent: more editing keys in `TextField`, such as moving and deleting
-   by words.
+   Later, and not urgent:
+   - More editing keys in `TextField`, such as moving and deleting by words.
+   - Symbols in a theme, such as the `x` of a check box, once somebody needs them.
+   - A pull-down list: one row that opens a `List` and closes when a row is clicked.
 4. **A skill** that teaches an AI assistant to build applications and components with
    Vision, for users of the shard. It comes last, because the theme and the controls
    change how both are built. It explains use and links to these documents for the
@@ -219,8 +221,8 @@ Decided:
       on. The Markdown stylesheet cannot.
     - Colours are those seen: `reverse` exchanges what was there before it, not what is
       set with it or after it.
-    - Borders are included, and symbols once a control draws one; sizes and positions
-      belong to `layout`.
+    - Borders are included, and symbols may be later. Sizes and positions belong to
+      `layout`.
     - The defaults use the terminal's own colours.
     - In a file, a section's states are under a `states` key. Mistakes are reported and
       the rest is used, and a colour that cannot be read shows as white on magenta.
@@ -231,6 +233,7 @@ Decided:
 17. **Dialogs vary by content**, not by subclass. A button's block returns the answer,
     and nil keeps the dialog open. Enter goes to the default button unless the focused
     view takes it, and the button is marked as the default only while that is so.
+18. **In a list**, keys and clicks select, and only Enter chooses.
 
 Open:
 
