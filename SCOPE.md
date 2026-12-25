@@ -50,7 +50,42 @@ the desktop or the terminal, so offer other keys too, such as Alt-B and Alt-F, a
 
 **Symbols in a theme**, such as the `x` of a check box, once somebody needs them.
 
+**A popup**, such as a list that hangs below what opened it. A view is cut off at the edges
+of its group, and a `Dialog` takes the focus, so neither will do. It must be drawn over its
+neighbours, stay on the screen by opening upwards where there is no room below, and leave
+the keys with the view that opened it. The next two both need it.
+
 **A pull-down list.** One row that opens a `List`, and closes when a row is clicked.
+
+**A text field of several lines, fit for a prompt.** `TextArea`, with completion and history
+that attach to it, or to a `TextField`, rather than being built into either. The model is
+[I3oris/reply](https://github.com/I3oris/reply), a line reader for REPLs. It draws on the
+terminal itself, measures text by its number of characters, and is extended by subclassing,
+so its behaviour is worth taking and its code is not.
+
+Worth taking:
+
+- Enter submits, unless the application says that the text is unfinished. Alt-Enter always
+  starts a new line, and so does Shift-Enter where the terminal can report it.
+- Up on the first line and Down on the last go through the history. An entry that was
+  edited and not submitted keeps the edit for as long as the browsing lasts.
+- Completion gets the word at the cursor and the text before it, and gives a title and
+  entries. Tab inserts what the entries have in common, then goes through them. Typing
+  narrows them, and the application may ask for new ones as it does, after a `/` say.
+- An entry can have a line of help, which shows while it is selected.
+- What counts as a word can be set. History can be searched, and kept in a file.
+
+To do differently:
+
+- Blocks and not subclasses. Entries are the application's own objects, as in `List(T)`.
+- Completion that may take its time. The answer comes through `App#post`, and is dropped if
+  the text has changed since.
+- Highlighting gives styles for parts of the text, and not text with escape sequences in it.
+
+Lines wrap, so the height depends on the width and the text. The group around it has to ask
+for that height and lay out again when it changes, up to a limit, beyond which it scrolls.
+Moving over whole characters is in `TextField` already, and should be shared. Wrapping and
+scrolling are shared with the view for Markdown, so the first step of that comes before this.
 
 **A view for Markdown**, `MarkdownView`, in its own `require "termify/vision/markdown"`, so
 that applications without it do not load tablo and tartrazine.
