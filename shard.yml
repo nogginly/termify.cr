@@ -45,3 +45,5 @@ targets:
     main: samples/vision/windows.cr
   vision_fields:
     main: samples/vision/fields.cr
+  vision_files:
+    main: samples/vision/files.cr

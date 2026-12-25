@@ -1,7 +1,7 @@
 # Termify::Vision -- Design notes
 
-Status: **experimental**. Everything up to windowing is built, with themes,
-and controls: text fields, buttons and check boxes, but no lists yet. These
+Status: **experimental**. Windowing, themes and a first set of controls
+are built: text fields, buttons, check boxes and lists. These
 documents hold the settled decisions, their reasoning, and what is still open.
 
 Named for Borland's Turbo Vision, which got the layering right in 1990 on hardware
@@ -19,7 +19,7 @@ File                          |Covers
 [input.md](./input.md)        |Events, the decoder, `Session#next_event`
 [windowing.md](./windowing.md)|Views, focus, windows, routing, `App`    
 [theming.md](./theming.md)    |Sections, looks, states, what is drawn on
-[controls.md](./controls.md)  |The text cursor, fields, buttons         
+[controls.md](./controls.md)  |The text cursor, fields, buttons, lists  
 
 ---
 
@@ -79,7 +79,7 @@ graph TD
         APP["App + EventRouter<br/>event loop"]
         VIEW["View, Group, Window, Dialog, Desktop<br/>draw / handle"]
         FOCUS["Focus + z-order"]
-        CONTROLS["TextField, Button, CheckBox<br/>views that report to a block"]
+        CONTROLS["TextField, Button,<br/>CheckBox, List<br/>views that report to a block"]
     end
 
     ANSI --- ANSIP

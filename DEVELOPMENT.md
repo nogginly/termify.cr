@@ -174,6 +174,17 @@ empty. OK is bold until Cancel has the focus, when Enter must press that instead
 crystal run samples/vision/fields.cr
 ```
 
+### `samples/vision/files`
+
+Lists the files in a directory. Arrows and clicks must both change the line at the bottom,
+and only Enter must open a directory. The wheel scrolls away from the selected row, and
+the next arrow key returns to it. `g` opens a list in a dialog, where Enter must press Go.
+
+```sh
+crystal run samples/vision/files.cr
+crystal run samples/vision/files.cr -- some/directory
+```
+
 ### `samples/test01`
 
 This is a test app that has a Markdown string that it renders. I've been tweaking the Markdown to test aspects of the rendering.

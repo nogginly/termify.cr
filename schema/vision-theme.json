@@ -113,6 +113,45 @@
             }
           }
         },
+        "list": {
+          "description": "The background of a list, and its rows that are not selected.",
+          "allOf": [
+            { "$ref": "#/definitions/section" }
+          ],
+          "properties": {
+            "states": {
+              "properties": {},
+              "additionalProperties": false
+            }
+          }
+        },
+        "list-row": {
+          "description": "A row of a list. Its states apply to the selected row.",
+          "allOf": [
+            { "$ref": "#/definitions/section" }
+          ],
+          "properties": {
+            "states": {
+              "properties": {
+                "selected": { "$ref": "#/definitions/look" },
+                "focused": { "$ref": "#/definitions/look" }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "list-scrollbar": {
+          "description": "The bar beside a list with more rows than fit.",
+          "allOf": [
+            { "$ref": "#/definitions/section" }
+          ],
+          "properties": {
+            "states": {
+              "properties": {},
+              "additionalProperties": false
+            }
+          }
+        },
         "text-field": {
           "description": "A line of text that can be edited.",
           "allOf": [

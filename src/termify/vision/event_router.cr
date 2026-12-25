@@ -184,7 +184,7 @@ module Termify::Vision
       last = @focused
       view = root.focus_end
       now = view.focusable? ? view : nil
-      return if now.same?(last)
+      return if now.try(&.object_id) == last.try(&.object_id)
 
       @focused = now
       last.try(&.focus_changed(false))
