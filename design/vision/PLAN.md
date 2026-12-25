@@ -8,16 +8,16 @@ tested.
 
 ## Status
 
-Milestone    |State            
--------------|-----------------
-M0 Groundwork|Done             
-M1 Cells     |Done             
-M2 Painting  |Done             
-M3 Emission  |Done             
-M4 Session   |Done             
-M5 Input     |Done             
-M6 Windowing |Done             
-M7 Controls  |Theme files built
+Milestone    |State                     
+-------------|--------------------------
+M0 Groundwork|Done                      
+M1 Cells     |Done                      
+M2 Painting  |Done                      
+M3 Emission  |Done                      
+M4 Session   |Done                      
+M5 Input     |Done                      
+M6 Windowing |Done                      
+M7 Controls  |Theme and text field built
 
 ## The rule for demonstrations
 
@@ -148,9 +148,11 @@ Theming comes first, so that no control is written with its looks fixed:
    one PR of two commits: `Look`, `Theme` and the painter, which change nothing seen;
    then windows, dialogs and `App.run` use them, and `windows.cr` switches themes.
 2. **Theme files** in JSON, with a schema. `windows.cr` takes one as an argument.
-3. **Controls.** The visible text cursor, owned by the focused view, then a text field,
-   a button and a list. Controls offer callbacks, so that an application need not
-   subclass each one.
+3. **Controls.** They offer callbacks, so that an application need not subclass each
+   one. In three PRs:
+   1. The visible text cursor and `TextField`. Demo `fields.cr`.
+   2. `Button`, `CheckBox`, and buttons that a dialog places itself.
+   3. `List`.
 4. **A skill** that teaches an AI assistant to build applications and components with
    Vision, for users of the shard. It comes last, because the theme and the controls
    change how both are built. It explains use and links to these documents for the
@@ -219,6 +221,11 @@ Decided:
     - The defaults use the terminal's own colours.
     - In a file, a section's states are under a `states` key. Mistakes are reported and
       the rest is used, and a colour that cannot be read shows as white on magenta.
+
+15. **The text cursor** is the terminal's own. The focused view says where it goes, and
+    `App` asks it after each time everything is drawn.
+16. **A click presses a button on release**, if the pointer is still on it, so that a
+    press can be abandoned by sliding off.
 
 Open:
 

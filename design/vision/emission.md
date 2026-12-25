@@ -143,7 +143,17 @@ truecolor path faintly absurd -- converting a 256-index to approximate RGB can
 never carry more information than the palette it came from. Either `Color` gains
 a variant type (default, indexed, RGB) or the truecolor path goes.
 
-Not yet designed: cursor visibility and where the hardware cursor rests at
-`end_frame`. A TUI with a text field must leave it somewhere sensible and hide it
-during emission. That is a `Session` concern touching `end_frame`, deferred until
-the view layer says who owns focus.
+---
+
+## 3. The cursor
+
+Drawing moves the terminal's cursor, so where it ends up is part of the frame.
+`Surface#cursor` holds the place for it, or nil to hide it, and is compared with the last
+frame as cells are. `App` sets it from the focused view: see
+[controls](./controls.md#2-the-text-cursor).
+
+- A frame with spans hides the cursor, draws, moves it to its place and shows it. Without
+  the hiding, it would be seen darting about on a terminal that lacks synchronized output.
+- A frame in which only the cursor moved sends that move, and nothing is hidden.
+- A frame in which nothing changed still sends nothing.
+- Hidden, it stays where drawing left it, since nobody can see it.

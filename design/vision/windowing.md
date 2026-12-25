@@ -1,7 +1,7 @@
 # Termify Design -- Vision: windowing
 
 Part of the [Vision design](./README.md). Views, groups, focus, windows, dialogs
-and the application loop. Controls come next: see [PLAN.md](./PLAN.md).
+and the application loop. What goes in them is in [controls](./controls.md).
 
 ---
 

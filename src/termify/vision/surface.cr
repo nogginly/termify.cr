@@ -14,6 +14,13 @@ module Termify::Vision
     getter width : Int32
     getter height : Int32
 
+    # Where the terminal's cursor goes at the end of the next frame, or nil to hide
+    # it. Also hidden when that is outside the surface.
+    property cursor : {Int32, Int32}? = nil
+
+    # Where the last frame left the cursor.
+    @prev_cursor : {Int32, Int32}? = nil
+
     def initialize(width : Int32, height : Int32)
       @width = Math.max(width, 0)
       @height = Math.max(height, 0)
@@ -51,18 +58,31 @@ module Termify::Vision
     end
 
     # Send *backend* every cell that differs from the last frame, as spans of
-    # adjacent cells, in one frame. Returns false, having written nothing at
-    # all, when no cell differs.
+    # adjacent cells, in one frame, which leaves the cursor at `cursor`. Returns
+    # false, having written nothing at all, when no cell differs and the cursor is
+    # where it was.
     def present(backend : Backend) : Bool
       collect_spans
-      return false if @spans.empty?
+      place = cursor.try { |x, y| {x, y} if bounds.contains?(x, y) }
+      return false if @spans.empty? && place == @prev_cursor
 
       backend.begin_frame
-      @spans.each { |span| backend.draw(self, span) }
+      draw_spans(backend)
+      place ? backend.show_cursor(*place) : backend.hide_cursor
       backend.end_frame
       @prev.copy_from(@cells)
+      @prev_cursor = place
       @full_repaint = false
       true
+    end
+
+    # The cursor is hidden while it draws, or it would be seen darting about on a
+    # terminal without synchronized output.
+    private def draw_spans(backend : Backend) : Nil
+      return if @spans.empty?
+
+      backend.hide_cursor
+      @spans.each { |span| backend.draw(self, span) }
     end
 
     # Write *glyph* in *style* at column *x*, row *y*, within *clip*.

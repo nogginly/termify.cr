@@ -13,6 +13,9 @@ module Termify::Vision
     # Where the cursor is, or nil when unknown.
     @pen : {Int32, Int32}? = nil
 
+    # Whether the terminal shows its cursor. A session hides it as it opens.
+    @cursor_shown = false
+
     # Wrap each frame in DEC mode 2026 when *synchronized* is true. Send RGB
     # colours as the nearest of the 256 palette colours unless *truecolor*.
     def initialize(@io : IO, @synchronized : Bool = false, truecolor : Bool = true)
@@ -38,6 +41,19 @@ module Termify::Vision
         @frame << @sgr.transition(cell.style) << cell.glyph.char
         @pen = {column + cell.glyph.width, span.y}
       end
+    end
+
+    # Leave the terminal's cursor at (x, y), in view. Call it last in a frame,
+    # since drawing moves the cursor.
+    def show_cursor(x : Int32, y : Int32) : Nil
+      move_to(x, y)
+      @frame << ANSI::Cursor.show unless @cursor_shown
+      @cursor_shown = true
+    end
+
+    def hide_cursor : Nil
+      @frame << ANSI::Cursor.hide if @cursor_shown
+      @cursor_shown = false
     end
 
     def end_frame : Nil

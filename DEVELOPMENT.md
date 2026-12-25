@@ -158,6 +158,17 @@ crystal run samples/vision/windows.cr
 crystal run samples/vision/windows.cr -- samples/vision/night.json
 ```
 
+### `samples/vision/fields`
+
+Three text fields in a window. The terminal's cursor must be in the focused one, move by
+whole characters over the wide text and the combined emoji, and follow the window as it is
+dragged. Enter opens a dialog, which must hide the cursor until it closes. The narrow
+field must scroll.
+
+```sh
+crystal run samples/vision/fields.cr
+```
+
 ### `samples/test01`
 
 This is a test app that has a Markdown string that it renders. I've been tweaking the Markdown to test aspects of the rendering.

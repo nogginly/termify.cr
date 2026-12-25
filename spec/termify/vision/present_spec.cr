@@ -87,4 +87,41 @@ Spectator.describe "Termify::Vision::Surface#present" do
     surface.resize(3, 1)
     expect(present(surface)).to eq("\e[H\e[0m   ")
   end
+
+  describe "the cursor" do
+    let(io) { IO::Memory.new }
+    let(backend) { Backend.new(io) }
+
+    # The bytes of the next frame, on a terminal that remembers the last.
+    def frame : String
+      io.clear
+      surface.present(backend)
+      io.to_s
+    end
+
+    it "is hidden while cells are drawn, and shown where it belongs after them" do
+      frame
+      surface.cursor = {3, 1}
+      painter.text(0, 0, "a")
+      expect(frame).to eq("\e[H\e[0ma\e[2;4H\e[?25h")
+      painter.text(0, 0, "b")
+      expect(frame).to eq("\e[?25l\e[H\e[0mb\e[2;4H\e[?25h")
+    end
+
+    it "is moved or hidden with nothing else sent, and left alone when nothing changed" do
+      frame
+      surface.cursor = {3, 1}
+      expect(frame).to eq("\e[2;4H\e[?25h")
+      surface.cursor = {4, 1}
+      expect({frame, frame}).to eq({"\e[2;5H", ""})
+      surface.cursor = nil
+      expect({frame, frame}).to eq({"\e[?25l", ""})
+    end
+
+    it "is hidden outside the surface" do
+      frame
+      surface.cursor = {6, 0}
+      expect(frame).to eq("")
+    end
+  end
 end
