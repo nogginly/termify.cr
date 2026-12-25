@@ -6,8 +6,11 @@ module Termify::Vision
   # draws in it need not know: it draws all of itself, and only what falls inside
   # `clip` shows.
   #
-  # A painter is a value: `#within` returns a new painter for a smaller area,
-  # so nesting needs nothing restored afterwards.
+  # It also carries a `Theme`, and as `base` the colours of what is being drawn on.
+  # Anything drawn with no style is drawn in those.
+  #
+  # A painter is a value: `#within` returns a new painter for a smaller area, and
+  # `#on` one for another background, so nesting needs nothing restored afterwards.
   struct Painter
     # Line styles for `#border`.
     enum Border
@@ -37,8 +40,16 @@ module Termify::Vision
     # surface.
     getter clip : Rect
 
-    def initialize(@surface : Surface, @area : Rect = surface.bounds, clip : Rect = surface.bounds)
+    getter theme : Theme
+
+    # The colours being drawn on, those of the nearest container that painted a
+    # background. Has no attributes, except reverse when the colours need it.
+    getter base : Style
+
+    def initialize(@surface : Surface, @area : Rect = surface.bounds, clip : Rect = surface.bounds,
+                   @theme : Theme = Theme::DEFAULT, base : Style = Style::DEFAULT)
       @clip = area.intersect(clip).intersect(surface.bounds)
+      @base = base.copy_with(attrs: base.attrs & Style::Attr::Reverse)
     end
 
     # The whole area in this painter's own coordinates, hidden parts included.
@@ -49,17 +60,49 @@ module Termify::Vision
     # A painter for *rect*, given in this painter's coordinates. It keeps the
     # position and size of *rect*, and shows only what this painter would.
     def within(rect : Rect) : Painter
-      Painter.new(surface, Rect.new(area.x + rect.x, area.y + rect.y, rect.width, rect.height), clip)
+      Painter.new(surface, Rect.new(area.x + rect.x, area.y + rect.y, rect.width, rect.height), clip, theme, base)
+    end
+
+    # The style of a section of the theme, with the states whose value is true. A
+    # colour that the theme does not set is that of `base`. See `Theme#style`.
+    #
+    # ```
+    # painter.text(0, 0, label, painter.style("button", focused: focused?))
+    # ```
+    def style(section : String, **states) : Style
+      theme.style(section, base, **states)
+    end
+
+    # Paint the whole area as the background of a section, and return a painter
+    # that draws on it. A container gives that to its children:
+    #
+    # ```
+    # def draw(painter : Painter) : Nil
+    #   super(painter.on("panel"))
+    # end
+    # ```
+    #
+    # Only the section's colours are used, since attributes are not passed on.
+    def on(section : String, **states) : Painter
+      painter = Painter.new(surface, area, clip, theme, style(section, **states))
+      painter.fill
+      painter
+    end
+
+    # Draw a one-cell frame around the edge of the area, in the style and with the
+    # border of a section.
+    def frame(section : String, **states) : Nil
+      border(style: style(section, **states), kind: theme.border(section, **states))
     end
 
     # Write one glyph at (x, y).
-    def put(x : Int32, y : Int32, glyph : Glyph, style : Style = Style::DEFAULT) : Nil
+    def put(x : Int32, y : Int32, glyph : Glyph, style : Style = base) : Nil
       surface.put_glyph(area.x + x, area.y + y, glyph, style, clip)
     end
 
     # Write *string* on row *y* from column *x*, advancing by each glyph's width.
     # Returns the column after the last glyph, whether or not it was visible.
-    def text(x : Int32, y : Int32, string : String, style : Style = Style::DEFAULT) : Int32
+    def text(x : Int32, y : Int32, string : String, style : Style = base) : Int32
       column = x
       Glyph.each(string) do |glyph|
         put(column, y, glyph, style)
@@ -71,7 +114,7 @@ module Termify::Vision
     # Fill *rect* with *char* in *style*, drawing nothing outside *rect*. A wide
     # *char* fills every other column; one that would cross the right edge of
     # *rect* leaves a blank.
-    def fill(rect : Rect = bounds, style : Style = Style::DEFAULT, char : Char = ' ') : Nil
+    def fill(rect : Rect = bounds, style : Style = base, char : Char = ' ') : Nil
       target = within(rect)
       glyph = Glyph.new(char)
       step = Math.max(glyph.width, 1)
@@ -82,7 +125,7 @@ module Termify::Vision
     end
 
     # Draw a one-cell frame around the edge of *rect*.
-    def border(rect : Rect = bounds, style : Style = Style::DEFAULT, kind : Border = Border::Single) : Nil
+    def border(rect : Rect = bounds, style : Style = base, kind : Border = Border::Single) : Nil
       return if rect.empty?
 
       horizontal, vertical, top_left, top_right, bottom_left, bottom_right = kind.chars

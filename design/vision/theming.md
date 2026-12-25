@@ -1,0 +1,118 @@
+# Termify Design -- Vision: theming
+
+Part of the [Vision design](./README.md). How a component finds out what it looks
+like. Themes are set in code; theme files come next: see [PLAN.md](./PLAN.md).
+
+---
+
+## 1. Sections, looks and states
+
+A `Theme` maps the name of a **section**, such as `button`, to a `Look`. A `Look` is a
+partial style: every property has a value or is not set. A section can have further
+looks for its **states**, such as focused.
+
+`Style` cannot serve as a `Look`. Its colours default to the terminal's and its
+attributes are flags, so it has no way to say "not set". An attribute has three answers
+here, on, off and not set, so that a state can turn off what its section turns on.
+
+**Components register their sections, with default looks.** An application's own
+components do this exactly as the built-in ones do. A theme then holds only what differs,
+and the registered names are what a misspelt one is checked against. Registration is
+shared by all themes, since it says what exists and not how it looks.
+
+**A name nobody registered raises an error** the first time it is drawn, and so does an
+unknown state, even one that is false at the time. Drawing it plainly instead would hide
+the mistake until somebody noticed a colour.
+
+**There are no selectors.** A component names its section and its states, and the look
+does not depend on where in the tree it is. A part that needs a look of its own is a
+section of its own, marked by a hyphen: `window-frame`. A button that should look
+different in one place names a different section.
+
+**States are named arguments with a yes or no**, `focused: focused?`, rather than a list
+of those that apply, which each component would need conditions to build. Their order is
+their priority: a window being arranged is active too, and lists `arranging` last.
+
+---
+
+## 2. What a component is drawn on
+
+```mermaid
+graph TD
+    BASE["start with the base:<br/>its colours, no attributes"]
+    REG["the section, as registered"]
+    OWN["the section, in this theme"]
+    MORE{{"another state<br/>that applies?"}}
+    SREG["the state, as registered"]
+    SOWN["the state, in this theme"]
+    STYLE(["Style"])
+
+    BASE --> REG --> OWN --> MORE
+    MORE -->|yes| SREG --> SOWN --> MORE
+    MORE -->|no| STYLE
+
+    classDef seam stroke:#c47f00,stroke-width:3px
+    class BASE seam
+```
+
+Each look is laid over the result so far. Within one, `reverse` comes first and its
+colours second.
+
+**A colour nobody sets comes from the base**: the colours of the nearest container that
+painted a background. A cell always has a background, so a label that sets none must be
+given one. The terminal's own would punch a hole in a blue dialog. The text colour comes
+with it, because whoever chose the background chose a colour that can be read on it.
+
+**Attributes are not passed on.** CSS does pass on bold, because it styles documents,
+where a bold paragraph should embolden the words in it. A window is not a paragraph, and
+a bold window should not make its buttons bold.
+
+**The painter carries the theme and the base.** `Painter#on` paints a background and
+returns a painter with a new base, which the container gives to its children. A painter is
+a value, so nothing needs restoring. A `View` that worked out its own style would have to
+search its parents for what the painter already brings it.
+
+A style passed to a painter is used as it is. `Style::DEFAULT` still means the terminal's
+own colours. Leaving the style out means the base.
+
+---
+
+## 3. Reverse
+
+**`fg` and `bg` are always the colours seen.** `reverse` exchanges the two that were
+there before, and colours set with it or after it stay as they are.
+
+The alternative was to treat reverse as terminals do, exchanging the final colours when
+they are drawn. Take a button in white on green whose default for focused is `reverse`.
+A theme that gives the focused one a yellow background would get yellow text on white.
+Here it gets green text on yellow.
+
+So with colours of its own, a reversed look needs no reverse from the terminal. The
+terminal's own colours are the exception. Nobody but the terminal knows what they are,
+and its background can be used for text only by asking for reverse. `Theme` therefore
+tracks which of the two defaults each colour seen is, and asks for reverse only when they
+have changed places.
+
+Default looks for a state should use attributes and not colours. They are then still
+right when a theme changes the colours of the section.
+
+---
+
+## Appendix A -- Deliberately unsupported
+
+Not supported                      |Why                                                                                                       
+-----------------------------------|----------------------------------------------------------------------------------------------------------
+Selectors, such as "button in menu"|See section 1.                                                                                            
+Sizes and positions in a theme     |They belong to `layout`.                                                                                  
+Attributes on a background         |`Painter#on` uses only the colours. An underlined or struck-through background would draw lines across it.
+
+---
+
+## Appendix B -- Traps
+
+**Symptom: a component has the terminal's background inside a coloured container.** It
+passes `Style::DEFAULT`, or a style built from nothing. Leave the style out, or take it
+from `Painter#style`.
+
+**Symptom: a container paints its background, but its children do not take its colours.**
+It passed `super` the painter it was given, and not the one `on` returned.

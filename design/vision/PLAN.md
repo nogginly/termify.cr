@@ -8,16 +8,16 @@ tested.
 
 ## Status
 
-Milestone    |State
--------------|-----
-M0 Groundwork|Done 
-M1 Cells     |Done 
-M2 Painting  |Done 
-M3 Emission  |Done 
-M4 Session   |Done 
-M5 Input     |Done 
-M6 Windowing |Done 
-M7 Controls  |Next 
+Milestone    |State          
+-------------|---------------
+M0 Groundwork|Done           
+M1 Cells     |Done           
+M2 Painting  |Done           
+M3 Emission  |Done           
+M4 Session   |Done           
+M5 Input     |Done           
+M6 Windowing |Done           
+M7 Controls  |Theme under way
 
 ## The rule for demonstrations
 
@@ -144,11 +144,17 @@ as well, as its own PR.
 
 Theming comes first, so that no control is written with its looks fixed:
 
-1. **Theme.** Named sections of properties, which components look up as they draw.
+1. **Theme.** Named sections of properties, which components look up as they draw. In
+   one PR of two commits: `Look`, `Theme` and the painter, which change nothing seen;
+   then windows, dialogs and `App.run` use them, and `windows.cr` switches themes.
 2. **Theme files** in JSON, with a schema.
 3. **Controls.** The visible text cursor, owned by the focused view, then a text field,
    a button and a list. Controls offer callbacks, so that an application need not
    subclass each one.
+4. **A skill** that teaches an AI assistant to build applications and components with
+   Vision, for users of the shard. It comes last, because the theme and the controls
+   change how both are built. It explains use and links to these documents for the
+   reasons. Its examples come from `samples/vision/`, which `ops test` compiles.
 
 ---
 
@@ -194,10 +200,11 @@ Decided:
     keys do nothing, and keys it leaves unhandled go no further. Drawing and
     `App#post` carry on behind it. Closing it restores the focus and calls back with
     its answer. Modals stack.
-14. **Theming.** A theme maps section names to partial styles. A section names what a
-    thing is, with an optional state: `button`, `button.focused`. For each property a
-    component takes the state's value, then the section's, then what surrounds it, such
-    as the window's background. There are no selectors.
+14. **Theming.** A theme maps section names to partial styles, with further ones for
+    states such as focused. For each property a component takes the state's value, then
+    the section's. A colour set by neither is that of the nearest container that paints
+    a background; an attribute set by neither is off. There are no selectors. The
+    reasoning is in [theming](./theming.md).
     - Themes are defined in code, and a JSON file may override them. JSON gives a schema
       to check a file against and leaves no doubt about how a value is read.
     - Components register their sections and defaults, so an application's own work as
@@ -205,7 +212,10 @@ Decided:
     - The painter carries the theme, so a window can give its contents another.
     - A property is on, off or not set, so a state can turn off what its section turns
       on. The Markdown stylesheet cannot.
-    - Borders and symbols are included; sizes and positions belong to `layout`.
+    - Colours are those seen: `reverse` exchanges what was there before it, not what is
+      set with it or after it.
+    - Borders are included, and symbols once a control draws one; sizes and positions
+      belong to `layout`.
     - The defaults use the terminal's own colours.
 
 Open:
@@ -213,3 +223,5 @@ Open:
 1. **The shape of a theme file**, to settle in M7 step 2: states nested in their section,
    or sections named `button.focused`; and how a schema allows for the sections that
    applications add.
+2. **The skill:** where it lives in the repository, and how a user of the shard installs
+   it. One skill for both applications and components is suggested, not settled.
