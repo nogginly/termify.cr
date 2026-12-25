@@ -71,21 +71,21 @@ graph TD
 
     LEAD -.->|"always immediately<br/>followed by"| CONT
 
-    START(["put_glyph(x, y, glyph)"]) --> CLIP{"fits inside<br/>the clip?"}
+    START(["put_glyph(x, y, glyph)"]) --> CLIP{{"fits inside<br/>the clip?"}}
     CLIP -->|"no -- fully outside"| DROP(["write nothing"])
     CLIP -->|"partly -- a wide glyph<br/>straddles the edge"| HALF["write Blank instead<br/>half a glyph is worse<br/>than none"]
-    CLIP -->|yes| ROOM{"width 2 and<br/>x is the last column?"}
+    CLIP -->|yes| ROOM{{"width 2 and<br/>x is the last column?"}}
 
     ROOM -->|yes| HALF
     ROOM -->|no| REPAIR["repair before writing"]
 
-    REPAIR --> R1{"target cell<br/>is a Continuation?"}
+    REPAIR --> R1{{"target cell<br/>is a Continuation?"}}
     R1 -->|yes| FIXL["blank its Lead<br/>at x - 1"]
     R1 -->|no| R2
-    FIXL --> R2{"target cell<br/>is a Lead?"}
+    FIXL --> R2{{"target cell<br/>is a Lead?"}}
     R2 -->|yes| FIXR["blank its Continuation<br/>at x + 1"]
     R2 -->|no| W
-    FIXR --> W{"glyph width?"}
+    FIXR --> W{{"glyph width?"}}
 
     W -->|1| WN["write Narrow at x"]
     W -->|2| WW["repair at x + 1 the same way,<br/>then write Lead at x<br/>and Continuation at x + 1"]
