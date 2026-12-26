@@ -115,6 +115,9 @@ Section                |States                         |Used for
 `list`                 |                               |The background of a list, and its other rows         
 `list-row`             |`selected`, `focused`          |The selected row                                     
 `list-scrollbar`       |                               |The bar beside a list                                
+`popup`                |                               |The background of a popup                            
+`popup-frame`          |                               |Its frame                                            
+`pull-down`            |`focused`, `open`              |A pull-down, with its mark                           
 `scroll-view`          |                               |The background of a view that scrolls                
 `scroll-view-scrollbar`|`focused`                      |The bar beside it                                    
 

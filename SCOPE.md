@@ -50,13 +50,6 @@ the desktop or the terminal, so offer other keys too, such as Alt-B and Alt-F, a
 
 **Symbols in a theme**, such as the `x` of a check box, once somebody needs them.
 
-**A popup**, such as a list that hangs below what opened it. A view is cut off at the edges
-of its group, and a `Dialog` takes the focus, so neither will do. It must be drawn over its
-neighbours, stay on the screen by opening upwards where there is no room below, and leave
-the keys with the view that opened it. A pull-down list and completion both need it.
-
-**A pull-down list.** One row that opens a `List`, and closes when a row is clicked.
-
 **A text field of several lines, fit for a prompt.** `TextArea`, with completion and history
 that attach to it, or to a `TextField`, rather than being built into either. The model is
 [I3oris/reply](https://github.com/I3oris/reply), a line reader for REPLs. It draws on the
@@ -86,8 +79,6 @@ for as long as the browsing lasts, could be searched, and could be kept in a fil
   with the answer dropped if the text has changed since.
 
 *Highlighting* gives styles for parts of the text, and not text with escape sequences in it.
-
-This needs a popup.
 
 **A view for Markdown**, `MarkdownView`, in its own `require "termify/vision/markdown"`, so
 that applications without it do not load tablo and tartrazine.

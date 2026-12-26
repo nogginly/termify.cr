@@ -40,6 +40,12 @@ module Termify::Vision
       nil
     end
 
+    # What to show over everything else while this view, or one in it, has the focus. Nil for
+    # nothing, which is also what closes it. See `Popup`.
+    def popup : Popup?
+      nil
+    end
+
     # The row the user is working in while this view has the focus, or nil for all of
     # them. A `ScrollView` around it keeps that in sight.
     def focus_row : Int32?
@@ -150,14 +156,20 @@ module Termify::Vision
     # none, or when that is beyond the edge of a view that contains it.
     def focused_cursor : {Int32, Int32}?
       view = focus_end
-      place = view.cursor
-      while place
-        x, y = place
+      view.cursor.try { |x, y| view.seen_from_outside(self, x, y) }
+    end
+
+    # Where (x, y) in this view is, counted from outside *container*. Nil when it is beyond
+    # the edge of this view or of one around it, up to *container*.
+    protected def seen_from_outside(container : View, x : Int32, y : Int32) : {Int32, Int32}?
+      view = self
+      loop do
         return if x < 0 || y < 0 || x >= view.bounds.width || y >= view.bounds.height
 
-        place = {x + view.bounds.x, y + view.bounds.y}
+        x += view.bounds.x
+        y += view.bounds.y
         parent = view.parent
-        return place if parent.nil? || view.same?(self)
+        return {x, y} if parent.nil? || view.same?(container)
         view = parent
       end
     end

@@ -10,6 +10,8 @@ module Termify::Vision
   # - A press on a window that is not in focus brings it into focus first.
   # - While a modal view is open, keys and mouse actions stay within it. Those it
   #   leaves alone go no further.
+  # - An open `Popup` is offered keys and mouse actions before all of these. Escape, or a
+  #   press elsewhere, closes it, and so does the focus leaving the view it hangs from.
   # - A resize sets the root's size.
   class EventRouter
     getter root : View
@@ -17,6 +19,9 @@ module Termify::Vision
     # The view that took a press not yet released, and the button pressed.
     @holder : View? = nil
     @held = Mouse::Button::None
+
+    # The popup open when last asked.
+    @popup : Popup? = nil
 
     # The view last told that it has the focus.
     @focused : View? = nil
@@ -35,9 +40,9 @@ module Termify::Vision
 
     private def dispatch(event : Event) : Bool
       case event
-      in Key    then within_modal { |scope| key(event, scope) }
+      in Key    then popup_key(event) || within_modal { |scope| key(event, scope) }
       in Paste  then within_modal { |scope| along_focus_chain(event, scope) }
-      in Mouse  then within_modal { |scope| mouse(event, scope) }
+      in Mouse  then popup_mouse(event) || within_modal { |scope| mouse(event, scope) }
       in Resize then resize(event)
       end
     end
@@ -48,6 +53,62 @@ module Termify::Vision
       modal = root.top_modal
       handled = yield(modal || root)
       handled || !modal.nil?
+    end
+
+    # Offer *event* to an open popup. Escape closes one that has no use for it.
+    private def popup_key(event : Key) : Bool
+      popup = Popup.open_in(root)
+      return false unless popup
+      return true if popup.content.handle(event)
+      return false unless event.name?(:escape)
+
+      popup.dismiss
+      true
+    end
+
+    # Give an open popup what happens over it. A press elsewhere closes it, and then does what
+    # it would have done, unless `Desktop#click_through` is off. A press on the view it hangs
+    # from is for that to deal with.
+    private def popup_mouse(event : Mouse) : Bool
+      popup = Popup.open_in(root)
+      return false unless popup
+      return within_popup(popup, event) if popup.bounds.contains?(event.x, event.y) || held_in?(popup)
+      return false if !event.action.press? || over_owner?(popup, event)
+
+      popup.dismiss
+      !click_through?(popup)
+    end
+
+    private def within_popup(popup : Popup, event : Mouse) : Bool
+      return follow(event, popup.content) if @holder && !event.action.press?
+
+      taker = offer(popup.content, event)
+      if event.action.press?
+        @holder = taker
+        @held = event.button
+      end
+      true
+    end
+
+    private def held_in?(popup : Popup) : Bool
+      @holder.try(&.inside?(popup.content)) || false
+    end
+
+    private def over_owner?(popup : Popup, event : Mouse) : Bool
+      owner = popup.owner
+      return false unless owner
+
+      x, y = owner.origin
+      Rect.new(x, y, owner.bounds.width, owner.bounds.height).contains?(event.x, event.y)
+    end
+
+    private def click_through?(popup : Popup) : Bool
+      view = popup.owner
+      while view
+        return view.click_through? if view.is_a?(Desktop)
+        view = view.parent
+      end
+      true
     end
 
     private def key(event : Key, scope : View) : Bool
@@ -185,12 +246,23 @@ module Termify::Vision
       view.handle(event) || pressed
     end
 
+    # Dismiss the last popup if the focus is no longer in the view it hangs from. It is not
+    # showing then, but would be back with the focus.
+    private def close_popup_left_behind : Nil
+      last = @popup
+      @popup = Popup.open_in(root)
+      return unless last && (owner = last.owner)
+
+      last.dismiss unless root.focus_end.inside?(owner)
+    end
+
     # Tell views whose focus changed since last asked. `#route` does this itself;
     # call it after changing views in any other way.
     #
     # Comparing catches a focus that moved because a view was removed, or because
     # `View#focus` was called, as well as by Tab or a press.
     def report_focus : Nil
+      close_popup_left_behind
       last = @focused
       view = root.focus_end
       now = view.focusable? ? view : nil

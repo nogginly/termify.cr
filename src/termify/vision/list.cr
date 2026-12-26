@@ -10,14 +10,15 @@ module Termify::Vision
   # that is their `to_s`.
   #
   # ```
-  # files = Termify::Vision::List.new(paths) { |path| path.basename }
+  # files = Termify::Vision::List(Path).new(paths) { |path| path.basename }
   # files.on_select { |path| preview.show(path) }
   # files.on_choose { |path| open(path) }
   # ```
   #
   # One row is always selected, unless the list is empty. The arrows, Page Up, Page Down,
   # Home and End move the selection, and so does a click, or a drag. The wheel scrolls
-  # and leaves it alone. Enter chooses the selected row; a click never does.
+  # and leaves it alone. Enter chooses the selected row; a click does so
+  # only with `click_chooses`.
   #
   # Its looks are the theme's sections `list`, for the background and the rows that are
   # not selected, `list-row` with the states `selected` and `focused`, both for the
@@ -30,6 +31,10 @@ module Termify::Vision
 
     # Which row is selected, or nil when there are none.
     getter selected_index : Int32?
+
+    # Whether a click also chooses the row it selects, as Enter does. For a list that goes away
+    # once something is chosen, such as one in a `Popup`.
+    property? click_chooses = false
 
     # The first row that shows.
     @scroll = 0
@@ -171,10 +176,18 @@ module Termify::Vision
       case event.action
       when .press?   then event.button.left? && row < items.size && move_to(row)
       when .drag?    then event.button.left? && move_to(row)
-      when .release? then event.button.left?
+      when .release? then release(event)
       when .scroll?  then scroll(event.button)
       else                false
       end
+    end
+
+    private def release(event : Mouse) : Bool
+      return false unless event.button.left?
+
+      on_a_row = event.x.in?(0...bounds.width) && event.y.in?(0...Math.min(bounds.height, items.size - @scroll))
+      choose if click_chooses? && on_a_row
+      true
     end
 
     # Leaves the wheel alone at either end, for a view that scrolls around this one.
