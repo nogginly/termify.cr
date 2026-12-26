@@ -53,6 +53,8 @@ The painter:
 - **Measure text with `Glyph.width_of(string)`, never with `string.size`.** Chinese, Japanese
   and Korean characters and most emoji take two columns.
 - **Do not draw line breaks.** `text` ignores them. Draw each line on its own row.
+- **With thousands of rows, draw only those in `painter.visible`**, a `Rect`: from its `y`, for
+  its `height`.
 - **Change nothing in `draw`.** It runs after every event.
 
 Section names are shared by the whole program, and registering one twice raises an error.

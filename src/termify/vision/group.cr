@@ -77,7 +77,14 @@ module Termify::Vision
     end
 
     def draw(painter : Painter) : Nil
-      @children.each { |child| child.draw(painter.within(child.bounds)) }
+      @children.each do |child|
+        inside = painter.within(child.bounds)
+        child.draw(inside) unless inside.clip.empty?
+      end
+    end
+
+    # Called after a view somewhere in this group has used a key or a paste.
+    def input_used : Nil
     end
 
     # A group can itself have the focus only when nothing in it can.

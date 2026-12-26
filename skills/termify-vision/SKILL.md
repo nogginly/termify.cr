@@ -109,11 +109,14 @@ end
 | `Button` | `Button.new("Save")` | `on_press { }` | `label`, `width` |
 | `CheckBox` | `CheckBox.new("Wrap", ticked: true)` | `on_change { \|ticked\| }` | `ticked?`, `ticked=`, `width` |
 | `List(T)` | `List.new(items) { \|item\| item.name }` | `on_select { \|item\| }`, `on_choose { \|item\| }` | `items`, `selected`, `selected_index`, `select_row(index)` |
+| `ScrollView` | `ScrollView.new(content)`, with `min_height:`, `max_height:`, `follow: true` | | `scroll`, `scroll_to(row)`, `scroll_to_end` |
 | `Window` | `Window.new("Title", rect, content)` | | `title`, `content` |
 | `Dialog(T)` | `Dialog(T).new("Title", rect, content) { \|answer\| }` | the block of `new` | `button`, `close(answer)`, `cancel` |
 
 - Setting a value from code does not call its callback. Only the user's changes do.
 - Arrows and clicks in a `List` select, and call `on_select`. Only Enter chooses.
+- A `ScrollView` scrolls anything that defines `height_for`, as `Label` does. For a `Group`, add
+  up the heights of its children: see `references/component.md`. A `List` scrolls by itself.
 - `Group` holds other views. `Desktop` is a group for windows that overlap.
 - There is no menu, tab bar, table, pull-down list or multi-line editor. Build
   those as views: see `references/component.md`.

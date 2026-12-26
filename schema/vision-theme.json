@@ -164,6 +164,32 @@
             }
           }
         },
+        "scroll-view": {
+          "description": "The background of a view that scrolls.",
+          "allOf": [
+            { "$ref": "#/definitions/section" }
+          ],
+          "properties": {
+            "states": {
+              "properties": {},
+              "additionalProperties": false
+            }
+          }
+        },
+        "scroll-view-scrollbar": {
+          "description": "The bar beside it. It is focused while the keys scroll.",
+          "allOf": [
+            { "$ref": "#/definitions/section" }
+          ],
+          "properties": {
+            "states": {
+              "properties": {
+                "focused": { "$ref": "#/definitions/look" }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
         "text-field": {
           "description": "A line of text that can be edited.",
           "allOf": [
