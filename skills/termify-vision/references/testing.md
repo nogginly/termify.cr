@@ -17,7 +17,9 @@ def screen(view : View, width : Int32, height : Int32, theme : Theme = Theme::DE
   view.bounds = Rect.new(0, 0, width, height)
   view.update_layout # an app does this before each frame
   surface = Surface.new(width, height)
-  view.draw(Painter.new(surface, theme: theme))
+  painter = Painter.new(surface, theme: theme)
+  view.draw(painter)
+  Popup.open_in(view).try(&.draw(painter)) # an open pull-down, for example
   surface
 end
 

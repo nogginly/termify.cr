@@ -2,7 +2,7 @@
 
 Part of the [Vision design](./README.md). Views to build applications from:
 labels, text fields, buttons, check boxes, lists,
-and a view that scrolls.
+pull-downs, and a view that scrolls.
 
 ---
 
@@ -180,6 +180,39 @@ does not draw children that are out of sight.
 
 ---
 
+## 8. Popups
+
+A `Popup` shows a view over everything else, such as a list to pick from. It hangs from a cell
+of another view: beneath it, or above when there is more room there, and always on the screen.
+
+**The focused view says what popup goes with it**, in `View#popup`, as it says where the cursor
+goes. It is in no group, so nothing makes room for it or takes it out, and it follows its cell
+when a window moves. The alternative was a layer in `App`, with `open` and `close`. Every view
+with a popup would then have to close it when its window goes, or a dialog opens, and one of
+them would forget.
+
+**The focus stays where it is**, which is why a small `Dialog` would not do. Keys are offered to
+the popup first, and what it leaves alone goes on to the focused view. The other order fails: a
+text field with an `on_submit` block would take the Enter meant for a list.
+
+**Having the focus and being open are separate.** When the focus leaves, the popup is dismissed,
+and not only out of sight, or it would be back with the focus. Tab into a pull-down does not
+open it.
+
+**A press elsewhere closes it, and then does its usual work.** `Desktop#click_through` turns
+that off, as it does for a press on a window out of focus. A press on the view the popup hangs
+from is left to that view. Closing the popup first would have a click on an open pull-down
+close it and open it again.
+
+The frame is there so that a popup can be told from what is behind it without colours.
+
+A `PullDown` is one row with a `List` in a popup. **Enter does not open it**, so that in a
+dialog it still presses the default button, as with a check box. The space bar opens it and
+picks from it. That is a rule of `PullDown` and not of popups, since a space typed while a list
+of completions is open belongs to the text.
+
+---
+
 ## Appendix A -- Deliberately unsupported
 
 Not supported           |Why                                                                                                                                    
@@ -218,3 +251,6 @@ Compare with `try(&.same?(other))`, called on the one that may be nil.
 
 **Symptom: a `ScrollView` does not scroll.** Its content has no `height_for`, or a group in it
 does not add up those of its children.
+
+**Symptom: a popup comes back when the focus does.** The block given to `Popup.new` does not make
+`View#popup` return nil.

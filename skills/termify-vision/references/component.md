@@ -252,6 +252,46 @@ end
 
 There is nothing to call when `text` changes. The app compares heights before each frame.
 
+### Something shown over the rest
+
+Return a `Popup` from `popup` to show a view over everything else, for as long as your view has
+the focus. It opens beneath a cell of your view, or above where there is more room.
+
+```crystal
+# A field that offers names, after Tab.
+class NameField < Group
+  getter field = TextField.new
+
+  def initialize(names : Array(String))
+    @names = List(String).new(names)
+    @names.click_chooses = true
+    @names.on_choose do |name|
+      field.text = name
+      @open = false
+    end
+    @open = false
+    add(field)
+  end
+
+  def layout : Nil
+    field.bounds = Rect.new(0, 0, bounds.width, 1)
+  end
+
+  # Nil means closed. The block runs when the user closes it, or the focus leaves.
+  def popup : Popup?
+    Popup.new(@names, width: 20, height: 5) { @open = false } if @open
+  end
+
+  def handle(event : Event) : Bool
+    return false unless event.is_a?(Key) && event.name?(:tab) && !@open
+    @open = true
+  end
+end
+```
+
+The popup gets keys first, so the list takes the arrows and Enter, and letters go on to the
+field. The field keeps the focus throughout.
+
 ## 5. Generic components
 
 A component that holds the app's own objects can be generic, as `List(T)` is. Keep the objects,

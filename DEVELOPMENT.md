@@ -171,6 +171,9 @@ whole characters over the wide text and the combined emoji, and follow the windo
 dragged. Enter opens a dialog, which must hide the cursor until it closes. The narrow
 field must scroll.
 
+The list of sizes must open over what is beneath it, and above its field once the window has
+been dragged to the bottom. A press elsewhere closes it, and returning does not open it.
+
 Ctrl-T asks for a title. Enter in the field must press OK, except when the field is
 empty. OK is bold until Cancel has the focus, when Enter must press that instead.
 

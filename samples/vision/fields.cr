@@ -9,6 +9,8 @@ include Termify::Vision
 #                    go to the ends
 #   Ctrl-U, Ctrl-K   delete to the start or the end
 #   click            put the cursor there
+#   space, down      open the list of sizes, in its field. Enter, space or a click picks
+#                    one, Escape keeps the old one, and so does going elsewhere
 #   Tab, Shift-Tab   move between the fields
 #   Enter            show the text in a dialog. The cursor is gone until that closes,
 #                    and is then back where it was
@@ -30,21 +32,25 @@ class Form < Group
 
   getter fields = [TextField.new("Ada"), TextField.new("漢字 👨‍👩‍👧 e\u0301"), TextField.new("scrolls sideways")]
 
+  @size = PullDown(String).new(["Small", "Medium", "Large", "漢字"])
   @labels : Array(Label)
 
   def initialize
-    @labels = ["Name", "Wide", "Narrow"].map { |text| Label.new(text) }
+    @labels = ["Name", "Wide", "Narrow", "Size"].map { |text| Label.new(text) }
     @changed = Label.new("Nothing changed yet")
     @labels.each { |label| add(label) }
     fields.each { |field| add(field) }
+    add(@size)
     add(@changed)
     fields.each(&.on_change { |text| @changed.text = "Changed: #{text}" })
+    @size.on_change { |size| @changed.text = "Size: #{size}" }
   end
 
   def layout : Nil
     @labels.each_with_index { |label, index| label.bounds = Rect.new(1, index * 2, 7, 1) }
     fields.each_with_index { |field, index| field.bounds = Rect.new(9, index * 2, WIDTHS[index], 1) }
-    @changed.bounds = Rect.new(1, 6, bounds.width - 2, 1)
+    @size.bounds = Rect.new(9, 6, @size.width, 1)
+    @changed.bounds = Rect.new(1, 8, bounds.width - 2, 1)
   end
 end
 
@@ -57,7 +63,7 @@ form.fields.each do |field|
     desktop.add(dialog)
   end
 end
-window = Window.new("Fields", Rect.new(4, 2, 38, 9), form)
+window = Window.new("Fields", Rect.new(4, 2, 38, 11), form)
 desktop.add(window)
 
 def ask_title(desktop : Desktop, title : String, &answered : String? ->) : Nil

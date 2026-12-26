@@ -95,6 +95,7 @@ module Termify::Vision
       painter = Painter.new(session.surface, theme: theme)
       painter.fill
       root.draw(painter.within(root.bounds))
+      Popup.open_in(root).try(&.draw(painter))
       session.surface.cursor = root.focused_cursor
       session.present
     end

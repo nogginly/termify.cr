@@ -164,6 +164,45 @@
             }
           }
         },
+        "popup": {
+          "description": "The background of a popup, such as the list of a pull-down.",
+          "allOf": [
+            { "$ref": "#/definitions/section" }
+          ],
+          "properties": {
+            "states": {
+              "properties": {},
+              "additionalProperties": false
+            }
+          }
+        },
+        "popup-frame": {
+          "description": "The frame of a popup.",
+          "allOf": [
+            { "$ref": "#/definitions/section" }
+          ],
+          "properties": {
+            "states": {
+              "properties": {},
+              "additionalProperties": false
+            }
+          }
+        },
+        "pull-down": {
+          "description": "One row that opens a list to choose from.",
+          "allOf": [
+            { "$ref": "#/definitions/section" }
+          ],
+          "properties": {
+            "states": {
+              "properties": {
+                "focused": { "$ref": "#/definitions/look" },
+                "open": { "$ref": "#/definitions/look" }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
         "scroll-view": {
           "description": "The background of a view that scrolls.",
           "allOf": [

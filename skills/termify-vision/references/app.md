@@ -174,6 +174,8 @@ end
 | `list` | |
 | `list-row` | `selected`, `focused` |
 | `list-scrollbar` | |
+| `popup`, `popup-frame` | |
+| `pull-down` | `focused`, `open` |
 | `scroll-view` | |
 | `scroll-view-scrollbar` | `focused` |
 

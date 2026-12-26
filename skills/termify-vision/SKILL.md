@@ -108,17 +108,20 @@ end
 | `TextField` | `TextField.new("text")` | `on_change { \|text\| }`, `on_submit { \|text\| }` | `text` |
 | `Button` | `Button.new("Save")` | `on_press { }` | `label`, `width` |
 | `CheckBox` | `CheckBox.new("Wrap", ticked: true)` | `on_change { \|ticked\| }` | `ticked?`, `ticked=`, `width` |
-| `List(T)` | `List.new(items) { \|item\| item.name }` | `on_select { \|item\| }`, `on_choose { \|item\| }` | `items`, `selected`, `selected_index`, `select_row(index)` |
+| `List(T)` | `List(Item).new(items) { \|item\| item.name }` | `on_select { \|item\| }`, `on_choose { \|item\| }` | `items`, `selected`, `selected_index`, `select_row(index)` |
+| `PullDown(T)` | `PullDown(Item).new(items) { \|item\| item.name }` | `on_change { \|item\| }` | `selected`, `selected_index`, `select_row(index)`, `width` |
 | `ScrollView` | `ScrollView.new(content)`, with `min_height:`, `max_height:`, `follow: true` | | `scroll`, `scroll_to(row)`, `scroll_to_end` |
 | `Window` | `Window.new("Title", rect, content)` | | `title`, `content` |
 | `Dialog(T)` | `Dialog(T).new("Title", rect, content) { \|answer\| }` | the block of `new` | `button`, `close(answer)`, `cancel` |
 
+- Write the type of the items, as in `List(String).new`. Crystal cannot work it out for an
+  instance variable.
 - Setting a value from code does not call its callback. Only the user's changes do.
 - Arrows and clicks in a `List` select, and call `on_select`. Only Enter chooses.
 - A `ScrollView` scrolls anything that defines `height_for`, as `Label` does. For a `Group`, add
   up the heights of its children: see `references/component.md`. A `List` scrolls by itself.
 - `Group` holds other views. `Desktop` is a group for windows that overlap.
-- There is no menu, tab bar, table, pull-down list or multi-line editor. Build
+- There is no menu, tab bar, table or multi-line editor. Build
   those as views: see `references/component.md`.
 
 ## Keys and mouse
@@ -151,7 +154,7 @@ one, use Ctrl or function keys for commands. Ctrl-C quits and Ctrl-Z suspends by
 |---|---|
 | Nothing shows | No `bounds` were set. Set them in the parent's `layout` |
 | A child has no size, though `initialize` set it from `bounds` | A view has no size until it is in a running app. Use `layout` |
-| "can't infer the type of instance variable" | Declare the type, as in `@rows : Array(Button)`, when it is set from `map` or a block |
+| "can't infer the type of instance variable" | Give the type of the items: `List(String).new`. Or declare it, as in `@rows : Array(Button)`, when it is set from `map` or a block |
 | "can't infer the type parameter T" for `Dialog` | Give the answer's type: `Dialog(Bool).new` |
 | "No section 'x' is registered" | `Theme.register("x")` for your own component |
 | Enter in a dialog does not press its default button | The focused `TextField` has `on_submit`, or the `List` has `on_choose`. Leave them out in a dialog |
