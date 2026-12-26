@@ -31,6 +31,7 @@ module Termify::Vision
 
     def initialize(@root : View, @theme : Theme = Theme::DEFAULT)
       @router = EventRouter.new(root)
+      root.copier = ->copy(String)
     end
 
     # Yield an app for *root* to be set up, then run it on *terminal* until

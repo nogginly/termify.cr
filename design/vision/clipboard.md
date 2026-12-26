@@ -1,6 +1,6 @@
 # Termify Design -- Vision: clipboard
 
-Copying, through `App#copy` and `Clipboard`. Pasting needs nothing: the terminal reads the
+Copying, through `App#copy`, or `View#copy` from within a view, and `Clipboard`. Pasting needs nothing: the terminal reads the
 clipboard and sends the text, which arrives as a `Paste` event.
 
 ---

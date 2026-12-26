@@ -110,6 +110,7 @@ Section                |States                         |Used for
 `dialog-title`         |`active`                       |As `window-title`                                    
 `label`                |                               |Text that is only shown                              
 `text-field`           |`focused`                      |A text field, for its whole width                    
+`text-selection`       |                               |Text selected in one                                 
 `button`               |`default`, `focused`, `pressed`|A button, with its brackets                          
 `check-box`            |`ticked`, `focused`, `pressed` |A check box, with its label                          
 `list`                 |                               |The background of a list, and its other rows         

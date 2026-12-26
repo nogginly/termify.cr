@@ -170,6 +170,7 @@ end
 | `window-title`, `dialog-title` | `active` |
 | `label` | |
 | `text-field` | `focused` |
+| `text-selection` | |
 | `button` | `default`, `focused`, `pressed` |
 | `check-box` | `ticked`, `focused`, `pressed` |
 | `list` | |

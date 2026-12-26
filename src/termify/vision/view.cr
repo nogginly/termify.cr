@@ -77,6 +77,18 @@ module Termify::Vision
     def focus_changed(focused : Bool) : Nil
     end
 
+    # Put *text* on the user's clipboard, and return how it was sent. The view at the
+    # root passes it to the `App` that shows it, so without one nothing happens.
+    # See `App#copy`.
+    def copy(text : String) : Clipboard::Route
+      copier = root.copier
+      copier ? copier.call(text) : Clipboard::Route::None
+    end
+
+    # What `#copy` calls, on the view at the root. `App` sets it. A spec can set it to
+    # see what a view copies.
+    property copier : Proc(String, Clipboard::Route)? = nil
+
     # Move or resize.
     def bounds=(bounds : Rect) : Rect
       occupy(bounds)

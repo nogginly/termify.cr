@@ -11,7 +11,10 @@ include Termify::Vision
 #   Alt-B, Alt-F     move by words, and so do the arrows with Alt or Ctrl
 #   Alt-Backspace    delete a word, and Alt-D the next. Ctrl-W deletes back to a space
 #   Ctrl-Y           put back what was deleted, here or in another field
-#   click            put the cursor there
+#   Shift            with any of the keys that move, select
+#   Alt-W, Ctrl-X    copy or cut what is selected. So do Cmd-C and Ctrl-Shift-C, and
+#                    Cmd-X, in terminals that pass them on
+#   click            put the cursor there. Drag to select, which copies
 #   space, down      open the list of sizes, in its field. Enter, space or a click picks
 #                    one, Escape keeps the old one, and so does going elsewhere
 #   Tab, Shift-Tab   move between the fields

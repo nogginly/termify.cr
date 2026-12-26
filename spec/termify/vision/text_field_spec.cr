@@ -2,8 +2,10 @@ require "../../spec_helper"
 require "../../../src/termify/vision"
 
 private alias Attr = Termify::Vision::Style::Attr
+private alias Clipboard = Termify::Vision::Clipboard
 private alias Desktop = Termify::Vision::Desktop
 private alias Editing = Termify::Vision::Editing
+private alias Editor = Termify::Vision::Editor
 private alias EventRouter = Termify::Vision::EventRouter
 private alias Group = Termify::Vision::Group
 private alias Key = Termify::Vision::Key
@@ -28,6 +30,10 @@ private ENTER         = Key.new(Key::Name::Enter)
 
 private def ctrl(char : Char) : Key
   Key.new(char, Modifiers::Ctrl)
+end
+
+private def shift(name : Key::Name, more : Modifiers = Modifiers::None) : Key
+  Key.new(name, more | Modifiers::Shift)
 end
 
 private def alt(char : Char) : Key
@@ -233,6 +239,168 @@ Spectator.describe Termify::Vision::TextField do
       field.keys[ctrl('x')] = Editing::DeleteToStart
       expect({field.handle(ctrl('d')), field.handle(ctrl('x')), field.text}).to eq({false, true, ""})
       expect(TextField.new("abc").handle(ctrl('x'))).to be_false
+    end
+  end
+
+  describe "selecting" do
+    # The text with what is selected in brackets, as it is drawn.
+    def selected : String
+      field.bounds = Rect.new(0, 0, 20, 1)
+      surface = Surface.new(20, 1)
+      field.draw(Painter.new(surface))
+      marked = String.build do |line|
+        inside = false
+        20.times do |column|
+          reversed = surface[column, 0].style.attrs.reverse?
+          line << (reversed ? '[' : ']') if reversed != inside
+          inside = reversed
+          line << surface[column, 0].glyph.char unless surface[column, 0].occupancy.continuation?
+        end
+      end
+      marked.rstrip
+    end
+
+    # Where what is copied goes, once the field is in a tree shown by an app.
+    def copies(&) : Array(String)
+      texts = [] of String
+      field.copier = ->(text : String) { texts << text; Clipboard::Route::Command }
+      yield
+      texts
+    end
+
+    def drag(from : Int32, to : Int32) : Nil
+      {Mouse::Action::Press, Mouse::Action::Drag, Mouse::Action::Release}.each do |action|
+        field.handle(Mouse.new(action, Mouse::Button::Left, action.press? ? from : to, 0))
+      end
+    end
+
+    before_each { field.text = "one two three" }
+
+    it "goes with Shift and any key that moves the cursor" do
+      press(shift(Key::Name::Left), shift(Key::Name::Left))
+      expect(selected).to eq("one two thr[ee]")
+      press(shift(Key::Name::Left, Modifiers::Alt), shift(Key::Name::Left, Modifiers::Ctrl))
+      expect(selected).to eq("one [two three]")
+      press(shift(Key::Name::Right))
+      expect(selected).to eq("one t[wo three]")
+      press(shift(Key::Name::Home))
+      expect(selected).to eq("[one two three]")
+      press(shift(Key::Name::End))
+      expect(selected).to eq("one two three")
+    end
+
+    it "ends when the cursor moves, to its near end for Left and Right" do
+      positions = {LEFT, RIGHT, HOME, alt('b')}.map do |key|
+        field.text = "one two three"
+        press(alt('b'), shift(Key::Name::Left, Modifiers::Alt), key)
+        {selected, field.cursor}
+      end
+      expect(positions).to eq({
+        {"one two three", {4, 0}}, {"one two three", {8, 0}}, {"one two three", {0, 0}}, {"one two three", {0, 0}},
+      })
+    end
+
+    it "is replaced by what is typed, pasted or put back" do
+      press(shift(Key::Name::Left, Modifiers::Alt))
+      type("x")
+      expect(field.text).to eq("one two x")
+      press(shift(Key::Name::Home))
+      field.handle(Paste.new("y\nz"))
+      expect({field.text, selected}).to eq({"y z", "y z"})
+    end
+
+    it "is all that any deletion deletes, and can be put back" do
+      [BACKSPACE, DELETE, ALT_BACKSPACE, ctrl('u'), ctrl('k')].each do |key|
+        field.text = "one two three"
+        press(alt('b'), shift(Key::Name::Left, Modifiers::Alt), key)
+        expect(field.text).to eq("one three")
+        press(ctrl('y'))
+        expect(field.text).to eq("one two three")
+      end
+    end
+
+    it "copies and cuts, and leaves those keys alone when nothing is selected" do
+      nothing = [Key.new('c', Modifiers::Super), ctrl('x')].map { |key| field.handle(key) }
+      expect(nothing).to eq([false, false])
+      texts = copies do
+        press(shift(Key::Name::Left, Modifiers::Alt), Key.new('c', Modifiers::Super))
+        press(Key.new('c', Modifiers::Ctrl | Modifiers::Shift), alt('w'))
+        expect(selected).to eq("one two [three]")
+        press(ctrl('x'))
+      end
+      expect({texts, field.text}).to eq({["three"] * 4, "one two "})
+    end
+
+    it "leaves Ctrl-C alone, unless told otherwise" do
+      press(shift(Key::Name::Home))
+      expect(field.handle(ctrl('c'))).to be_false
+      field.keys[ctrl('c')] = Editing::Copy
+      expect(copies { press(ctrl('c')) }).to eq(["one two three"])
+    end
+
+    it "goes with dragging, and takes the characters at both ends" do
+      expect({copies { drag(4, 6) }, selected}).to eq({["two"], "one [two] three"})
+      expect({copies { drag(6, 4) }, selected}).to eq({["two"], "one [two] three"})
+    end
+
+    it "hides the cursor until it ends" do
+      cursors = {shift(Key::Name::Left), shift(Key::Name::Right), shift(Key::Name::Home), RIGHT}.map do |key|
+        press(key)
+        field.cursor
+      end
+      expect(cursors).to eq({nil, {13, 0}, nil, {13, 0}})
+    end
+
+    it "goes to the ends of the text when dragged beyond them" do
+      expect({copies { drag(8, 19) }, selected}).to eq({["three"], "one two [three]"})
+      expect({copies { drag(19, -5) }, selected}).to eq({["one two three"], "[one two three]"})
+    end
+
+    it "ends where the button is released, whatever drags were reported" do
+      [[4, 5], [4]].each do |columns|
+        texts = copies do
+          columns.each_with_index do |column, index|
+            action = index.zero? ? Mouse::Action::Press : Mouse::Action::Drag
+            field.handle(Mouse.new(action, Mouse::Button::Left, column, 0))
+          end
+          field.handle(Mouse.new(Mouse::Action::Release, Mouse::Button::Left, 6, 0))
+        end
+        expect({texts, selected}).to eq({["two"], "one [two] three"})
+      end
+    end
+
+    it "begins once the pointer has left the character pressed on" do
+      expect({copies { drag(3, 3) }, selected}).to eq({[] of String, "one two three"})
+      field.handle(Mouse.new(Mouse::Action::Press, Mouse::Button::Left, 4, 0))
+      expect([5, 4].map { |column| field.handle(Mouse.new(Mouse::Action::Drag, Mouse::Button::Left, column, 0)); selected })
+        .to eq(["one [tw]o three", "one [t]wo three"])
+    end
+
+    it "can be kept from copying on release" do
+      Editor.copy_on_release = false
+      expect({copies { drag(4, 6) }, selected}).to eq({[] of String, "one [two] three"})
+    ensure
+      Editor.copy_on_release = true
+    end
+
+    it "takes wide characters whole, from either half" do
+      field.text = "ab漢字cd"
+      expect({copies { drag(3, 4) }, selected}).to eq({["漢字"], "ab[漢字]cd"})
+      expect({copies { drag(5, 2) }, selected}).to eq({["漢字"], "ab[漢字]cd"})
+    end
+
+    it "scrolls when dragged past the edge" do
+      field.bounds = Rect.new(0, 0, 4, 1)
+      press(HOME)
+      expect(copies { drag(0, 4) }).to eq(["one t"])
+      expect(show(4)).to eq({"e tw", -1})
+      expect(copies { drag(0, 4) }).to eq(["e two"])
+    end
+
+    it "ends when the field loses the focus" do
+      press(shift(Key::Name::Home))
+      field.focus_changed(false)
+      expect(selected).to eq("one two three")
     end
   end
 

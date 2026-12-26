@@ -48,9 +48,11 @@ upstreaming a `format_line` or resumable-tokenizer API to tartrazine.
 **Undo in controls that edit text.** Shells have it on Ctrl-_, since Ctrl-Z suspends. The
 place for it is `Editor`, which every change goes through.
 
-**Selecting and copying text.** Pasting works already: the terminal sends what is pasted.
-To copy, a control needs a selection, which belongs in `Editor`, and a way to reach
-`App#copy`. Ctrl-C is taken by `Session` before any view sees it.
+**Double and triple clicks**, to select a word and everything. Vision reports each press by
+itself, so something has to count those that are close in time and place.
+
+**Selecting text that cannot be edited**, such as a `Label` or a conversation. `View#copy` is
+there for it. Best done with the view for Markdown.
 
 **Symbols in a theme**, such as the `x` of a check box, once somebody needs them.
 

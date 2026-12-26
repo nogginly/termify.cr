@@ -197,18 +197,19 @@ Spectator.describe Termify::Vision::App do
   end
 
   describe "#copy" do
-    it "uses the clipboard it was given, while the app runs" do
+    it "uses the clipboard it was given, while the app runs, for its views too" do
       output = IO::Memory.new
       routes = [] of Clipboard::Route
       app.clipboard = Plainly.new
       routes << app.copy("early")
       app.post do
         routes << app.copy("text")
+        routes << view.copy("view")
         app.quit
       end
       Session.open(AppTerminal.new(IO::Memory.new("\e[?62c"), output), trap_signals: false) { |session| app.run(session) }
-      expect(routes).to eq([Clipboard::Route::None, Clipboard::Route::Terminal])
-      expect({output.to_s.includes?("[text]"), output.to_s.includes?("[early]")}).to eq({true, false})
+      expect(routes).to eq([Clipboard::Route::None, Clipboard::Route::Terminal, Clipboard::Route::Terminal])
+      expect(output.to_s.scan(/\[(\w+)\]/).map(&.[1])).to eq(["text", "view"])
     end
   end
 end

@@ -74,6 +74,27 @@ form is bound. Ctrl-W goes back to a space, and Alt-Backspace only over letters 
 **What is deleted can be put back** with Ctrl-Y, unless it was a single character. Deletions in a
 row count as one. There is one such text for the whole application, as in a shell.
 
+**A selection is where it began, and the cursor.** Shift with a movement key keeps the first and
+moves the second, so the table needs no entries for selecting. Any deletion then deletes what is
+selected, which Ctrl-Y can put back, and leaving the field ends the selection.
+
+**A field copies by asking its root**, with `View#copy`, and `App` has told the root what to do.
+Where the cursor goes is a state, which `App` can ask for whenever it draws. Copying happens once,
+at a moment that only the view knows.
+
+**Ctrl-C does not copy.** It ends a program, and whether it should is for the application to say.
+One that opens with `control_keys: false` gets it as a key, and can add it to `Editor::KEYS` as
+`Editing::Copy`. A field leaves it alone when nothing is selected.
+
+**The cursor is hidden while text is selected.** It stands after the last character selected, or
+on the first, and a cursor drawn as a block would look like one more selected.
+
+**The mouse selects the characters at both ends**, the one pressed on and the one the pointer is
+on. A terminal reports cells, so there is no pointing between two characters.
+
+**Releasing the mouse copies**, since Terminal.app never passes Cmd-C on, and iTerm2 does not
+by default. Without the CSI u protocol Ctrl-Shift-C cannot be told from Ctrl-C either. From the keyboard, Alt-W copies wherever Alt works.
+
 **Scrolling moves as little as it can**, and never leaves more empty room after the text
 than the cursor needs. One column is kept for the cursor after the last character, so a
 field shows one column less of a text that is longer than it.
@@ -227,7 +248,8 @@ of completions is open belongs to the text.
 
 Not supported           |Why                                                                                                    
 ------------------------|-------------------------------------------------------------------------------------------------------
-Selecting text, and undo|Planned, in [SCOPE](../../SCOPE.md). Ctrl-Y puts back what was last deleted.                           
+Undo                    |Planned, in [SCOPE](../../SCOPE.md). Ctrl-Y puts back what was last deleted.                           
+A double click          |Planned, in [SCOPE](../../SCOPE.md). Vision does not count clicks yet.                                 
 Several lines           |An editor is a different control: it needs a cursor that remembers its column, and scrolling both ways.
 Disabling a control     |No use for it so far. A dialog can refuse an answer by staying open.                                   
 Dragging the scrollbar  |It shows where the list is. The wheel, Page Up and Page Down move it.                                  
@@ -237,6 +259,18 @@ Selecting several rows  |No use for it so far. A list of check boxes can be a `G
 ---
 
 ## Appendix B -- Traps
+
+**Symptom: Cmd-C does not copy.** The terminal kept it. `samples/vision/events` shows whether it
+arrives, as `Super-'c'`. Ghostty passes it on when it has nothing selected itself, unless a setting
+binds it otherwise. iTerm2 drops it by default, and Terminal.app always. Alt-W and releasing the
+mouse copy in all of them.
+
+**Symptom: Ctrl-Shift-C ends the application.** The terminal, or tmux, sent Ctrl-C for it: only the
+CSI u protocol tells them apart. Alt-W and releasing the mouse copy there. An application can also
+take Ctrl-C itself, as in [section 3](#3-text-fields).
+
+**Symptom: with `control_keys: false`, Ctrl-C does nothing while a dialog is open.** A modal view
+keeps every key it has no use for, so `App#on_event` does not get it.
 
 **Symptom: a letter meant as a command is typed into a field.** Plain letters belong to
 whatever has the focus, and reach `App#on_event` only if that leaves them alone. An
