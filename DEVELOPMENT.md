@@ -207,6 +207,18 @@ has reached its end.
 crystal run samples/vision/scroll.cr
 ```
 
+### `samples/vision/clipboard`
+
+Three texts to copy, and a field to paste them into. Each must arrive whole, the wide characters
+too, and still be there to paste after the program has quit. The status line says how each was sent.
+
+Try it in more than one terminal, on this machine and over SSH, and in tmux. Where the text does not
+arrive, [the traps](./design/vision/clipboard.md#appendix-b----traps) say what to look at.
+
+```sh
+crystal run samples/vision/clipboard.cr
+```
+
 ### `samples/test01`
 
 This is a test app that has a Markdown string that it renders. I've been tweaking the Markdown to test aspects of the rendering.

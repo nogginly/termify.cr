@@ -2,6 +2,7 @@ require "../../spec_helper"
 require "../../../src/termify/vision"
 
 private alias App = Termify::Vision::App
+private alias Clipboard = Termify::Vision::Clipboard
 private alias Event = Termify::Vision::Event
 private alias Key = Termify::Vision::Key
 private alias Painter = Termify::Vision::Painter
@@ -54,6 +55,14 @@ private class Themed < View
 
   def draw(painter : Painter) : Nil
     painter.on("spec-app-view")
+  end
+end
+
+# Writes the text to the terminal as it is.
+private class Plainly < Clipboard
+  def copy(text : String, terminal : IO) : Clipboard::Route
+    terminal << "[#{text}]"
+    Clipboard::Route::Terminal
   end
 end
 
@@ -184,6 +193,22 @@ Spectator.describe Termify::Vision::App do
       expect do
         App.run(view, terminal, trap_signals: false) { |running| running.post { raise ArgumentError.new("boom") } }
       end.to raise_error(ArgumentError)
+    end
+  end
+
+  describe "#copy" do
+    it "uses the clipboard it was given, while the app runs" do
+      output = IO::Memory.new
+      routes = [] of Clipboard::Route
+      app.clipboard = Plainly.new
+      routes << app.copy("early")
+      app.post do
+        routes << app.copy("text")
+        app.quit
+      end
+      Session.open(AppTerminal.new(IO::Memory.new("\e[?62c"), output), trap_signals: false) { |session| app.run(session) }
+      expect(routes).to eq([Clipboard::Route::None, Clipboard::Route::Terminal])
+      expect({output.to_s.includes?("[text]"), output.to_s.includes?("[early]")}).to eq({true, false})
     end
   end
 end

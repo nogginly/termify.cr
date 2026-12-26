@@ -17,6 +17,9 @@ module Termify::Vision
     # How everything looks. Another theme shows from the next frame on.
     property theme : Theme
 
+    # What `#copy` uses. Replace it to copy in some other way.
+    property clipboard : Clipboard = Clipboard.new
+
     @on_event : (Event ->)? = nil
     @quitting = false
 
@@ -64,6 +67,23 @@ module Termify::Vision
     def post(&block : ->) : Nil
       @lock.synchronize { @posted << block }
       @session.try(&.wake)
+    end
+
+    # Put *text* on the user's clipboard, also when that is on another machine, and
+    # return how it was sent. Does nothing, and returns `Clipboard::Route::None`,
+    # unless the app is running. Call it where views may be changed.
+    #
+    # ```
+    # copy = Termify::Vision::Button.new("Copy")
+    # copy.on_press { status.text = "Not copied" if app.copy(label.text).none? }
+    # ```
+    #
+    # `Clipboard::Route::Terminal` alone is a request that the terminal may ignore,
+    # so do not claim more than that the text was sent.
+    def copy(text : String) : Clipboard::Route
+      session = @session
+      return Clipboard::Route::None unless session
+      clipboard.copy(text, session.terminal.output)
     end
 
     # End `#run` once the current event or posted block has been dealt with. May be

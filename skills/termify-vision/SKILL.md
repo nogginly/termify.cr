@@ -14,7 +14,7 @@ Vision is not modelled on another library, and guessed names will not compile.
 | Task | Read |
 |---|---|
 | A small app with a few controls | This file is enough |
-| Windows, dialogs, forms, background work, themes, theme files | `references/app.md` |
+| Windows, dialogs, forms, background work, themes, theme files, copying | `references/app.md` |
 | A view of your own: a gauge, a table, a new control | `references/component.md` |
 | Specs for views, without a terminal | `references/testing.md` |
 

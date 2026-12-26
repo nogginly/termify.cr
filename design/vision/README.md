@@ -20,6 +20,7 @@ File                          |Covers
 [windowing.md](./windowing.md)|Views, focus, windows, routing, `App`    
 [theming.md](./theming.md)    |Sections, looks, states, what is drawn on
 [controls.md](./controls.md)  |The text cursor, fields, buttons, lists  
+[clipboard.md](./clipboard.md)|Copying, here, over SSH and in tmux      
 
 ---
 

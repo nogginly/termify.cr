@@ -49,8 +49,8 @@ upstreaming a `format_line` or resumable-tokenizer API to tartrazine.
 place for it is `Editor`, which every change goes through.
 
 **Selecting and copying text.** Pasting works already: the terminal sends what is pasted.
-To copy, a control needs a selection, which belongs in `Editor`, and a way to reach the
-clipboard, which is OSC 52. Ctrl-C is taken by `Session` before any view sees it.
+To copy, a control needs a selection, which belongs in `Editor`, and a way to reach
+`App#copy`. Ctrl-C is taken by `Session` before any view sees it.
 
 **Symbols in a theme**, such as the `x` of a check box, once somebody needs them.
 
@@ -101,5 +101,4 @@ streaming one there is now, and blocks for a view. One grammar then serves both.
    when the width changes. Styles are looked up as they are drawn, so that changing the
    theme lays out nothing.
 3. Streaming into it. Only the last block can change. `ScrollView` already follows.
-4. Parts that act: a Copy button on a code fence, then links. Copying uses OSC 52, which
-   not every terminal allows.
+4. Parts that act: a Copy button on a code fence, then links.

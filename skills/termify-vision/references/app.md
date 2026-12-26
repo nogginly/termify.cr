@@ -6,7 +6,8 @@ Read `SKILL.md` first. The Crystal here, from top to bottom, is one program.
 2. [Dialogs](#2-dialogs)
 3. [Work in the background](#3-work-in-the-background)
 4. [Themes](#4-themes)
-5. [Running it](#5-running-it)
+5. [Copy to the clipboard](#5-copy-to-the-clipboard)
+6. [Running it](#6-running-it)
 
 ## 1. A screen with windows
 
@@ -211,7 +212,25 @@ end
 }
 ```
 
-## 5. Running it
+## 5. Copy to the clipboard
+
+`app.copy(text)` works on this machine, over SSH and in tmux:
+
+```crystal
+def copy_button(app : App, status : Label, text : String) : Button
+  button = Button.new("Copy")
+  button.on_press do
+    status.text = app.copy(text).none? ? "Not copied" : "Sent to the clipboard"
+  end
+  button
+end
+```
+
+Say "sent", not "copied": some terminals ignore the request and nothing reports it. Do not run
+`pbcopy` or `xclip` yourself. Pasting needs no code: it arrives as a `Paste` event, and a
+`TextField` takes it.
+
+## 6. Running it
 
 ```crystal
 App.run(screen, theme: load_theme("theme.json")) do |app|
