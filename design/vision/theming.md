@@ -100,21 +100,23 @@ right when a theme changes the colours of the section.
 
 ## 4. The sections Vision registers
 
-Section         |States                         |Used for                                             
-----------------|-------------------------------|-----------------------------------------------------
-`window`        |                               |The background, and what is drawn on it with no style
-`window-frame`  |`active`, `arranging`          |The frame and its border                             
-`window-title`  |`active`                       |The title                                            
-`dialog`        |                               |As `window`, for a `Dialog`                          
-`dialog-frame`  |`active`, `arranging`          |As `window-frame`                                    
-`dialog-title`  |`active`                       |As `window-title`                                    
-`label`         |                               |Text that is only shown                              
-`text-field`    |`focused`                      |A text field, for its whole width                    
-`button`        |`default`, `focused`, `pressed`|A button, with its brackets                          
-`check-box`     |`ticked`, `focused`, `pressed` |A check box, with its label                          
-`list`          |                               |The background of a list, and its other rows         
-`list-row`      |`selected`, `focused`          |The selected row                                     
-`list-scrollbar`|                               |The bar beside a list                                
+Section                |States                         |Used for                                             
+-----------------------|-------------------------------|-----------------------------------------------------
+`window`               |                               |The background, and what is drawn on it with no style
+`window-frame`         |`active`, `arranging`          |The frame and its border                             
+`window-title`         |`active`                       |The title                                            
+`dialog`               |                               |As `window`, for a `Dialog`                          
+`dialog-frame`         |`active`, `arranging`          |As `window-frame`                                    
+`dialog-title`         |`active`                       |As `window-title`                                    
+`label`                |                               |Text that is only shown                              
+`text-field`           |`focused`                      |A text field, for its whole width                    
+`button`               |`default`, `focused`, `pressed`|A button, with its brackets                          
+`check-box`            |`ticked`, `focused`, `pressed` |A check box, with its label                          
+`list`                 |                               |The background of a list, and its other rows         
+`list-row`             |`selected`, `focused`          |The selected row                                     
+`list-scrollbar`       |                               |The bar beside a list                                
+`scroll-view`          |                               |The background of a view that scrolls                
+`scroll-view-scrollbar`|`focused`                      |The bar beside it                                    
 
 By default frames are single, double when active and heavy while arranging, and a text
 field is underlined. Buttons and check boxes are reversed when focused, and a default

@@ -1,7 +1,8 @@
 # Termify Design -- Vision: controls
 
 Part of the [Vision design](./README.md). Views to build applications from:
-labels, text fields, buttons, check boxes and lists.
+labels, text fields, buttons, check boxes, lists,
+and a view that scrolls.
 
 ---
 
@@ -141,6 +142,44 @@ until the list is there, or a long list would seem to be at its end a page too s
 
 ---
 
+## 7. Scrolling
+
+A `ScrollView` shows part of a view that is higher than there is room for. The content is
+placed at its full height, starting above the top edge, and the painter cuts off the rest.
+So any view can be scrolled, and none of them knows that it is.
+
+**The height comes from the content**, by [`height_for`](./windowing.md#1-a-tree-of-views). A
+least and a greatest height belong to the scrolling view, and so apply to whatever is in it.
+
+**The bar always has a column of its own.** If it had one only when needed, the content would
+have to be measured at two widths, for every frame, and text would wrap anew as the bar came.
+
+**What the user is working in is brought into sight** when another view gets the focus, or
+when the one that has it uses a key. So a user may scroll away to read something, and stays
+there until the next key. A view says which of its rows counts in `focus_row`, as a list does
+for its selected one.
+
+The router tells every group around a view that it used a key, in `Group#input_used`.
+Comparing where the cursor is with the last frame was tried and is wrong both ways. Typing
+in a field that scrolls sideways can leave the cursor where it was, and text that grows above
+a field moves it although nobody touched it.
+
+A view that shows in part stays where it is when it gets the focus. Otherwise a press on it
+would move it from under the pointer, and the release would land somewhere else.
+
+**Following the end is one rule** for text that arrives and for a change of size: at the end,
+stay there, and otherwise keep the top row. A prompt that grows beneath a conversation needs
+the second, and streaming needs the first.
+
+**At either end, keys and the wheel are left alone**, for a scrolling view around this one. A
+`List` does so with the wheel, but keeps the arrows, since leaving the list by holding a key
+down is seldom meant.
+
+A view with very many rows can draw only those in `Painter#visible`, as a label does. A group
+does not draw children that are out of sight.
+
+---
+
 ## Appendix A -- Deliberately unsupported
 
 Not supported           |Why                                                                                                                                    
@@ -149,6 +188,7 @@ Selecting text, and undo|Terminals select with the mouse themselves, and Ctrl-U 
 Several lines           |An editor is a different control: it needs a cursor that remembers its column, and scrolling both ways.                                
 Disabling a control     |No use for it so far. A dialog can refuse an answer by staying open.                                                                   
 Dragging the scrollbar  |It shows where the list is. The wheel, Page Up and Page Down move it.                                                                  
+Scrolling sideways      |Text wraps. Code in a view for Markdown will want it.                                                                                  
 Selecting several rows  |No use for it so far. A list of check boxes can be a `Group`.                                                                          
 
 ---
@@ -175,3 +215,6 @@ Compare with `try(&.same?(other))`, called on the one that may be nil.
 
 **Symptom: part of an emoji disappears from a text.** Something filtered it with
 `Char#control?`, which is also true of the joiner inside it. Use `Glyph.control?`.
+
+**Symptom: a `ScrollView` does not scroll.** Its content has no `height_for`, or a group in it
+does not add up those of its children.

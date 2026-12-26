@@ -62,11 +62,21 @@ module Termify::Vision
     private def along_focus_chain(event : Event, scope : View) : Bool
       view = root.focus_end
       loop do
-        return true if view.handle(event)
+        return used_by(view) if view.handle(event)
         parent = view.parent
         return false if parent.nil? || view.same?(scope)
         view = parent
       end
+    end
+
+    # Tell every group around *view* that it used a key or a paste.
+    private def used_by(view : View) : Bool
+      group = view.parent
+      while group
+        group.input_used
+        group = group.parent
+      end
+      true
     end
 
     # Move the focus on Tab, or back on Shift-Tab, going round at the ends.

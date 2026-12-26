@@ -189,6 +189,17 @@ crystal run samples/vision/files.cr
 crystal run samples/vision/files.cr -- some/directory
 ```
 
+### `samples/vision/scroll`
+
+A conversation that is streamed in, and a form higher than its window. The conversation must
+follow the new text, stay put once scrolled up, and follow again at the end. In the form, Tab
+must bring each field into sight, and the wheel must go on to the form when the list in it
+has reached its end.
+
+```sh
+crystal run samples/vision/scroll.cr
+```
+
 ### `samples/test01`
 
 This is a test app that has a Markdown string that it renders. I've been tweaking the Markdown to test aspects of the rendering.

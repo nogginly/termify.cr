@@ -41,8 +41,11 @@ module Termify::Vision
 
     def draw(painter : Painter) : Nil
       style = painter.style("label")
-      lines = wrap? ? rows(bounds.width) : text.each_line
-      lines.each_with_index { |line, row| painter.text(0, row, line, style) }
+      visible = painter.visible
+      lines = wrap? ? rows(bounds.width).each : text.each_line
+      lines.skip(visible.y).first(visible.height).each_with_index(visible.y) do |line, row|
+        painter.text(0, row, line, style)
+      end
     end
 
     private def rows(width : Int32) : Array(String)

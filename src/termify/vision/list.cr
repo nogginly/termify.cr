@@ -87,6 +87,12 @@ module Termify::Vision
       true
     end
 
+    # The selected row, unless the wheel has taken it out of sight.
+    def focus_row : Int32?
+      row = (@selected_index || 0) - @scroll
+      row if 0 <= row < bounds.height
+    end
+
     def layout : Nil
       scroll_to_selected
     end
@@ -97,7 +103,10 @@ module Termify::Vision
       Math.min(items.size - @scroll, bounds.height).times do |row|
         draw_row(painter.within(Rect.new(0, row, width, 1)), @scroll + row)
       end
-      draw_scrollbar(painter.within(Rect.new(width, 0, 1, bounds.height))) if scrolls?
+      return unless scrolls?
+
+      bar = painter.within(Rect.new(width, 0, 1, bounds.height))
+      Scrollbar.draw(bar, @scroll, items.size, painter.style("list-scrollbar"))
     end
 
     def handle(event : Event) : Bool
@@ -113,19 +122,6 @@ module Termify::Vision
       style = chosen ? painter.style("list-row", selected: true, focused: focused?) : painter.style("list-row")
       painter.fill(style: style)
       painter.text(0, 0, @label.call(items[index]), style)
-    end
-
-    # A track with a thumb on it, which shows which part of the list is in view. The thumb
-    # is at an end only when the list is, if it has anywhere else to go.
-    private def draw_scrollbar(painter : Painter) : Nil
-      height = bounds.height
-      thumb = Math.max(height * height // items.size, 1)
-      room = height - thumb
-      top = @scroll * room // last_scroll
-      top = top.clamp(1, room - 1) if room > 1 && @scroll.in?(1...last_scroll)
-      style = painter.style("list-scrollbar")
-      painter.fill(style: style, char: '│')
-      painter.fill(Rect.new(0, top, 1, thumb), style, '█')
     end
 
     private def scrolls? : Bool
@@ -181,14 +177,16 @@ module Termify::Vision
       end
     end
 
+    # Leaves the wheel alone at either end, for a view that scrolls around this one.
     private def scroll(button : Mouse::Button) : Bool
       step = case button
              when .wheel_up?   then -WHEEL
              when .wheel_down? then WHEEL
              else                   return false
              end
+      before = @scroll
       @scroll = (@scroll + step).clamp(0, last_scroll)
-      true
+      before != @scroll
     end
 
     private def move_to(index : Int32) : Bool

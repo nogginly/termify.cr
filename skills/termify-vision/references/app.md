@@ -46,6 +46,14 @@ screen.desktop.add(Window.new("Notes", Rect.new(2, 1, 34, 6), notes))
 - A plain view added to a desktop stays behind the windows, as a background. To give it a size,
   extend `Desktop`, override `layout`, set its bounds and call `super`.
 
+For text longer than a window, wrap it and let it scroll. With `follow: true` the view stays at
+the end as text is added, unless the user has scrolled up:
+
+```crystal
+log = Label.new("Started.", wrap: true)
+screen.desktop.add(Window.new("Log", Rect.new(38, 1, 30, 8), ScrollView.new(log, follow: true)))
+```
+
 An app without windows needs no `Desktop`. Use a `Group` as the root, as in `SKILL.md`.
 
 ## 2. Dialogs
@@ -166,6 +174,8 @@ end
 | `list` | |
 | `list-row` | `selected`, `focused` |
 | `list-scrollbar` | |
+| `scroll-view` | |
+| `scroll-view-scrollbar` | `focused` |
 
 - `Look.new` takes `fg`, `bg`, `bold`, `dim`, `italic`, `underline`, `reverse`,
   `strikethrough` and `border`. Leave out what should not change; `false` turns off.

@@ -63,6 +63,12 @@ module Termify::Vision
       Painter.new(surface, Rect.new(area.x + rect.x, area.y + rect.y, rect.width, rect.height), clip, theme, base)
     end
 
+    # The part of the area that can be seen, in its own coordinates. A view with a great
+    # many rows can draw only these. Nothing is drawn outside it in any case.
+    def visible : Rect
+      Rect.new(clip.x - area.x, clip.y - area.y, clip.width, clip.height)
+    end
+
     # The style of a section of the theme, with the states whose value is true. A
     # colour that the theme does not set is that of `base`. See `Theme#style`.
     #

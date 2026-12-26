@@ -40,6 +40,12 @@ module Termify::Vision
       nil
     end
 
+    # The row the user is working in while this view has the focus, or nil for all of
+    # them. A `ScrollView` around it keeps that in sight.
+    def focus_row : Int32?
+      cursor.try(&.last)
+    end
+
     # Called after the size changes. A group places its children here, and is also
     # called when one of them would like another height.
     def layout : Nil
