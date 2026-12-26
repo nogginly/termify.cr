@@ -59,13 +59,15 @@ module Termify::Vision
     # - *mouse* says what the mouse reports; nothing unless asked.
     # - *control_keys* false delivers Ctrl-C and Ctrl-Z as keys, rather than
     #   interrupting and suspending.
+    # - *cursor* is the shape of the cursor, wherever it is shown.
     # - *trap_signals* false leaves the process's signal handlers alone. A
     #   resize is then noticed at the next event or timeout, not at once.
     def self.open(terminal : Terminal = Terminal.new, trap_signals : Bool = true,
-                  mouse : MouseTracking = MouseTracking::None, control_keys : Bool = true, & : Session -> _)
+                  mouse : MouseTracking = MouseTracking::None, control_keys : Bool = true,
+                  cursor : ANSI::Cursor::Shape = ANSI::Cursor::Shape::Terminal, & : Session -> _)
       raise NotATerminal.new("Vision needs a terminal for output") unless terminal.output_tty?
 
-      session = new(terminal, mouse, control_keys)
+      session = new(terminal, mouse, control_keys, cursor)
       begin
         session.start(trap_signals)
         yield session
@@ -74,7 +76,8 @@ module Termify::Vision
       end
     end
 
-    private def initialize(@terminal : Terminal, @mouse : MouseTracking, @control_keys : Bool)
+    private def initialize(@terminal : Terminal, @mouse : MouseTracking, @control_keys : Bool,
+                           @cursor : ANSI::Cursor::Shape)
       @capabilities = Capabilities.negotiate(terminal)
       size = terminal.size
       @surface = Surface.new(size.columns, size.rows)
@@ -166,6 +169,7 @@ module Termify::Vision
       @steps << {enter_raw, leave_raw}
       plan(ANSI::Screen.switch_to_alternate, ANSI::Screen.switch_to_default)
       plan(ANSI::Cursor.hide, ANSI::Cursor.show)
+      plan(ANSI::Cursor.shape(@cursor), ANSI::Cursor.shape(:terminal)) unless @cursor.terminal?
       plan(ANSI::Keyboard.push_csi_u, ANSI::Keyboard.pop_csi_u) if capabilities.csi_u?
       plan(ANSI::Paste.enable, ANSI::Paste.disable)
       plan(@mouse.sequence, ANSI::Mouse.disable) unless @mouse.none?

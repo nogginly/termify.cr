@@ -257,4 +257,5 @@ puts "Goodbye."
 
 The block sets the app up and returns, and only then does the app run. `App.run` returns after
 `app.quit`, with the terminal restored. The mouse is on by default. `mouse: MouseTracking::None`
-turns it off and gives the user back the terminal's own text selection.
+turns it off and gives the user back the terminal's own text selection. The cursor is a
+bar while the app runs. `cursor: :terminal` keeps the shape the user has set.

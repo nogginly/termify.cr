@@ -1,5 +1,18 @@
 module Termify::ANSI
   module Cursor
+    # What the cursor looks like. A bar stands between two characters, and the others
+    # on one.
+    enum Shape
+      # As the user has set the terminal.
+      Terminal          = 0
+      BlinkingBlock     = 1
+      Block             = 2
+      BlinkingUnderline = 3
+      Underline         = 4
+      BlinkingBar       = 5
+      Bar               = 6
+    end
+
     # Move the cursor up n lines. 0 is the same as 1.
     def self.up(n = 0) : String
       n <= 1 ? "\e[A" : "\e[#{n}A"
@@ -40,6 +53,12 @@ module Termify::ANSI
 
     def self.show : String
       "\e[?25h"
+    end
+
+    # Give the cursor *shape*. A terminal without this ignores it. `Shape::Terminal`
+    # gives back the user's own, though xterm goes to a blinking block instead.
+    def self.shape(shape : Shape) : String
+      "\e[#{shape.value} q"
     end
   end
 end

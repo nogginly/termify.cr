@@ -40,7 +40,7 @@ painful:
 `Session.open` takes a block and closes the session however the block ends;
 there is no manual close to forget. Opening negotiates `Capabilities`, then
 takes a list of steps, each with a way in and a way out: raw input, the alternate
-screen, the hidden cursor, CSI u, bracketed paste, the mouse. What has been entered
+screen, the hidden cursor and its shape, CSI u, bracketed paste, the mouse. What has been entered
 is recorded on an undo stack. Closing first ends any synchronized update and resets the style,
 so a session interrupted mid-frame cannot leave the display frozen or coloured,
 then undoes the stack in reverse. SIGINT, SIGTERM and SIGHUP close the session
