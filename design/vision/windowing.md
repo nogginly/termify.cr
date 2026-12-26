@@ -43,6 +43,22 @@ A block posted by another block runs after the next frame, so a chain of them ca
 stop the screen from being drawn. A repeating timer is a fiber that sleeps and posts,
 which is why there is no other kind.
 
+**Widths go down the tree, and heights come back up.** A group places its children in
+`layout`, and may ask each for `height_for(width)`, the rows it would like at that width.
+Text that wraps cannot be placed otherwise. Nil means no wish, as for a list, which takes
+what it is given and scrolls.
+
+**A new height is found by comparing, not by telling.** Before each frame, `update_layout`
+asks again, and a group lays out only if an answer differs from the last. AWT has a
+component call `invalidate`, which spared it asking when that was dear. Here, asking 200
+views takes under a microsecond, and drawing them 1,900. A component that forgets to tell
+leaves the screen wrong, and nothing here can forget. Laying out everything before each
+frame would need no comparing, but `List#layout` brings the selected row into view, and
+would undo every turn of the wheel.
+
+**What is slow is measuring text**, so a view remembers its answer in a `Memo`, whose key is
+all that the answer depends on. A view that does not is slow and never wrong.
+
 ---
 
 ## 2. Focus

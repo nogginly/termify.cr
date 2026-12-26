@@ -104,7 +104,7 @@ end
 
 | Control | Make it | Callbacks | Read or set |
 |---|---|---|---|
-| `Label` | `Label.new("one\ntwo")` | | `text`, `width`, `height` |
+| `Label` | `Label.new("one\ntwo")`, `Label.new(long, wrap: true)` | | `text`, `width`, `height` |
 | `TextField` | `TextField.new("text")` | `on_change { \|text\| }`, `on_submit { \|text\| }` | `text` |
 | `Button` | `Button.new("Save")` | `on_press { }` | `label`, `width` |
 | `CheckBox` | `CheckBox.new("Wrap", ticked: true)` | `on_change { \|ticked\| }` | `ticked?`, `ticked=`, `width` |

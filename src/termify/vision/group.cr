@@ -5,14 +5,18 @@ module Termify::Vision
   # so the last is on top, and never outside the group. Tab visits them in the
   # same order.
   #
-  # Extend it and override `#layout` to place the children whenever the size
-  # changes. To draw something of its own, override `#draw` and call `super`.
+  # Extend it and override `#layout` to place the children. That is called whenever the
+  # size changes, a child is added or removed, or a child would like another height. To
+  # draw something of its own, override `#draw` and call `super`.
   #
   # A group remembers which child last had the focus. Following that from the
   # root down gives the focus chain, which ends at the one focused view.
   class Group < View
     @children = [] of View
     @current : View? = nil
+
+    # Each child, and the height it wanted when they were last placed.
+    @placed = [] of {View, Int32?}
 
     # The children, bottom first.
     def children : Array(View)
@@ -47,6 +51,29 @@ module Termify::Vision
       last = @current
       return last if last && !last.focusables.empty?
       @children.find { |child| !child.focusables.empty? }
+    end
+
+    # Compares what the children want with what they wanted last time, so that no view
+    # has to report a change. Widths go down the tree and heights come back up, so one
+    # pass from the top is enough.
+    def update_layout : Nil
+      unless placed?
+        layout
+        @placed = @children.map { |child| {child, wish(child)} }
+      end
+      @children.each(&.update_layout)
+    end
+
+    private def placed? : Bool
+      return false unless @placed.size == @children.size
+      @children.each_with_index.all? do |child, index|
+        placed, height = @placed[index]
+        placed.same?(child) && height == wish(child)
+      end
+    end
+
+    private def wish(child : View) : Int32?
+      child.height_for(child.bounds.width)
     end
 
     def draw(painter : Painter) : Nil

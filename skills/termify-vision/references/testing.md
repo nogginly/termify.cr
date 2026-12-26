@@ -15,6 +15,7 @@ include Termify::Vision
 # What *view* shows at this size, as text.
 def screen(view : View, width : Int32, height : Int32, theme : Theme = Theme::DEFAULT) : Surface
   view.bounds = Rect.new(0, 0, width, height)
+  view.update_layout # an app does this before each frame
   surface = Surface.new(width, height)
   view.draw(Painter.new(surface, theme: theme))
   surface

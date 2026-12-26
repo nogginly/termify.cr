@@ -196,9 +196,59 @@ end
 ```
 
 - A view can be in one group at a time. `remove(view)` takes it out.
-- When the children change after the first layout, call `layout` again.
+- `layout` is called again by itself when a child is added or removed, or wants another height.
 - Divide space by arithmetic on `bounds.width` and `bounds.height`. A negative size becomes
   zero, so a small terminal does no harm.
+
+### Children that decide their own height
+
+Text that wraps is higher when it is narrower. Ask a child with `height_for(width)`, which is
+nil when it has no wish. A group that is placed in the same way defines it too.
+
+```crystal
+# Places its children one beneath another, each as high as it likes.
+class Stack < Group
+  def layout : Nil
+    row = 0
+    children.each do |child|
+      height = child.height_for(bounds.width) || 1
+      child.bounds = Rect.new(0, row, bounds.width, height)
+      row += height
+    end
+  end
+
+  def height_for(width : Int32) : Int32?
+    children.sum { |child| child.height_for(width) || 1 }
+  end
+end
+```
+
+A view of your own that wraps text defines `height_for`. It is asked before every frame, so
+remember the answer in a `Memo`, whose key is everything the answer depends on:
+
+```crystal
+class Note < View
+  property text : String
+  @rows = Memo({String, Int32}, Array(String)).new
+
+  def initialize(@text : String)
+  end
+
+  def height_for(width : Int32) : Int32?
+    rows(width).size
+  end
+
+  def draw(painter : Painter) : Nil
+    rows(bounds.width).each_with_index { |row, index| painter.text(0, index, row) }
+  end
+
+  private def rows(width : Int32) : Array(String)
+    @rows.get({text, width}) { Wrap.rows(text, width) }
+  end
+end
+```
+
+There is nothing to call when `text` changes. The app compares heights before each frame.
 
 ## 5. Generic components
 

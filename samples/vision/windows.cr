@@ -163,7 +163,7 @@ end
 screen = Screen.new
 screen.status.button.on_press { about(screen.desktop) }
 progress = ProgressBar.new
-text = Label.new(" 漢字 and plain text.\n Nothing here takes the\n focus, so the window does.")
+text = Label.new("漢字 and plain text. Nothing here takes the focus, so the window does. Make it narrower, and this wraps.", wrap: true)
 screen.desktop.add(Window.new("Download 受信中", Rect.new(30, 10, 38, 3), progress))
 screen.desktop.add(Window.new("Fruit 果物", Rect.new(3, 2, 26, 6), boxes("apple りんご", "pear 梨", "plum")))
 screen.desktop.add(Window.new("Tea お茶", Rect.new(18, 5, 26, 6), boxes("green 緑茶", "black 紅茶")))
