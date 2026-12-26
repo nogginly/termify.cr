@@ -229,6 +229,18 @@
             }
           }
         },
+        "text-selection": {
+          "description": "Selected text, in a control that edits text.",
+          "allOf": [
+            { "$ref": "#/definitions/section" }
+          ],
+          "properties": {
+            "states": {
+              "properties": {},
+              "additionalProperties": false
+            }
+          }
+        },
         "text-field": {
           "description": "A line of text that can be edited.",
           "allOf": [

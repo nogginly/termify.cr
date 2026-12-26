@@ -3,6 +3,7 @@ require "./view"
 
 module Termify::Vision
   Theme.register("text-field", Look.new(underline: true), focused: Look.new)
+  Theme.register("text-selection", Look.new(reverse: true))
 
   # One line of text that can be edited. Text wider than the field scrolls sideways
   # to keep the cursor in view.
@@ -21,7 +22,12 @@ module Termify::Vision
   # name.keys.delete(Termify::Vision::Key.new('d', :ctrl))
   # ```
   #
-  # Its looks are the theme's section `text-field`, with the state `focused`.
+  # Shift with a key that moves the cursor selects text, and so does dragging, which
+  # copies it when the button is released, unless `Editor.copy_on_release?` is false.
+  # The selection ends when the field loses the focus.
+  #
+  # Its looks are the theme's section `text-field`, with the state `focused`, and
+  # `text-selection` for what is selected.
   class TextField < View
     # What each key does here. A key that is not in it, and is not a plain character,
     # is left to the views around this one.
@@ -31,6 +37,12 @@ module Termify::Vision
 
     # How many columns of the text are hidden beyond the left edge.
     @scroll = 0
+
+    # The place before the character that the mouse was pressed on.
+    @pressed = 0
+
+    # The column the mouse was last at while its button was down.
+    @pointer = 0
 
     @on_change : Proc(String, Nil)? = nil
     @on_submit : Proc(String, Nil)? = nil
@@ -79,29 +91,69 @@ module Termify::Vision
       style = painter.style("text-field", focused: focused?)
       painter.fill(Rect.new(0, 0, bounds.width, 1), style)
       painter.text(-@scroll, 0, text, style)
+      draw_selection(painter)
     end
 
+    private def draw_selection(painter : Painter) : Nil
+      range = @editor.selection
+      return unless range
+      left = Glyph.width_of(text[0, range.begin]) - @scroll
+      painter.text(left, 0, text[range], painter.style("text-selection"))
+    end
+
+    def focus_changed(focused : Bool) : Nil
+      @editor.deselect unless focused
+    end
+
+    # None while text is selected. The cursor would be on the character after the
+    # selection, and look like part of it.
     def cursor : {Int32, Int32}?
-      {caret_column - @scroll, 0}
+      {caret_column - @scroll, 0} unless @editor.selection
     end
 
     def handle(event : Event) : Bool
       case event
       when Key   then key(event)
       when Paste then edit(&.insert(event.text))
-      when Mouse then press(event)
+      when Mouse then mouse(event)
       else            false
       end
     end
 
     private def key(key : Key) : Bool
       if action = keys[key]?
-        action.submit? ? submit : edit(&.act(action))
+        act(action)
+      elsif action = selecting(key)
+        edit(&.select(action))
       elsif key.modifiers.none? && (char = key.code.as?(Char))
         edit(&.insert(char.to_s))
       else
         false
       end
+    end
+
+    private def act(action : Editing) : Bool
+      case action
+      when .submit? then submit
+      when .copy?   then copy_selection
+      when .cut?    then copy_selection && edit(&.act(action))
+      else               edit(&.act(action))
+      end
+    end
+
+    # The movement by which *key*, which has Shift, selects.
+    private def selecting(key : Key) : Editing?
+      return unless key.modifiers.shift?
+      action = keys[Key.new(key.code, key.modifiers & ~Modifiers::Shift)]?
+      action if action.try(&.moves?)
+    end
+
+    # False when nothing is selected, so that the key is left to the views around.
+    private def copy_selection : Bool
+      selected = @editor.selected_text
+      return false unless selected
+      copy(selected)
+      true
     end
 
     # Handled even when there is nothing to move over or delete, so that the key
@@ -121,13 +173,55 @@ module Termify::Vision
       true
     end
 
-    # Put the cursor before the character pressed on, or after the last.
-    private def press(event : Mouse) : Bool
-      return false unless event.action.press? && event.button.left?
+    # A press puts the cursor, and dragging from there selects.
+    private def mouse(event : Mouse) : Bool
+      return false unless event.button.left?
 
-      column = event.x + @scroll
-      stop = @editor.stops.reverse.find(0) { |place| Glyph.width_of(text[0, place]) <= column }
-      edit(&.caret=(stop))
+      case event.action
+      when .press?   then press(event.x)
+      when .drag?    then drag(event.x)
+      when .release? then release(event.x)
+      else                false
+      end
+    end
+
+    private def press(column : Int32) : Bool
+      @pointer = column
+      @pressed = stop_at(column)
+      edit(&.caret=(@pressed))
+    end
+
+    # Select from the character pressed on to the one the pointer is on, both included:
+    # a terminal says which character that is, and not between which two. Nothing is
+    # selected until the pointer has left the first.
+    private def drag(column : Int32) : Bool
+      @pointer = column
+      stop = stop_at(column)
+      return true if stop == @pressed && @editor.selection.nil?
+
+      if stop < @pressed
+        edit(&.select_between(stop_after(@pressed), stop))
+      else
+        edit(&.select_between(@pressed, stop_after(stop)))
+      end
+    end
+
+    private def stop_after(stop : Int32) : Int32
+      @editor.stops.find(text.size) { |place| place > stop }
+    end
+
+    # The button can be released on a character that no drag was reported for. Where one
+    # was, dragging again could go further, as the text may have scrolled since.
+    private def release(column : Int32) : Bool
+      drag(column) unless column == @pointer
+      copy_selection if Editor.copy_on_release?
+      true
+    end
+
+    # The place before the character in this column, or after the last.
+    private def stop_at(column : Int32) : Int32
+      column += @scroll
+      @editor.stops.reverse.find(0) { |place| Glyph.width_of(text[0, place]) <= column }
     end
 
     private def caret_column : Int32

@@ -175,6 +175,11 @@ Alt-B, Alt-F and the arrows with Alt or Ctrl must move by words in the narrow fi
 Alt-Backspace and Ctrl-W delete them, and Ctrl-Y put them back, in another field too. On macOS
 the terminal must be set to send Option as Alt or Esc.
 
+Shift with the arrows, and with Alt or Ctrl as well, must select in the narrow field, and so must
+dragging, past its edge too. Either way, dragging takes the characters at both ends. The cursor
+must be hidden while text is selected. Alt-W and releasing the button must copy, and Ctrl-X cut. Tab must
+end the selection, and Ctrl-C the program.
+
 The list of sizes must open over what is beneath it, and above its field once the window has
 been dragged to the bottom. A press elsewhere closes it, and returning does not open it.
 

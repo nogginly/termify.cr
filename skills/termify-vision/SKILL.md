@@ -105,7 +105,7 @@ end
 | Control | Make it | Callbacks | Read or set |
 |---|---|---|---|
 | `Label` | `Label.new("one\ntwo")`, `Label.new(long, wrap: true)` | | `text`, `width`, `height` |
-| `TextField` | `TextField.new("text")` | `on_change { \|text\| }`, `on_submit { \|text\| }` | `text` |
+| `TextField` | `TextField.new("text")` | `on_change { \|text\| }`, `on_submit { \|text\| }` | `text`, `keys` |
 | `Button` | `Button.new("Save")` | `on_press { }` | `label`, `width` |
 | `CheckBox` | `CheckBox.new("Wrap", ticked: true)` | `on_change { \|ticked\| }` | `ticked?`, `ticked=`, `width` |
 | `List(T)` | `List(Item).new(items) { \|item\| item.name }` | `on_select { \|item\| }`, `on_choose { \|item\| }` | `items`, `selected`, `selected_index`, `select_row(index)` |
@@ -146,7 +146,10 @@ right f1` to `f12`. Modifiers: `shift alt ctrl super`.
 
 Ctrl-I is Tab and Ctrl-M is Enter on most terminals. macOS takes Ctrl with arrows, so offer
 another key. Plain letters are typed into a focused `TextField`: in an app that has
-one, use Ctrl or function keys for commands. Ctrl-C quits and Ctrl-Z suspends by themselves.
+one, use Ctrl or function keys for commands. A focused `TextField` also takes Ctrl with
+`a b d e f h k u w y`, Ctrl-X while text is selected, and Alt with `b d f w`: avoid those, or
+free one with `field.keys.delete(Key.new('d', :ctrl))`. Ctrl-C quits and Ctrl-Z suspends by
+themselves. Selecting, copying and pasting in a `TextField` need no code.
 
 ## Mistakes that are easy to make
 
