@@ -45,8 +45,12 @@ upstreaming a `format_line` or resumable-tokenizer API to tartrazine.
 
 ## Later
 
-**Move and delete by words in `TextField`.** Ctrl and Alt with arrows are often taken by
-the desktop or the terminal, so offer other keys too, such as Alt-B and Alt-F, and Ctrl-W.
+**Undo in controls that edit text.** Shells have it on Ctrl-_, since Ctrl-Z suspends. The
+place for it is `Editor`, which every change goes through.
+
+**Selecting and copying text.** Pasting works already: the terminal sends what is pasted.
+To copy, a control needs a selection, which belongs in `Editor`, and a way to reach the
+clipboard, which is OSC 52. Ctrl-C is taken by `Session` before any view sees it.
 
 **Symbols in a theme**, such as the `x` of a check box, once somebody needs them.
 
@@ -56,11 +60,12 @@ that attach to it, or to a `TextField`, rather than being built into either. The
 terminal itself, measures text by its number of characters, and is extended by subclassing,
 so its behaviour is worth taking and its code is not.
 
-*Editing.* Enter submits, unless the application says that the text is unfinished. Alt-Enter
-always starts a new line, and so does Shift-Enter where the terminal can report it. Moving
-over whole characters is in `TextField` already, and should be shared.
+*Editing.* `Editor` has what is shared with `TextField`, and needs to learn about lines. Enter
+submits, unless the application says that the text is unfinished. Shift-Enter, Alt-Enter and
+Ctrl-J start a new line, since many terminals cannot tell Shift-Enter from Enter. Up and Down
+go by the rows seen, and so do Home and End, while Ctrl-A and Ctrl-E go by whole lines.
 
-*History* belongs to the application. The field leaves Up on its first line and Down on its
+*History* belongs to the application. The field leaves Up on its first row and Down on its
 last alone, as it does every key it has no use for, so whatever is around it can put another
 text in. A `History` to use for that would keep an entry that was edited and not submitted
 for as long as the browsing lasts, could be searched, and could be kept in a file.

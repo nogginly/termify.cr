@@ -64,6 +64,16 @@ typed that is still between two clusters.
 The position is kept as an offset into the text, and the clusters are worked out when
 needed. A list of clusters would have to be mended by hand after each insertion.
 
+**`Editor` holds the text and the cursor**, and knows nothing of keys or drawing. A deletion is
+"from the cursor to where a movement would end", so both use one table of targets.
+
+**Keys are looked up in a table**, `Editor::KEYS`, of which each control has a copy to change.
+They are the ones shells share. Several terminals on macOS send Alt-B for Option-Left, so each
+form is bound. Ctrl-W goes back to a space, and Alt-Backspace only over letters and digits.
+
+**What is deleted can be put back** with Ctrl-Y, unless it was a single character. Deletions in a
+row count as one. There is one such text for the whole application, as in a shell.
+
 **Scrolling moves as little as it can**, and never leaves more empty room after the text
 than the cursor needs. One column is kept for the cursor after the last character, so a
 field shows one column less of a text that is longer than it.
@@ -215,14 +225,14 @@ of completions is open belongs to the text.
 
 ## Appendix A -- Deliberately unsupported
 
-Not supported           |Why                                                                                                                                    
-------------------------|---------------------------------------------------------------------------------------------------------------------------------------
-Selecting text, and undo|Terminals select with the mouse themselves, and Ctrl-U and Ctrl-K cover starting afresh. Possible later without changing what is there.
-Several lines           |An editor is a different control: it needs a cursor that remembers its column, and scrolling both ways.                                
-Disabling a control     |No use for it so far. A dialog can refuse an answer by staying open.                                                                   
-Dragging the scrollbar  |It shows where the list is. The wheel, Page Up and Page Down move it.                                                                  
-Scrolling sideways      |Text wraps. Code in a view for Markdown will want it.                                                                                  
-Selecting several rows  |No use for it so far. A list of check boxes can be a `Group`.                                                                          
+Not supported           |Why                                                                                                    
+------------------------|-------------------------------------------------------------------------------------------------------
+Selecting text, and undo|Planned, in [SCOPE](../../SCOPE.md). Ctrl-Y puts back what was last deleted.                           
+Several lines           |An editor is a different control: it needs a cursor that remembers its column, and scrolling both ways.
+Disabling a control     |No use for it so far. A dialog can refuse an answer by staying open.                                   
+Dragging the scrollbar  |It shows where the list is. The wheel, Page Up and Page Down move it.                                  
+Scrolling sideways      |Text wraps. Code in a view for Markdown will want it.                                                  
+Selecting several rows  |No use for it so far. A list of check boxes can be a `Group`.                                          
 
 ---
 
@@ -230,7 +240,8 @@ Selecting several rows  |No use for it so far. A list of check boxes can be a `G
 
 **Symptom: a letter meant as a command is typed into a field.** Plain letters belong to
 whatever has the focus, and reach `App#on_event` only if that leaves them alone. An
-application with text fields should bind commands to keys with Ctrl, or to function keys.
+application with text fields should bind commands to keys with Ctrl that are not in
+`Editor::KEYS`, or to function keys. It can also remove a key from the field's `keys`.
 
 **Symptom: a view has a cursor, but none is shown.** It does not have the focus, or
 `#focusable?` is false. Only the focused view is asked.
