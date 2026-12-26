@@ -34,6 +34,17 @@ Spectator.describe Termify::Vision::Label do
     expect({plain, surface[0, 0].style}).to eq({base, base.copy_with(fg: Colorize::ColorANSI::Red)})
   end
 
+  it "goes on in the next row when it wraps" do
+    label = Label.new("one two three", wrap: true)
+    label.bounds = Termify::Vision::Rect.new(0, 0, 6, 3)
+    label.draw(Painter.new(surface))
+    expect({surface.to_s, label.height_for(6), label.height_for(20)}).to eq({"one   \ntwo   \nthree ", 3, 1})
+  end
+
+  it "would like a row for each line when it does not wrap" do
+    expect(Label.new("one two\nthree").height_for(2)).to eq(2)
+  end
+
   it "cannot have the focus" do
     expect(Label.new("a").focusable?).to be_false
   end

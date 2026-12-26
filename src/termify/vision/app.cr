@@ -91,6 +91,7 @@ module Termify::Vision
     # Everything is drawn every time, back to front. `Session#present` sends only
     # the cells that changed.
     private def draw(session : Session) : Nil
+      root.update_layout
       painter = Painter.new(session.surface, theme: theme)
       painter.fill
       root.draw(painter.within(root.bounds))

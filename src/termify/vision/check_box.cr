@@ -39,6 +39,10 @@ module Termify::Vision
       Glyph.width_of(caption)
     end
 
+    def height_for(width : Int32) : Int32?
+      1
+    end
+
     def draw(painter : Painter) : Nil
       style = painter.style("check-box", ticked: ticked?, focused: focused?, pressed: pressed?)
       painter.text(0, 0, caption, style)

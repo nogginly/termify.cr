@@ -153,6 +153,9 @@ Given a theme file, it starts with that. Copy `night.json` and misspell the wind
 background: every window must turn white on magenta, and the mistake must be listed, with
 its line, once the sample has quit.
 
+The text in the window with 漢字 must wrap again as that window is resized, and never
+through a wide character.
+
 The Download bar is moved by another fiber. It must keep moving behind a dialog, during
 a drag, and while a window is being arranged.
 

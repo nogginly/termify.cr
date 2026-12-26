@@ -40,8 +40,24 @@ module Termify::Vision
       nil
     end
 
-    # Called after the size changes. A group places its children here.
+    # Called after the size changes. A group places its children here, and is also
+    # called when one of them would like another height.
     def layout : Nil
+    end
+
+    # The rows this view would like when it is *width* columns wide, or nil when it has no
+    # wish and takes what it is given. The group around it decides.
+    #
+    # It is asked before every frame, so remember an answer that is slow to work out: see
+    # `Memo`. A view whose content decides its height, such as text that wraps, should
+    # define this. So should a group, from the heights of its children.
+    def height_for(width : Int32) : Int32?
+      nil
+    end
+
+    # Lay out every group in which something would like another height than before. `App`
+    # calls this before each frame. Call it yourself to draw views without an `App`.
+    def update_layout : Nil
     end
 
     # Called after this view gains or loses the focus. To draw the difference,

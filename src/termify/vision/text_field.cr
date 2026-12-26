@@ -87,6 +87,10 @@ module Termify::Vision
       true
     end
 
+    def height_for(width : Int32) : Int32?
+      1
+    end
+
     def layout : Nil
       scroll_to_caret
     end

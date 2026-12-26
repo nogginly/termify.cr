@@ -21,9 +21,12 @@ else.
 
 **Each has a section in the theme**, registered with looks that need no colours.
 
-A `Label` is the least of them: lines of text that take no input. It does not wrap, because
-that would make its height depend on its width, and the group around it has to place it
-before either is known.
+A `Label` is the least of them: lines of text that take no input. It wraps only when asked,
+because it is then as high as its width makes it, and the group around it must place it by
+[`height_for`](./windowing.md#1-a-tree-of-views).
+
+`Wrap` breaks rows after spaces, and on either side of a wide character. It does not know
+the finer rules of Unicode, such as which marks may not begin a line in Japanese.
 
 ---
 

@@ -57,16 +57,18 @@ the keys with the view that opened it. A pull-down list and completion both need
 
 **A pull-down list.** One row that opens a `List`, and closes when a row is clicked.
 
-**Sizes that follow content.** A view says how high it would like to be at a given width, and
-the group around it decides. A least and a greatest height, and width, belong to the view
-that scrolls, so that anything put in one gets them: it is as high as its content between the
-two, and scrolls beyond the greatest. This is AWT's preferred, minimum and maximum size, with
-the limits in one place.
+**A view that scrolls**, `ScrollView`, around content of any kind. A least and a greatest
+height belong to it, so that anything put in one gets them: it is as high as its content
+between the two, and scrolls beyond the greatest. What is known from trying it:
 
-To settle: how a group learns that a view wants another size. A view could tell it, as with
-`invalidate` in AWT. Or everything could be laid out before each frame, as everything is
-drawn, with nothing to tell or forget. `List#layout` brings the selected row back into view,
-so as it is that would undo scrolling with the wheel.
+- The bar always has a column of its own. Text asked for its height both with and without one
+  is measured twice for every frame, and wraps again when the bar appears.
+- It brings the focused view into sight when the focus or the cursor has moved since the last
+  frame. So neither that view nor the router knows of scrolling, and a user who has scrolled
+  away stays there until they type.
+- A view with nowhere left to scroll must leave the wheel alone, for the one around it.
+  `List` does not yet.
+- It can follow its end as content is added, for as long as it is at the end.
 
 **A text field of several lines, fit for a prompt.** `TextArea`, with completion and history
 that attach to it, or to a `TextField`, rather than being built into either. The model is
@@ -98,8 +100,7 @@ for as long as the browsing lasts, could be searched, and could be kept in a fil
 
 *Highlighting* gives styles for parts of the text, and not text with escape sequences in it.
 
-This needs a popup, sizes that follow content, and the first step of the view for Markdown,
-which is scrolling.
+This needs a popup, and the view that scrolls.
 
 **A view for Markdown**, `MarkdownView`, in its own `require "termify/vision/markdown"`, so
 that applications without it do not load tablo and tartrazine.
@@ -112,8 +113,7 @@ break wide tables, and leave nothing for a Copy button to copy.
 So take the part that recognises blocks out of `Renderer`, and give it two outputs: the
 streaming one there is now, and blocks for a view. One grammar then serves both. In steps:
 
-1. A view that scrolls content of any kind, with a least and a greatest size, sharing its
-   scrollbar with `List`.
+1. The view that scrolls, above.
 2. The split, with nothing changed for `render_markdown`.
 3. The view. Rows are laid out to its width and kept for each block, and laid out again
    when the width changes. Styles are looked up as they are drawn, so that changing the
