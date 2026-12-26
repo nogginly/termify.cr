@@ -166,7 +166,8 @@ crystal run samples/vision/windows.cr -- samples/vision/night.json
 
 ### `samples/vision/fields`
 
-Three text fields in a window. The terminal's cursor must be in the focused one, move by
+Three text fields in a window. The terminal's cursor must be a bar, and as it was before once the
+program has quit, or is stopped with Ctrl-Z. It must be in the focused one, move by
 whole characters over the wide text and the combined emoji, and follow the window as it is
 dragged. Enter opens a dialog, which must hide the cursor until it closes. The narrow
 field must scroll.

@@ -76,6 +76,12 @@ Spectator.describe Termify::Vision::Session do
                                "\e[?2004l\e[<u\e[?25h\e[?1049l")
   end
 
+  it "shapes the cursor for as long as it has the screen" do
+    output = IO::Memory.new
+    Session.open(SessionTerminal.new(output: output), trap_signals: false, cursor: :bar) { }
+    expect(output.to_s.scan(/\e\[(?:\?1049[hl]|\d q)/).map(&.[0])).to eq(["\e[?1049h", "\e[6 q", "\e[0 q", "\e[?1049l"])
+  end
+
   it "keeps the input raw for the whole session and restores it on close" do
     term = SessionTerminal.new
     during = Session.open(term, trap_signals: false) { {term.raw_entered, term.raw_restored} }

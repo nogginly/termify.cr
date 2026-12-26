@@ -37,12 +37,16 @@ module Termify::Vision
     # Yield an app for *root* to be set up, then run it on *terminal* until
     # `#quit`, with the looks in *theme*. The terminal is not touched before the
     # block returns. See `Session.open` for the other arguments.
+    #
+    # The cursor is a bar, since in text it stands between two characters. Give
+    # `ANSI::Cursor::Shape::Terminal` as *cursor* to keep the one the user has set.
     def self.run(root : View, terminal : Terminal = Terminal.new, trap_signals : Bool = true,
                  mouse : MouseTracking = MouseTracking::Drag, control_keys : Bool = true,
-                 theme : Theme = Theme::DEFAULT, & : App ->) : Nil
+                 theme : Theme = Theme::DEFAULT,
+                 cursor : ANSI::Cursor::Shape = ANSI::Cursor::Shape::BlinkingBar, & : App ->) : Nil
       app = new(root, theme)
       yield app
-      Session.open(terminal, trap_signals, mouse, control_keys) { |session| app.run(session) }
+      Session.open(terminal, trap_signals, mouse, control_keys, cursor) { |session| app.run(session) }
     end
 
     # Call the block with every event that no view handled.

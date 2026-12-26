@@ -44,7 +44,13 @@ place it, and two of them would need a rule.
 
 **It is the terminal's own cursor** and not a cell drawn in reverse. Input methods for
 Chinese, Japanese and Korean open their window beside it, and so do some screen readers
-and magnifiers. It also looks as the user has set it to.
+and magnifiers.
+
+**It is a bar**, since it stands between two characters. A block on the one after it hides that:
+Shift-Left with the block on a letter selects the letter before, which looks wrong and is right.
+The shape is for the whole session, as every view that has a cursor so far edits text. It replaces
+what the user has set, so `App.run` can be given `cursor: :terminal`, or another shape. The user's
+own comes back whenever the screen is given back.
 
 **It is hidden where the view is cut off**, by the edge of anything around it. Another
 view on top is not considered: the window in focus has none above it.
@@ -276,6 +282,13 @@ keeps every key it has no use for, so `App#on_event` does not get it.
 whatever has the focus, and reach `App#on_event` only if that leaves them alone. An
 application with text fields should bind commands to keys with Ctrl that are not in
 `Editor::KEYS`, or to function keys. It can also remove a key from the field's `keys`.
+
+**Symptom: the cursor is still a block in a text field.** The terminal, or tmux for it, does not
+have the sequence for shapes, DECSCUSR. Nothing else is affected.
+
+**Symptom: in tmux, the cursor is a steady block after the program has quit.** The user's own shape
+was asked for, and tmux sends what the terminal's description has for that, which is often a block.
+This in `.tmux.conf` corrects it: `set -as terminal-overrides ',*:Se=\E[0 q'`.
 
 **Symptom: a view has a cursor, but none is shown.** It does not have the focus, or
 `#focusable?` is false. Only the focused view is asked.

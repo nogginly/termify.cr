@@ -97,6 +97,12 @@ Spectator.describe Termify::ANSI::Cursor do
     end
   end
 
+  describe ".shape" do
+    it "returns the sequence for a shape, and for the terminal's own" do
+      expect({Termify::ANSI::Cursor.shape(:bar), Termify::ANSI::Cursor.shape(:terminal)}).to eq({"\e[6 q", "\e[0 q"})
+    end
+  end
+
   describe ".show" do
     it "returns the show sequence" do
       expect(Termify::ANSI::Cursor.show).to eq("\e[?25h")
