@@ -3,6 +3,7 @@ require "../../../src/termify/vision"
 
 private alias Attr = Termify::Vision::Style::Attr
 private alias Desktop = Termify::Vision::Desktop
+private alias Editing = Termify::Vision::Editing
 private alias EventRouter = Termify::Vision::EventRouter
 private alias Group = Termify::Vision::Group
 private alias Key = Termify::Vision::Key
@@ -16,16 +17,21 @@ private alias TextField = Termify::Vision::TextField
 private alias View = Termify::Vision::View
 private alias Window = Termify::Vision::Window
 
-private LEFT      = Key.new(Key::Name::Left)
-private RIGHT     = Key.new(Key::Name::Right)
-private HOME      = Key.new(Key::Name::Home)
-private FINISH    = Key.new(Key::Name::End)
-private BACKSPACE = Key.new(Key::Name::Backspace)
-private DELETE    = Key.new(Key::Name::Delete)
-private ENTER     = Key.new(Key::Name::Enter)
+private LEFT          = Key.new(Key::Name::Left)
+private RIGHT         = Key.new(Key::Name::Right)
+private HOME          = Key.new(Key::Name::Home)
+private FINISH        = Key.new(Key::Name::End)
+private BACKSPACE     = Key.new(Key::Name::Backspace)
+private DELETE        = Key.new(Key::Name::Delete)
+private ALT_BACKSPACE = Key.new(Key::Name::Backspace, Modifiers::Alt)
+private ENTER         = Key.new(Key::Name::Enter)
 
 private def ctrl(char : Char) : Key
   Key.new(char, Modifiers::Ctrl)
+end
+
+private def alt(char : Char) : Key
+  Key.new(char, Modifiers::Alt)
 end
 
 # Can have the focus, and has no cursor.
@@ -123,6 +129,110 @@ Spectator.describe Termify::Vision::TextField do
       expect(field.text).to eq("abc1 2 34")
       field.text = "x\ny"
       expect(field.text).to eq("x y")
+    end
+  end
+
+  it "has the control keys of a shell for single characters" do
+    press(ctrl('b'), ctrl('b'), ctrl('d'))
+    expect(field.text).to eq("ac")
+    press(ctrl('f'), ctrl('h'))
+    expect(field.text).to eq("a")
+  end
+
+  describe "words" do
+    # The text with a bar where the cursor is, after each press of the key.
+    def presses(key : Key, count : Int32) : Array(String)
+      Array.new(count) do
+        field.handle(key)
+        caret = show(40).last
+        "#{field.text[0, caret]}|#{field.text[caret..]}"
+      end
+    end
+
+    it "are runs of letters and digits, to the left" do
+      field.text = "cp src/main2.cr  "
+      expect(presses(alt('b'), 5)).to eq([
+        "cp src/main2.|cr  ", "cp src/|main2.cr  ", "cp |src/main2.cr  ",
+        "|cp src/main2.cr  ", "|cp src/main2.cr  ",
+      ])
+    end
+
+    it "end where they do, to the right" do
+      field.text = " cp src/main2 --"
+      press(HOME)
+      expect(presses(alt('f'), 5)).to eq([
+        " cp| src/main2 --", " cp src|/main2 --", " cp src/main2| --",
+        " cp src/main2 --|", " cp src/main2 --|",
+      ])
+    end
+
+    it "are deleted one at a time, or back to a space" do
+      field.text = "cp src/main.cr"
+      expect(presses(ALT_BACKSPACE, 2)).to eq(["cp src/main.|", "cp src/|"])
+      field.text = "cp src/main.cr "
+      expect(presses(ctrl('w'), 3)).to eq(["cp |", "|", "|"])
+      field.text = "cp src/main.cr"
+      press(HOME)
+      expect(presses(alt('d'), 2)).to eq(["| src/main.cr", "|/main.cr"])
+    end
+
+    it "keep their accents, and may be in any script" do
+      field.text = "x cafe\u0301 漢字"
+      press(ALT_BACKSPACE)
+      expect(field.text).to eq("x cafe\u0301 ")
+      press(ALT_BACKSPACE)
+      expect(field.text).to eq("x ")
+    end
+
+    it "have every key that terminals send for them" do
+      left = [Key.new(Key::Name::Left, Modifiers::Alt), Key.new(Key::Name::Left, Modifiers::Ctrl), alt('b')]
+      expect(left.map { |key| field.text = "ab cd"; presses(key, 1) }.uniq!).to eq([["ab |cd"]])
+      gone = [ALT_BACKSPACE, Key.new(Key::Name::Backspace, Modifiers::Ctrl), Key.new('h', Modifiers::Alt | Modifiers::Ctrl)]
+      expect(gone.map { |key| field.text = "ab cd"; presses(key, 1) }.uniq!).to eq([["ab |"]])
+    end
+  end
+
+  describe "putting back" do
+    it "inserts what was last deleted, and may be repeated" do
+      field.text = "one two"
+      press(ALT_BACKSPACE, HOME, ctrl('y'), ctrl('y'))
+      expect(field.text).to eq("twotwoone ")
+    end
+
+    it "joins deletions that follow one another, in the order of the text" do
+      field.text = "one two three"
+      press(ALT_BACKSPACE, ALT_BACKSPACE, ctrl('y'))
+      expect(field.text).to eq("one two three")
+      press(alt('b'), ctrl('w'), alt('d'), ctrl('y'))
+      expect(field.text).to eq("one two three")
+    end
+
+    it "starts again after anything else" do
+      field.text = "one two three"
+      press(ALT_BACKSPACE, LEFT, RIGHT, ALT_BACKSPACE, ctrl('k'), ctrl('y'))
+      expect(field.text).to eq("one two ")
+    end
+
+    it "leaves out single characters, and deletions of nothing" do
+      field.text = "one two"
+      press(ALT_BACKSPACE, BACKSPACE, ctrl('k'), ctrl('y'))
+      expect(field.text).to eq("onetwo")
+    end
+
+    it "works from one field to another" do
+      other = TextField.new("moved")
+      other.handle(ctrl('u'))
+      press(ctrl('y'))
+      expect({other.text, field.text}).to eq({"", "abcmoved"})
+    end
+  end
+
+  describe "#keys" do
+    it "can be changed for one field alone" do
+      field.keys.delete(ctrl('d'))
+      field.keys[ctrl('x')] = Editing::DeleteToStart
+      expect({field.handle(ctrl('d')), field.handle(ctrl('x')), field.text}).to eq({false, true, ""})
+      expect(TextField.new("abc").handle(ctrl('x'))).to be_false
     end
   end
 

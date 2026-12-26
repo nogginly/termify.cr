@@ -1,3 +1,4 @@
+require "./editor"
 require "./view"
 
 module Termify::Vision
@@ -13,43 +14,20 @@ module Termify::Vision
   # ```
   #
   # The cursor moves by whole characters as they are seen, and Backspace and Delete
-  # remove them whole, however many code points they are made of. Besides the usual
-  # keys, Ctrl-A and Ctrl-E go to the start and end, and Ctrl-U and Ctrl-K delete
-  # all that is before the cursor or after it.
+  # remove them whole, however many code points they are made of. The keys are those
+  # of `Editor::KEYS`, and can be changed for one field:
+  #
+  # ```
+  # name.keys.delete(Termify::Vision::Key.new('d', :ctrl))
+  # ```
   #
   # Its looks are the theme's section `text-field`, with the state `focused`.
   class TextField < View
-    private enum Action
-      Left
-      Right
-      Start
-      Finish
-      DeleteBefore
-      DeleteAfter
-      DeleteToStart
-      DeleteToFinish
-      Submit
-    end
+    # What each key does here. A key that is not in it, and is not a plain character,
+    # is left to the views around this one.
+    getter keys : Hash(Key, Editing) = Editor::KEYS.dup
 
-    private ACTIONS = {
-      Key.new(Key::Name::Left)      => Action::Left,
-      Key.new(Key::Name::Right)     => Action::Right,
-      Key.new(Key::Name::Home)      => Action::Start,
-      Key.new('a', Modifiers::Ctrl) => Action::Start,
-      Key.new(Key::Name::End)       => Action::Finish,
-      Key.new('e', Modifiers::Ctrl) => Action::Finish,
-      Key.new(Key::Name::Backspace) => Action::DeleteBefore,
-      Key.new(Key::Name::Delete)    => Action::DeleteAfter,
-      Key.new('u', Modifiers::Ctrl) => Action::DeleteToStart,
-      Key.new('k', Modifiers::Ctrl) => Action::DeleteToFinish,
-      Key.new(Key::Name::Enter)     => Action::Submit,
-    }
-
-    getter text : String
-
-    # Where the cursor is in `text`, counted in `Char`s. Always between two whole
-    # characters, or at an end.
-    @caret : Int32
+    @editor : Editor
 
     # How many columns of the text are hidden beyond the left edge.
     @scroll = 0
@@ -60,14 +38,16 @@ module Termify::Vision
     # Line breaks and tabs in *text* become spaces, and other control characters
     # are dropped, here and in whatever is typed or pasted.
     def initialize(text : String = "")
-      @text = single_line(text)
-      @caret = @text.size
+      @editor = Editor.new(text)
+    end
+
+    def text : String
+      @editor.text
     end
 
     # Replace the text, and put the cursor after it. Does not call `#on_change`.
     def text=(text : String) : String
-      @text = single_line(text)
-      @caret = @text.size
+      @editor.text = text
       scroll_to_caret
       text
     end
@@ -102,23 +82,23 @@ module Termify::Vision
     end
 
     def cursor : {Int32, Int32}?
-      {Glyph.width_of(text[0, @caret]) - @scroll, 0}
+      {caret_column - @scroll, 0}
     end
 
     def handle(event : Event) : Bool
       case event
       when Key   then key(event)
-      when Paste then insert(event.text)
+      when Paste then edit(&.insert(event.text))
       when Mouse then press(event)
       else            false
       end
     end
 
     private def key(key : Key) : Bool
-      if action = ACTIONS[key]?
-        act(action)
+      if action = keys[key]?
+        action.submit? ? submit : edit(&.act(action))
       elsif key.modifiers.none? && (char = key.code.as?(Char))
-        insert(char.to_s)
+        edit(&.insert(char.to_s))
       else
         false
       end
@@ -126,18 +106,12 @@ module Termify::Vision
 
     # Handled even when there is nothing to move over or delete, so that the key
     # does not go on to do something else.
-    private def act(action : Action) : Bool
-      case action
-      in .left?             then move_to(stop_before)
-      in .right?            then move_to(stop_after)
-      in .start?            then move_to(0)
-      in .finish?           then move_to(text.size)
-      in .delete_before?    then delete(stop_before, @caret)
-      in .delete_after?     then delete(@caret, stop_after)
-      in .delete_to_start?  then delete(0, @caret)
-      in .delete_to_finish? then delete(@caret, text.size)
-      in .submit?           then submit
-      end
+    private def edit(& : Editor ->) : Bool
+      before = text
+      yield @editor
+      scroll_to_caret
+      @on_change.try(&.call(text)) unless text == before
+      true
     end
 
     private def submit : Bool
@@ -152,48 +126,12 @@ module Termify::Vision
       return false unless event.action.press? && event.button.left?
 
       column = event.x + @scroll
-      move_to(stops.reverse.find(0) { |stop| Glyph.width_of(text[0, stop]) <= column })
+      stop = @editor.stops.reverse.find(0) { |place| Glyph.width_of(text[0, place]) <= column }
+      edit(&.caret=(stop))
     end
 
-    private def move_to(caret : Int32) : Bool
-      @caret = caret
-      scroll_to_caret
-      true
-    end
-
-    # What is inserted can join the characters on either side, as an accent does, so
-    # the cursor goes to the first place after it that is still between two.
-    private def insert(string : String) : Bool
-      string = single_line(string)
-      after = @caret + string.size
-      change("#{text[0, @caret]}#{string}#{text[@caret..]}", after)
-    end
-
-    private def delete(from : Int32, to : Int32) : Bool
-      change("#{text[0, from]}#{text[to..]}", from)
-    end
-
-    private def change(text : String, caret : Int32) : Bool
-      changed = text != @text
-      @text = text
-      move_to(stops.find(text.size) { |stop| stop >= caret })
-      @on_change.try(&.call(text)) if changed
-      true
-    end
-
-    # Every place the cursor can be, in order.
-    private def stops : Array(Int32)
-      stops = [0]
-      text.each_grapheme { |grapheme| stops << stops.last + grapheme.to_s.size }
-      stops
-    end
-
-    private def stop_before : Int32
-      stops.reverse.find(0) { |stop| stop < @caret }
-    end
-
-    private def stop_after : Int32
-      stops.find(text.size) { |stop| stop > @caret }
+    private def caret_column : Int32
+      Glyph.width_of(text[0, @editor.caret])
     end
 
     # Scroll as little as brings the cursor into view, and leave no more room after
@@ -202,21 +140,9 @@ module Termify::Vision
       width = bounds.width
       return if width.zero?
 
-      column = Glyph.width_of(text[0, @caret])
+      column = caret_column
       longest = Math.max(Glyph.width_of(text) + 1 - width, 0)
       @scroll = @scroll.clamp(column + 1 - width, column).clamp(0, longest)
-    end
-
-    private def single_line(string : String) : String
-      String.build do |line|
-        string.each_char do |char|
-          if char.in?('\n', '\t')
-            line << ' '
-          elsif !Glyph.control?(char)
-            line << char
-          end
-        end
-      end
     end
   end
 end

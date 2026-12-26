@@ -8,6 +8,9 @@ include Termify::Vision
 #   left, right      move by whole characters; Home and End, or Ctrl-A and Ctrl-E,
 #                    go to the ends
 #   Ctrl-U, Ctrl-K   delete to the start or the end
+#   Alt-B, Alt-F     move by words, and so do the arrows with Alt or Ctrl
+#   Alt-Backspace    delete a word, and Alt-D the next. Ctrl-W deletes back to a space
+#   Ctrl-Y           put back what was deleted, here or in another field
 #   click            put the cursor there
 #   space, down      open the list of sizes, in its field. Enter, space or a click picks
 #                    one, Escape keeps the old one, and so does going elsewhere

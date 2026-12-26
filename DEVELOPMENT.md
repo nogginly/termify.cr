@@ -15,7 +15,7 @@ Command                             |Description
 `ops build-debug` (or `build`, `bd`)|Make a debug build of `benchmark` sample, in `bin/debug` folder.                  
 `ops build-release` (or `br`)       |Make a release / production build of `benchmark` sample,  in `bin/release` folder.
 `ops lint`                          |Run `ameba` on the source code                                                    
-`ops test`                          |Run `crystal spec`, check the Vision skill, lint, and build the samples            
+`ops test`                          |Run `crystal spec`, check the Vision skill, lint, and build the samples           
 `ops test_skill`                    |Check that the examples in the Vision skill compile                               
 `ops clean`                         |Remove debug and release build files                                              
 `ops wipe`                          |In addition to cleaning, remove all compiler caches                               
@@ -170,6 +170,10 @@ Three text fields in a window. The terminal's cursor must be in the focused one,
 whole characters over the wide text and the combined emoji, and follow the window as it is
 dragged. Enter opens a dialog, which must hide the cursor until it closes. The narrow
 field must scroll.
+
+Alt-B, Alt-F and the arrows with Alt or Ctrl must move by words in the narrow field,
+Alt-Backspace and Ctrl-W delete them, and Ctrl-Y put them back, in another field too. On macOS
+the terminal must be set to send Option as Alt or Esc.
 
 The list of sizes must open over what is beneath it, and above its field once the window has
 been dragged to the bottom. A press elsewhere closes it, and returning does not open it.
