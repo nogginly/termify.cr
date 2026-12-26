@@ -131,6 +131,9 @@ every time, so there is no other step.
 
 ## 5. Theme files
 
+Theme files are JSON, because a schema can then check one in the editor, and because it
+leaves no doubt about how a value is read, as YAML and INI do.
+
 `Theme#load` lays a JSON file over a theme, one property at a time, so a file that sets
 only a background keeps the text colour the application chose. `Theme#set` replaces a
 whole section instead, because code that sets one says all it means to.

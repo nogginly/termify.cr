@@ -138,10 +138,10 @@ plausible number: a vacuous benchmark is a spec that passes for the wrong reason
 
 `Style` must carry a **default-colour value**, not just a palette index. The
 prototype defaulted to black on white with no way to say "leave the terminal's own
-background alone", which any partial-screen use needs. This also made its
-truecolor path faintly absurd -- converting a 256-index to approximate RGB can
-never carry more information than the palette it came from. Either `Color` gains
-a variant type (default, indexed, RGB) or the truecolor path goes.
+background alone", which any partial-screen use needs. `ANSI::Color` already covers it:
+`Colorize::ColorANSI::Default` is the terminal's own, and `Color256` and `ColorRGB` the
+rest. A terminal without truecolor gets the nearest of the 256 palette colours for an RGB
+one. `SgrState` does that as it emits, so cells keep the colour that was asked for.
 
 ---
 
