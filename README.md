@@ -157,7 +157,7 @@ changed since the last one. `next_event` returns keys, pastes, resizes and, with
 
 On top of that, `App.run` runs a tree of views: components that draw themselves and
 handle events, overlapping windows that can be moved and resized, modal dialogs, themes,
-and controls such as text fields, buttons and lists.
+and controls such as text fields and areas, buttons and lists.
 
 See [`samples/vision`](./samples/vision) for a demo of each part, among them
 [`windows`](./samples/vision/windows.cr) and [`files`](./samples/vision/files.cr).

@@ -56,21 +56,15 @@ there for it. Best done with the view for Markdown.
 
 **Symbols in a theme**, such as the `x` of a check box, once somebody needs them.
 
-**A text field of several lines, fit for a prompt.** `TextArea`, with completion and history
-that attach to it, or to a `TextField`, rather than being built into either. The model is
-[I3oris/reply](https://github.com/I3oris/reply), a line reader for REPLs. It draws on the
-terminal itself, measures text by its number of characters, and is extended by subclassing,
-so its behaviour is worth taking and its code is not.
+**Completion and history for a prompt**, attached to a `TextArea` or a `TextField` rather than
+built into either. The model is [I3oris/reply](https://github.com/I3oris/reply), a line reader
+for REPLs. It draws on the terminal itself, measures text by its number of characters, and is
+extended by subclassing, so its behaviour is worth taking and its code is not.
 
-*Editing.* `Editor` has what is shared with `TextField`, and needs to learn about lines. Enter
-submits, unless the application says that the text is unfinished. Shift-Enter, Alt-Enter and
-Ctrl-J start a new line, since many terminals cannot tell Shift-Enter from Enter. Up and Down
-go by the rows seen, and so do Home and End, while Ctrl-A and Ctrl-E go by whole lines.
-
-*History* belongs to the application. The field leaves Up on its first row and Down on its
-last alone, as it does every key it has no use for, so whatever is around it can put another
-text in. A `History` to use for that would keep an entry that was edited and not submitted
-for as long as the browsing lasts, could be searched, and could be kept in a file.
+*History* belongs to the application. A `TextArea` leaves Up in its first row and Down in its
+last alone, so whatever is around it can put another text in, as `samples/vision/prompt.cr`
+does in a few lines. A `History` to use for that would also keep an entry that was edited and
+not submitted for as long as the browsing lasts, could be searched, and could be kept in a file.
 
 *Completion* comes from several sources, tried in turn. The first uses are `/` for commands,
 `./` for files and folders, and `!` for macros, each followed by Tab.
@@ -86,6 +80,12 @@ for as long as the browsing lasts, could be searched, and could be kept in a fil
   with the answer dropped if the text has changed since.
 
 *Highlighting* gives styles for parts of the text, and not text with escape sequences in it.
+
+**Layouts that adapt to the size.** Views are placed by hand, in `Group#layout`. AWT has layout
+managers for a container, such as `BorderLayout` and `GridBagLayout`. Turbo Vision has flags on
+each view, `growMode`, that tie its edges to those of its owner. What there is to build on:
+`View#height_for` says how high a view would like to be at a width, and nothing yet says how
+wide it would like to be. To explore, starting from the layouts that the samples do by hand.
 
 **A view for Markdown**, `MarkdownView`, in its own `require "termify/vision/markdown"`, so
 that applications without it do not load tablo and tartrazine.

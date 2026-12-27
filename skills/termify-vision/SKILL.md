@@ -106,6 +106,7 @@ end
 |---|---|---|---|
 | `Label` | `Label.new("one\ntwo")`, `Label.new(long, wrap: true)` | | `text`, `width`, `height` |
 | `TextField` | `TextField.new("text")` | `on_change { \|text\| }`, `on_submit { \|text\| }` | `text`, `keys` |
+| `TextArea` | `ScrollView.new(TextArea.new, max_height: 6)` | as `TextField` | as `TextField`. Several lines, as high as its text |
 | `Button` | `Button.new("Save")` | `on_press { }` | `label`, `width` |
 | `CheckBox` | `CheckBox.new("Wrap", ticked: true)` | `on_change { \|ticked\| }` | `ticked?`, `ticked=`, `width` |
 | `List(T)` | `List(Item).new(items) { \|item\| item.name }` | `on_select { \|item\| }`, `on_choose { \|item\| }` | `items`, `selected`, `selected_index`, `select_row(index)` |
@@ -149,7 +150,9 @@ another key. Plain letters are typed into a focused `TextField`: in an app that 
 one, use Ctrl or function keys for commands. A focused `TextField` also takes Ctrl with
 `a b d e f h k u w y`, Ctrl-X while text is selected, and Alt with `b d f w`: avoid those, or
 free one with `field.keys.delete(Key.new('d', :ctrl))`. Ctrl-C quits and Ctrl-Z suspends by
-themselves. Selecting, copying and pasting in a `TextField` need no code.
+themselves. Selecting, copying and pasting in a `TextField` need no code. A `TextArea` takes
+Ctrl with `j n p` as well. In one, Enter submits, and Shift-Enter, Alt-Enter or Ctrl-J starts a
+new line.
 
 ## Mistakes that are easy to make
 

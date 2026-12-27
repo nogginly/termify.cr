@@ -113,6 +113,30 @@ would show how wide it is.
 
 ---
 
+### Several lines
+
+`TextArea` and `TextField` are both a `TextInput`, which has the keys, the mouse and the
+selection. What differs is how the text is laid out.
+
+**A `TextArea` is as high as its text**, and a `ScrollView` around it limits that and scrolls. So
+there is one thing that scrolls, and a prompt that grows is only a group that asks for its
+height. It tells the groups around it when its cursor moves, so that the row stays in sight.
+
+**Each place in the text belongs to one row.** Where a long line goes on, the place after the last
+character of a row is also the one before the first of the next, and it counts as the latter. So
+End stops before the last character of such a row, which is nearly always the space it broke at.
+
+**One column is kept for the cursor**, as in a field. Text then never wraps because of the
+cursor alone.
+
+**Shift-Enter is not the only key for a new line**, as most terminals without CSI u send a plain
+Enter for it, which submits. Alt-Enter works where Alt does, and Ctrl-J everywhere.
+
+**Up in the first row and Down in the last are left alone**, as Ctrl-R is, so that history can be
+the business of whatever is around the prompt.
+
+---
+
 ## 4. Buttons and check boxes
 
 Both are `Pressable`, which has what they share and can be extended for another.

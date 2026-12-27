@@ -1,0 +1,206 @@
+require "./editor"
+require "./view"
+
+module Termify::Vision
+  Theme.register("text-selection", Look.new(reverse: true))
+
+  # What controls that edit text have in common: `TextField` for one line, and
+  # `TextArea` for several.
+  #
+  # The cursor moves by whole characters as they are seen, and Backspace and Delete
+  # remove them whole, however many code points they are made of. The keys are those
+  # of `Editor::KEYS`, and can be changed for one control:
+  #
+  # ```
+  # name.keys.delete(Termify::Vision::Key.new('d', :ctrl))
+  # ```
+  #
+  # Shift with a key that moves the cursor selects text, and so does dragging, which
+  # copies it when the button is released, unless `Editor.copy_on_release?` is false.
+  # The selection ends when the control loses the focus. It has the look of the theme's
+  # section `text-selection`.
+  abstract class TextInput < View
+    # What each key does here. A key that is not in it, and is not a plain character,
+    # is left to the views around this one, and so is one with no use here.
+    getter keys : Hash(Key, Editing) = Editor::KEYS.dup
+
+    @editor : Editor
+
+    # The place before the character that the mouse was pressed on.
+    @pressed = 0
+
+    # Where on the screen the mouse last was while its button was down.
+    @pointer : {Int32, Int32} = {0, 0}
+
+    @on_change : Proc(String, Nil)? = nil
+    @on_submit : Proc(String, Nil)? = nil
+
+    def initialize(@editor : Editor)
+    end
+
+    # The place before the character at this position, or after the last in its row.
+    private abstract def stop_at(x : Int32, y : Int32) : Int32
+
+    # Whether *action* can do something here. When it cannot, its key is left alone.
+    private abstract def uses?(action : Editing) : Bool
+
+    def text : String
+      @editor.text
+    end
+
+    # Replace the text, and put the cursor after it. Does not call `#on_change`.
+    def text=(text : String) : String
+      @editor.text = text
+      caret_moved
+      text
+    end
+
+    # Insert *text* at the cursor, or in place of what is selected, as if pasted.
+    def insert(text : String) : Nil
+      edit(&.insert(text))
+    end
+
+    # Call the block with the text each time the user changes it.
+    def on_change(&block : String ->) : Nil
+      @on_change = block
+    end
+
+    # Call the block with the text when Enter is pressed. Without a block, Enter is
+    # left to the views around this one.
+    def on_submit(&block : String ->) : Nil
+      @on_submit = block
+    end
+
+    def focusable? : Bool
+      true
+    end
+
+    def focus_changed(focused : Bool) : Nil
+      @editor.deselect unless focused
+    end
+
+    def handle(event : Event) : Bool
+      case event
+      when Key   then key(event)
+      when Paste then edit(&.insert(event.text))
+      when Mouse then mouse(event)
+      else            false
+      end
+    end
+
+    # Called after the text or the place of the cursor in it may have changed.
+    private def caret_moved : Nil
+    end
+
+    # Move the cursor as *action* says, and with *selecting* select what it moves over.
+    private def move(action : Editing, selecting : Bool) : Bool
+      selecting ? edit(&.select(action)) : edit(&.act(action))
+    end
+
+    private def key(key : Key) : Bool
+      if action = keys[key]?
+        uses?(action) && act(action)
+      elsif action = shifted(key)
+        move(action, selecting: true)
+      elsif key.modifiers.none? && (char = key.code.as?(Char))
+        edit(&.insert(char.to_s))
+      else
+        false
+      end
+    end
+
+    private def act(action : Editing) : Bool
+      case action
+      when .submit? then submit
+      when .copy?   then copy_selection
+      when .cut?    then copy_selection && edit(&.act(action))
+      when .moves?  then move(action, selecting: false)
+      else               edit(&.act(action))
+      end
+    end
+
+    # The movement by which *key*, which has Shift, selects.
+    private def shifted(key : Key) : Editing?
+      return unless key.modifiers.shift?
+      action = keys[Key.new(key.code, key.modifiers & ~Modifiers::Shift)]?
+      action if action.try(&.moves?)
+    end
+
+    # False when nothing is selected, so that the key is left to the views around.
+    private def copy_selection : Bool
+      selected = @editor.selected_text
+      return false unless selected
+      copy(selected)
+      true
+    end
+
+    # Handled even when there is nothing to move over or delete, so that the key
+    # does not go on to do something else.
+    private def edit(& : Editor ->) : Bool
+      before = text
+      yield @editor
+      caret_moved
+      @on_change.try(&.call(text)) unless text == before
+      true
+    end
+
+    private def submit : Bool
+      block = @on_submit
+      return false unless block
+      block.call(text)
+      true
+    end
+
+    # A press puts the cursor, and dragging from there selects.
+    private def mouse(event : Mouse) : Bool
+      return false unless event.button.left?
+
+      case event.action
+      when .press?   then press(event)
+      when .drag?    then drag(event)
+      when .release? then release(event)
+      else                false
+      end
+    end
+
+    private def press(event : Mouse) : Bool
+      @pointer = on_screen(event)
+      @pressed = stop_at(event.x, event.y)
+      edit(&.caret=(@pressed))
+    end
+
+    # Select from the character pressed on to the one the pointer is on, both included:
+    # a terminal says which character that is, and not between which two. Nothing is
+    # selected until the pointer has left the first.
+    private def drag(event : Mouse) : Bool
+      @pointer = on_screen(event)
+      stop = stop_at(event.x, event.y)
+      return true if stop == @pressed && @editor.selection.nil?
+
+      if stop < @pressed
+        edit(&.select_between(past(@pressed), stop))
+      else
+        edit(&.select_between(@pressed, past(stop)))
+      end
+    end
+
+    # The place after the character at *stop*. At the end of a line there is none under the
+    # pointer, and the line break is not taken for one.
+    private def past(stop : Int32) : Int32
+      text[stop]? == '\n' ? stop : @editor.stop_after(stop)
+    end
+
+    # The button can be released on a character that no drag was reported for. Where one
+    # was, dragging again could go further, as the text may have scrolled since.
+    private def release(event : Mouse) : Bool
+      drag(event) unless on_screen(event) == @pointer
+      copy_selection if Editor.copy_on_release?
+      true
+    end
+
+    private def on_screen(event : Mouse) : {Int32, Int32}
+      x, y = origin
+      {event.x + x, event.y + y}
+    end
+  end
+end
