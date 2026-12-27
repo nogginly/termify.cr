@@ -241,6 +241,20 @@
             }
           }
         },
+        "text-area": {
+          "description": "Several lines of text that can be edited.",
+          "allOf": [
+            { "$ref": "#/definitions/section" }
+          ],
+          "properties": {
+            "states": {
+              "properties": {
+                "focused": { "$ref": "#/definitions/look" }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
         "text-field": {
           "description": "A line of text that can be edited.",
           "allOf": [

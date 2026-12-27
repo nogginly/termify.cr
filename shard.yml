@@ -49,5 +49,7 @@ targets:
     main: samples/vision/files.cr
   vision_clipboard:
     main: samples/vision/clipboard.cr
+  vision_prompt:
+    main: samples/vision/prompt.cr
   vision_scroll:
     main: samples/vision/scroll.cr

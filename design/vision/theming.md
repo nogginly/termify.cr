@@ -109,6 +109,7 @@ Section                |States                         |Used for
 `dialog-frame`         |`active`, `arranging`          |As `window-frame`                                    
 `dialog-title`         |`active`                       |As `window-title`                                    
 `label`                |                               |Text that is only shown                              
+`text-area`            |`focused`                      |A text area, for its whole size                     
 `text-field`           |`focused`                      |A text field, for its whole width                    
 `text-selection`       |                               |Text selected in one                                 
 `button`               |`default`, `focused`, `pressed`|A button, with its brackets                          

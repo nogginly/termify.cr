@@ -83,7 +83,8 @@ module Termify::Vision
       end
     end
 
-    # Called after a view somewhere in this group has used a key or a paste.
+    # Called after a view somewhere in this group has used a key or a paste, or has moved its
+    # cursor in some other way.
     def input_used : Nil
     end
 

@@ -43,6 +43,19 @@ Spectator.describe Termify::Vision::Wrap do
     expect(Wrap.rows("ab", 0)).to eq(["a", "b"])
   end
 
+  describe ".starts" do
+    it "has a place for every character, and a row wherever a cursor can be" do
+      expect(Wrap.starts("the quick  brown fox", 10)).to eq([0, 11])
+      expect(Wrap.starts("one\n\ntwo\n", 10)).to eq([0, 4, 5, 9])
+      expect(Wrap.starts("", 10)).to eq([0])
+    end
+
+    it "counts code points, and breaks where the rows do" do
+      expect(Wrap.starts("e\u0301e\u0301e\u0301", 2)).to eq([0, 4])
+      expect(Wrap.starts("ab漢cd\nx", 4)).to eq([0, 3, 6])
+    end
+  end
+
   # Compares the two ways of measuring, and checks what must hold for any text.
   it "fits every row, loses nothing but spaces, and treats plain text like any other" do
     text = "Lorem ipsum  dolor sit amet, consectetur adipiscing\n   elit  sed do eiusmod incididunt"

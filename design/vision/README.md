@@ -1,7 +1,7 @@
 # Termify::Vision -- Design notes
 
 Status: **experimental**. Windowing, themes and a first set of controls
-are built: labels, text fields, buttons, check boxes and lists. These
+are built: labels, text fields and areas, buttons, check boxes and lists. These
 documents hold the settled decisions, their reasoning, and what is still open.
 
 Named for Borland's Turbo Vision, which got the layering right in 1990 on hardware
@@ -80,7 +80,7 @@ graph TD
         APP["App + EventRouter<br/>event loop"]
         VIEW["View, Group, Window, Dialog, Desktop<br/>draw / handle"]
         FOCUS["Focus + z-order"]
-        CONTROLS["TextField, Button,<br/>CheckBox, List<br/>views that report to a block"]
+        CONTROLS["TextField, TextArea, Button,<br/>CheckBox, List<br/>views that report to a block"]
     end
 
     ANSI --- ANSIP

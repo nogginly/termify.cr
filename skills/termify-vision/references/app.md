@@ -169,6 +169,7 @@ end
 | `window-frame`, `dialog-frame` | `active`, `arranging` |
 | `window-title`, `dialog-title` | `active` |
 | `label` | |
+| `text-area` | `focused` |
 | `text-field` | `focused` |
 | `text-selection` | |
 | `button` | `default`, `focused`, `pressed` |

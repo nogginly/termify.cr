@@ -213,6 +213,19 @@ has reached its end.
 crystal run samples/vision/scroll.cr
 ```
 
+### `samples/vision/prompt`
+
+A prompt that grows upwards to six rows, and then scrolls. The cursor must always be in sight,
+with a wrapped line, when what was sent comes back with Up, and when a drag goes past the edge.
+Down after that must bring back what was being typed. Widen and narrow the window with
+Ctrl-F5 or its corner: the text must wrap again, and the cursor stay at the same character.
+
+Try Shift-Enter in each terminal. Where it submits, Alt-Enter or Ctrl-J must start a new line.
+
+```sh
+crystal run samples/vision/prompt.cr
+```
+
 ### `samples/vision/clipboard`
 
 Three texts to copy, and a field to paste them into. Each must arrive whole, the wide characters
