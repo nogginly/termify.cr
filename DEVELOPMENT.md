@@ -217,6 +217,7 @@ crystal run samples/vision/scroll.cr
 
 A prompt that grows upwards to six rows, and then scrolls. The cursor must always be in sight,
 with a wrapped line, when what was sent comes back with Up, and when a drag goes past the edge.
+Up again must go on to the one before, however many rows that has.
 Down after that must bring back what was being typed. Given a file, it must know what was sent
 the time before. Widen and narrow the window with
 Ctrl-F5 or its corner: the text must wrap again, and the cursor stay at the same character.

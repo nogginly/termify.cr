@@ -78,10 +78,10 @@ Spectator.describe Termify::Vision::History do
       area.history = history
       changes = [] of String
       area.on_change { |text| changes << text }
-      states = [UP, UP, UP, UP, DOWN, DOWN, DOWN].map { |key| {area.handle(key), area.text, area.cursor} }
+      states = [UP, UP, UP, DOWN, DOWN, DOWN, DOWN].map { |key| {area.handle(key), area.text, area.cursor} }
       expect(states).to eq([
-        {true, "dra\nft", {2, 0}}, {true, "three\nfour", {4, 1}}, {true, "three\nfour", {4, 0}},
-        {true, "two", {3, 0}}, {true, "three\nfour", {4, 1}}, {true, "dra\nft", {2, 1}}, {false, "dra\nft", {2, 1}},
+        {true, "dra\nft", {2, 0}}, {true, "three\nfour", {5, 0}}, {true, "two", {3, 0}},
+        {true, "three\nfour", {4, 1}}, {true, "dra\nft", {2, 1}}, {false, "dra\nft", {2, 1}}, {false, "dra\nft", {2, 1}},
       ])
       expect(changes).to eq(["three\nfour", "two", "three\nfour", "dra\nft"])
     end

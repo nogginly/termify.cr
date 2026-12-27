@@ -136,6 +136,9 @@ Enter for it, which submits. Alt-Enter works where Alt does, and Ctrl-J everywhe
 has only such a row. The application owns it: it says what was sent, and where to keep it. The
 control never adds to it, as not every text that is submitted is accepted.
 
+**Going up leaves the cursor in the first row, and going down in the last**, so that pressing the same
+key again goes on to the next entry, however many rows each has.
+
 **An old entry that is changed stays as it was sent.** The change is kept until the next text is
 added, so that going to look at another entry loses nothing. Shells do the same.
 

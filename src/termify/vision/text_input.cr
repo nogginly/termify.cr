@@ -123,7 +123,8 @@ module Termify::Vision
       end
     end
 
-    # False at either end of the history.
+    # Put another entry in, with the cursor in the row that the same key goes on from: the
+    # first for Up, and the last for Down. False at either end of the history.
     private def browse(action : Editing) : Bool
       entry = case action
               when .up?   then history.try(&.back(text))
@@ -131,6 +132,10 @@ module Termify::Vision
               end
       return false unless entry
       edit(&.text=(entry))
+      return true unless action.up?
+
+      move(Editing::TextStart, selecting: false)
+      move(Editing::RowFinish, selecting: false)
     end
 
     # The movement by which *key*, which has Shift, selects.
