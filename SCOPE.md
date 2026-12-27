@@ -56,36 +56,37 @@ there for it. Best done with the view for Markdown.
 
 **Symbols in a theme**, such as the `x` of a check box, once somebody needs them.
 
-**Completion and history for a prompt**, attached to a `TextArea` or a `TextField` rather than
-built into either. The model is [I3oris/reply](https://github.com/I3oris/reply), a line reader
-for REPLs. It draws on the terminal itself, measures text by its number of characters, and is
-extended by subclassing, so its behaviour is worth taking and its code is not.
-
-*History* belongs to the application. A `TextArea` leaves Up in its first row and Down in its
-last alone, so whatever is around it can put another text in, as `samples/vision/prompt.cr`
-does in a few lines. A `History` to use for that would also keep an entry that was edited and
-not submitted for as long as the browsing lasts, could be searched, and could be kept in a file.
-
-*Completion* comes from several sources, tried in turn. The first uses are `/` for commands,
-`./` for files and folders, and `!` for macros, each followed by Tab.
+**Completion for a prompt**, attached to a `TextArea` or a `TextField` as `History` is. The model is
+[I3oris/reply](https://github.com/I3oris/reply), a line reader for REPLs. Several sources are
+tried in turn. The first uses are `/` for commands, `./` for files and folders, and `!` for macros.
 
 - A source is a block. It gets the text before the cursor, and returns nil when that is not
-  its business, or else what part of the text it would replace, and the entries. It has to
-  say which part, since no one rule for words suits `/help` and `./src/main.cr` both.
-- Tab inserts what the entries have in common, then goes through them. Typing narrows them.
+  its business, or else how much of the text it would replace, and the entries. It has to
+  say how much, since no one rule for words suits `/help` and `./src/main.cr` both.
+- Each source says whether its list opens as the user types, as for commands, or only on Tab, as
+  for files. Typing narrows it.
+- Tab inserts what the entries have in common. When that adds nothing, it takes the selected
+  one, so that repeated Tabs lead down through folders. Up and Down select.
+- Enter takes the selected entry, unless it is typed in full already. Then it submits.
 - An entry may lead to more: choosing a folder goes on to what is in it.
-- Entries are the application's own objects, as in `List(T)`. One may have documentation,
-  shown beside the list while it is selected, so that no key is needed to ask for it.
+- An entry is a text, a label for the list and what to show beside it, made by the source from
+  the application's own objects. One prompt mixes several kinds, so it is not generic.
 - The block answers at once. One that has to wait can be added later, through `App#post`,
   with the answer dropped if the text has changed since.
 
-*Highlighting* gives styles for parts of the text, and not text with escape sequences in it.
+**Searching the history**, with Ctrl-R. It opens a field of its own with a list of what matches, and
+what is picked there replaces the whole prompt. Escape leaves the prompt as it was, which a
+search within the prompt could not promise.
+
+**Highlighting in controls that edit text**, such as paths and commands. It gives looks from the
+theme for parts of the text, and not text with escape sequences in it.
 
 **Layouts that adapt to the size.** Views are placed by hand, in `Group#layout`. AWT has layout
 managers for a container, such as `BorderLayout` and `GridBagLayout`. Turbo Vision has flags on
 each view, `growMode`, that tie its edges to those of its owner. What there is to build on:
 `View#height_for` says how high a view would like to be at a width, and nothing yet says how
-wide it would like to be. To explore, starting from the layouts that the samples do by hand.
+wide it would like to be. AWT asked for one preferred size, which does not work for text that
+wraps: its width has to be settled before its height can be. To explore, starting from the layouts that the samples do by hand.
 
 **A view for Markdown**, `MarkdownView`, in its own `require "termify/vision/markdown"`, so
 that applications without it do not load tablo and tartrazine.

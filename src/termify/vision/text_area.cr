@@ -13,8 +13,8 @@ module Termify::Vision
   # notes.keys[Termify::Vision::Key.new(Termify::Vision::Key::Name::Enter)] = Termify::Vision::Editing::NewLine
   # ```
   #
-  # Up and Down go by the rows seen. Up in the first row and Down in the last are left to
-  # the views around this one, which can put another text in, as from a history.
+  # Up and Down go by the rows seen. Up in the first row and Down in the last go through
+  # `#history`, and without one are left to the views around this one.
   #
   # It is as high as its text needs, and does not scroll. Put it in a `ScrollView`, which
   # keeps the row with the cursor in sight:

@@ -132,8 +132,19 @@ cursor alone.
 **Shift-Enter is not the only key for a new line**, as most terminals without CSI u send a plain
 Enter for it, which submits. Alt-Enter works where Alt does, and Ctrl-J everywhere.
 
-**Up in the first row and Down in the last are left alone**, as Ctrl-R is, so that history can be
-the business of whatever is around the prompt.
+**Up in the first row and Down in the last go through a `History`**, if there is one, and a field
+has only such a row. The application owns it: it says what was sent, and where to keep it. The
+control never adds to it, as not every text that is submitted is accepted.
+
+**Going up leaves the cursor in the first row, and going down in the last**, so that pressing the same
+key again goes on to the next entry, however many rows each has.
+
+**An old entry that is changed stays as it was sent.** The change is kept until the next text is
+added, so that going to look at another entry loses nothing. Shells do the same.
+
+**The file has a JSON string on each line**, so that a text of several lines is still one of them, and
+a line that is damaged costs one entry. Only the user can read it, as prompts hold secrets. Two
+programs that save to one file do not merge: the last one wins.
 
 ---
 
