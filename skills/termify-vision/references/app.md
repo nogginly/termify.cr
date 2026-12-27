@@ -8,7 +8,8 @@ Read `SKILL.md` first. The Crystal here, from top to bottom, is one program.
 4. [Themes](#4-themes)
 5. [Copy to the clipboard](#5-copy-to-the-clipboard)
 6. [A prompt with history](#6-a-prompt-with-history)
-7. [Running it](#7-running-it)
+7. [Colour parts of what is typed](#7-colour-parts-of-what-is-typed)
+8. [Running it](#8-running-it)
 
 ## 1. A screen with windows
 
@@ -256,7 +257,29 @@ end
 The group around it must place it by its `height_for`, or it does not grow. Give each prompt a
 `History` of its own.
 
-## 7. Running it
+## 7. Colour parts of what is typed
+
+In a `TextArea` or a `TextField`. Register a section for each look, so that a theme can change it.
+The text itself stays plain:
+
+```crystal
+Theme.register("prompt-path", Look.new(fg: :cyan))
+Theme.register("prompt-command", Look.new(fg: :green, bold: true))
+Theme.register("prompt-mistake", Look.new(fg: :red))
+
+def highlight(prompt : TextInput, commands : Array(String)) : Nil
+  prompt.highlight(/(?<!\S)\.\/\S+/, "prompt-path")
+  prompt.highlight(/\A\/\w+/) do |name|
+    commands.includes?(name) ? "prompt-command" : "prompt-mistake"
+  end
+end
+```
+
+The block gets what matched, and returns a section, or nil for none. It runs whenever the text
+changes, so do nothing slow in it. For anything a pattern cannot find, `highlight` with only a
+block gets the whole text, and returns an `Array({Range(Int32, Int32), String})`.
+
+## 8. Running it
 
 ```crystal
 App.run(screen, theme: load_theme("theme.json")) do |app|

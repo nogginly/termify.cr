@@ -78,9 +78,6 @@ tried in turn. The first uses are `/` for commands, `./` for files and folders, 
 what is picked there replaces the whole prompt. Escape leaves the prompt as it was, which a
 search within the prompt could not promise.
 
-**Highlighting in controls that edit text**, such as paths and commands. It gives looks from the
-theme for parts of the text, and not text with escape sequences in it.
-
 **Layouts that adapt to the size.** Views are placed by hand, in `Group#layout`. AWT has layout
 managers for a container, such as `BorderLayout` and `GridBagLayout`. Turbo Vision has flags on
 each view, `growMode`, that tie its edges to those of its owner. What there is to build on:

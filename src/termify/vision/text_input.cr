@@ -20,6 +20,9 @@ module Termify::Vision
   # copies it when the button is released, unless `Editor.copy_on_release?` is false.
   # The selection ends when the control loses the focus. It has the look of the theme's
   # section `text-selection`.
+  #
+  # Parts of the text can have a look of their own, from a section of the theme that the
+  # application registers. See `#highlight`.
   abstract class TextInput < View
     # What each key does here. A key that is not in it, and is not a plain character,
     # is left to the views around this one, and so is one with no use here.
@@ -29,6 +32,13 @@ module Termify::Vision
     property history : History? = nil
 
     @editor : Editor
+
+    # Each says which parts of the text it is given have a look, and the section it is in.
+    @highlighters = [] of Proc(String, Array({Range(Int32, Int32), String}))
+
+    # The parts of the text that have a look, for the text and number of highlighters they
+    # were last worked out for.
+    @parts = Memo({String, Int32}, Array({Range(Int32, Int32), String})).new
 
     # The place before the character that the mouse was pressed on.
     @pressed = 0
@@ -75,6 +85,41 @@ module Termify::Vision
       @on_submit = block
     end
 
+    # Give what matches *pattern* the look of *section*, which must be registered. Only the
+    # way it is drawn changes, and not the text.
+    #
+    # ```
+    # Termify::Vision::Theme.register("prompt-path", Termify::Vision::Look.new(fg: :cyan))
+    # prompt.highlight(/(?<!\S)\.\/\S+/, "prompt-path")
+    # ```
+    #
+    # A colour that the section leaves unset is that of the control. Where two parts overlap,
+    # the one from the later call shows.
+    def highlight(pattern : Regex, section : String) : Nil
+      highlight(pattern) { section }
+    end
+
+    # Likewise, with a block that says which section, or nil for none. It is given what matched.
+    #
+    # ```
+    # prompt.highlight(/\A\/\w+/) { |name| commands.has_key?(name) ? "prompt-command" : "prompt-mistake" }
+    # ```
+    #
+    # The block is called when the text has changed, before the next frame, so it must be fast.
+    def highlight(pattern : Regex, &block : String -> String?) : Nil
+      highlight do |text|
+        text.scan(pattern).compact_map do |match|
+          block.call(match[0]).try { |section| {match.begin(0)...match.end(0), section} }
+        end
+      end
+    end
+
+    # Likewise, with a block that is given the whole text, and returns the parts, as ranges of
+    # `Char`s, with the section for each.
+    def highlight(&block : String -> Array({Range(Int32, Int32), String})) : Nil
+      @highlighters << block
+    end
+
     def focusable? : Bool
       true
     end
@@ -89,6 +134,46 @@ module Termify::Vision
       when Paste then edit(&.insert(event.text))
       when Mouse then mouse(event)
       else            false
+      end
+    end
+
+    # Draw the text from *first* to *past* on *row*, beginning in column *x*, with its
+    # highlights and then what is selected over it. A line break shows as a space, or an empty
+    # line that is selected would not show.
+    private def draw_text(painter : Painter, x : Int32, row : Int32, first : Int32, past : Int32, style : Style) : Nil
+      draw_part(painter, x, row, first, first...past, style)
+      parts.each do |range, section|
+        next unless range.begin < past && range.end > first
+        part = Math.max(range.begin, first)...Math.min(range.end, past)
+        draw_part(painter, x, row, first, part, over(style, section, painter.theme))
+      end
+      return unless selected = @editor.selection
+
+      part = Math.max(selected.begin, first)...Math.min(selected.end, past)
+      draw_part(painter, x, row, first, part, painter.style("text-selection"))
+    end
+
+    private def draw_part(painter : Painter, x : Int32, row : Int32, first : Int32, part : Range(Int32, Int32), style : Style) : Nil
+      return unless part.begin < part.end
+      x += Glyph.width_of(text[first...part.begin])
+      painter.text(x, row, text[part].sub('\n', ' '), style)
+    end
+
+    # The look of *section* over *style*. It keeps the attributes of *style*, or the line under
+    # a control would have gaps.
+    private def over(style : Style, section : String, theme : Theme) : Style
+      part = theme.style(section, style)
+      part.copy_with(attrs: part.attrs | (style.attrs & ~Style::Attr::Reverse))
+    end
+
+    # The parts that have a look, each of whole characters.
+    private def parts : Array({Range(Int32, Int32), String})
+      @parts.get({text, @highlighters.size}) do
+        @highlighters.flat_map(&.call(text)).compact_map do |range, section|
+          past = range.excludes_end? ? range.end : range.end + 1
+          next unless 0 <= range.begin < past
+          {@editor.stop_before(range.begin + 1)...@editor.stop_after(past - 1), section}
+        end
       end
     end
 

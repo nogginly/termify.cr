@@ -35,15 +35,7 @@ module Termify::Vision
     def draw(painter : Painter) : Nil
       style = painter.style("text-field", focused: focused?)
       painter.fill(Rect.new(0, 0, bounds.width, 1), style)
-      painter.text(-@scroll, 0, text, style)
-      draw_selection(painter)
-    end
-
-    private def draw_selection(painter : Painter) : Nil
-      range = @editor.selection
-      return unless range
-      left = Glyph.width_of(text[0, range.begin]) - @scroll
-      painter.text(left, 0, text[range], painter.style("text-selection"))
+      draw_text(painter, -@scroll, 0, 0, text.size, style)
     end
 
     # None while text is selected. The cursor would be on the character after the

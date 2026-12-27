@@ -222,6 +222,9 @@ Down after that must bring back what was being typed. Given a file, it must know
 the time before. Widen and narrow the window with
 Ctrl-F5 or its corner: the text must wrap again, and the cursor stay at the same character.
 
+Type `/hlep`, then correct it: it must go from red to green. A long path must stay cyan where it goes
+on in the next row, and turn bold once it names a file.
+
 Try Shift-Enter in each terminal. Where it submits, Alt-Enter or Ctrl-J must start a new line.
 
 ```sh
