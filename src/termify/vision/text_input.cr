@@ -1,3 +1,4 @@
+require "./completion_menu"
 require "./editor"
 require "./history"
 require "./view"
@@ -31,7 +32,12 @@ module Termify::Vision
     # Where Up and Down go when there is no row for them to move to, or nil for nowhere.
     property history : History? = nil
 
+    # What Tab offers, or nil to leave Tab to go to the next view.
+    property completion : Completion? = nil
+
     @editor : Editor
+
+    private getter menu : CompletionMenu { CompletionMenu.new { take } }
 
     # Each says which parts of the text it is given have a look, and the section it is in.
     @highlighters = [] of Proc(String, Array({Range(Int32, Int32), String}))
@@ -55,6 +61,9 @@ module Termify::Vision
     # The place before the character at this position, or after the last in its row.
     private abstract def stop_at(x : Int32, y : Int32) : Int32
 
+    # Where the place *stop* is in this view.
+    private abstract def position_of(stop : Int32) : {Int32, Int32}
+
     # Whether *action* can do something here. When it cannot, its key is left alone.
     private abstract def uses?(action : Editing) : Bool
 
@@ -65,6 +74,7 @@ module Termify::Vision
     # Replace the text, and put the cursor after it. Does not call `#on_change`.
     def text=(text : String) : String
       @editor.text = text
+      menu.close
       caret_moved
       text
     end
@@ -125,7 +135,19 @@ module Termify::Vision
     end
 
     def focus_changed(focused : Bool) : Nil
-      @editor.deselect unless focused
+      return if focused
+      @editor.deselect
+      menu.close
+    end
+
+    # The list of a completion, beneath the start of what it would replace.
+    def popup : Popup?
+      return unless offer = menu.offer
+
+      row = position_of(@editor.caret).last
+      column, start_row = position_of(@editor.caret - offer.replaces)
+      column = start_row == row ? Math.max(column, 0) : 0
+      Popup.new(menu, x: column, y: row, width: menu.width, height: menu.height) { menu.close }
     end
 
     def handle(event : Event) : Bool
@@ -200,11 +222,12 @@ module Termify::Vision
 
     private def act(action : Editing) : Bool
       case action
-      when .submit? then submit
-      when .copy?   then copy_selection
-      when .cut?    then copy_selection && edit(&.act(action))
-      when .moves?  then move(action, selecting: false)
-      else               edit(&.act(action))
+      when .submit?   then submit
+      when .complete? then complete
+      when .copy?     then copy_selection
+      when .cut?      then copy_selection && edit(&.act(action))
+      when .moves?    then move(action, selecting: false)
+      else                 edit(&.act(action))
       end
     end
 
@@ -217,6 +240,7 @@ module Termify::Vision
               end
       return false unless entry
       edit(&.text=(entry))
+      menu.close
       return true unless action.up?
 
       move(Editing::TextStart, selecting: false)
@@ -244,13 +268,72 @@ module Termify::Vision
       before = text
       yield @editor
       caret_moved
-      @on_change.try(&.call(text)) unless text == before
+      if text == before
+        menu.close
+      else
+        suggest
+        @on_change.try(&.call(text))
+      end
       true
+    end
+
+    # Open the list for what has just been typed, or change what is in it.
+    private def suggest : Nil
+      offer_from(typing: true) || menu.close
+    end
+
+    private def offer_from(typing : Bool) : Bool
+      typed = text[0, @editor.caret]
+      offer, source = completion.try(&.ask(typed, typing, menu.source)) || return false
+      replaces = offer.replaces.clamp(0, typed.size)
+      menu.open(offer.copy_with(replaces: replaces), source, typed[typed.size - replaces..])
+      true
+    end
+
+    # Open the list, or go on with the one that is open. False when there is nothing to offer,
+    # so that Tab goes to the next view.
+    private def complete : Bool
+      open = menu.open?
+      return false unless open || offer_from(typing: false)
+
+      if menu.offer.try(&.entries.one?)
+        take
+      elsif longer?(menu.common)
+        put_in(menu.common)
+      elsif open
+        take
+      end
+      true
+    end
+
+    # Whether *common* goes on from what is typed.
+    private def longer?(common : String) : Bool
+      common.size > menu.typed.size && common.starts_with?(menu.typed)
+    end
+
+    # Put the selected entry in, and close the list, unless the entry leads to another.
+    private def take : Nil
+      return unless entry = menu.selected
+
+      leads_on = entry.more? && entry.text != menu.typed
+      put_in(entry.text) unless entry.text == menu.typed
+      menu.close unless leads_on
+    end
+
+    # Replace what the offer is for with *string*. The list stays with the same source.
+    private def put_in(string : String) : Nil
+      return unless offer = menu.offer
+      caret = @editor.caret
+      edit do |editor|
+        editor.select_between(caret - offer.replaces, caret)
+        editor.insert(string)
+      end
     end
 
     private def submit : Bool
       block = @on_submit
       return false unless block
+      menu.close
       block.call(text)
       true
     end

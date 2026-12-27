@@ -14,6 +14,9 @@ include Termify::Vision
 #   Shift, or drag              select. Drag past the edge to scroll
 #   Escape                      quit
 #
+# Type / for a list of commands. Tab offers what a path goes on with, such as ./s, and what a
+# macro does, after !. In a list: Up and Down select, Enter and Tab take, Escape closes.
+#
 # A path that starts with ./ is cyan, and bold when it exists. A command is green, and one
 # that does not exist is red. Try /help and /hlep.
 #
@@ -24,7 +27,31 @@ include Termify::Vision
 #   ops run samples/vision/prompt.cr
 #   crystal run samples/vision/prompt.cr -- /tmp/prompt-history
 
-COMMANDS = {"/help", "/history", "/quit"}
+COMMANDS = {
+  "/help"    => "Say which commands there are.",
+  "/history" => "List what was sent. With a file, also in earlier runs.",
+  "/quit"    => "Leave. So does Escape, once no list is open.",
+}
+MACROS = {"!deploy-all" => "Every service, one after another.", "!deploy-one" => "Just this one.", "!undo" => nil}
+
+def offer(typed : String, found : Hash(String, String?)) : Completion::Offer
+  entries = found.map { |name, about| Completion::Entry.new(name, about: about) }
+  Completion::Offer.new(typed.size, entries)
+end
+
+def completion : Completion
+  completion = Completion.new
+  completion.source(as_typed: true) do |before|
+    next unless before.starts_with?('/') && !before.includes?(' ')
+    offer(before, COMMANDS.select { |name, _| name.starts_with?(before) }.transform_values(&.as(String?)))
+  end
+  completion.source do |before|
+    next unless macro_name = before[/(?<!\S)!\S*\z/]?
+    offer(macro_name, MACROS.select { |name, _| name.starts_with?(macro_name) })
+  end
+  completion.source(&Completion.files)
+  completion
+end
 
 Theme.register("prompt-command", Look.new(fg: :green, bold: true))
 Theme.register("prompt-mistake", Look.new(fg: :red))
@@ -64,7 +91,8 @@ history.load(path) if path
 desktop = Desktop.new
 chat = Chat.new
 chat.prompt.history = history
-chat.prompt.highlight(/\A\/\S*/) { |name| COMMANDS.includes?(name) ? "prompt-command" : "prompt-mistake" }
+chat.prompt.completion = completion
+chat.prompt.highlight(/\A\/\S*/) { |name| COMMANDS.has_key?(name) ? "prompt-command" : "prompt-mistake" }
 chat.prompt.highlight(/(?<!\S)\.\/\S*/) { |path| File.exists?(path) ? "prompt-file" : "prompt-path" }
 desktop.add(Window.new("Prompt", Rect.new(2, 1, 60, 18), chat))
 
@@ -75,6 +103,7 @@ App.run(desktop) do |app|
     history.add(text)
     history.save(path) if path
     chat.send(text)
+    app.quit if text == "/quit"
   end
 
   app.on_event { |event| app.quit if event.is_a?(Key) && event.name?(:escape) }

@@ -158,6 +158,52 @@ added, so that going to look at another entry loses nothing. Shells do the same.
 a line that is damaged costs one entry. Only the user can read it, as prompts hold secrets. Two
 programs that save to one file do not merge: the last one wins.
 
+### Completion
+
+A `Completion` belongs to the application and has sources. The state of one, which list is open and
+which entry is selected, belongs to the control.
+
+```mermaid
+graph TD
+    TAB(["Tab"])
+    OPEN{{"is a list open?"}}
+    ASK{{"does a source offer anything?"}}
+    NEXT["the focus moves on, as always"]
+    ONE{{"one entry only?"}}
+    COMMON{{"do all go on alike?"}}
+    INSERT["insert that much,<br/>and ask the source again"]
+    WAS{{"was the list open before?"}}
+    TAKE["take the selected entry"]
+    SHOW["only show the list"]
+
+    TAB --> OPEN
+    OPEN -->|yes| ONE
+    OPEN -->|no| ASK
+    ASK -->|no| NEXT
+    ASK -->|yes| ONE
+    ONE -->|yes| TAKE
+    ONE -->|no| COMMON
+    COMMON -->|yes| INSERT
+    COMMON -->|no| WAS
+    WAS -->|yes| TAKE
+    WAS -->|no| SHOW
+```
+
+**A source says how much it replaces**, as there is no rule for words that suits `/help` and
+`./src/main.cr` both.
+
+**Each source says whether it is asked as the user types.** Commands are few, and a list helps to
+find them. A list of files that opens in the middle of a sentence is in the way.
+
+**The list takes only the keys that select, and Enter.** All others go on to the text, which narrows
+it. Enter is left alone too when the selected entry is there in full, so `/quit` needs only one.
+
+**The list closes when the cursor moves without typing**, since what is before it is then something
+else. What comes from a history or from the program never opens one.
+
+**An entry is not generic**, unlike a row of `List(T)`. One prompt mixes commands, files and macros,
+so each source makes its entries from its own objects.
+
 ---
 
 ## 4. Buttons and check boxes
@@ -312,6 +358,10 @@ Selecting several rows  |No use for it so far. A list of check boxes can be a `G
 ---
 
 ## Appendix B -- Traps
+
+**Symptom: the list of a completion closes after Tab has inserted something.** The source no longer
+takes the text for its own, as when its pattern allows letters only and what was inserted ends in a
+hyphen. It must accept the start of any entry it offers.
 
 **Symptom: Cmd-C does not copy.** The terminal kept it. `samples/vision/events` shows whether it
 arrives, as `Super-'c'`. Ghostty passes it on when it has nothing selected itself, unless a setting

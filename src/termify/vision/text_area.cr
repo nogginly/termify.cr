@@ -116,6 +116,11 @@ module Termify::Vision
       end
     end
 
+    private def position_of(stop : Int32) : {Int32, Int32}
+      row = row_of(stop)
+      {Glyph.width_of(text[starts[row]...stop]), row}
+    end
+
     private def stop_at(x : Int32, y : Int32) : Int32
       stop_in(y.clamp(0, starts.size - 1), x)
     end

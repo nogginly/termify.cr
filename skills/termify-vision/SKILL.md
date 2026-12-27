@@ -105,8 +105,8 @@ end
 | Control | Make it | Callbacks | Read or set |
 |---|---|---|---|
 | `Label` | `Label.new("one\ntwo")`, `Label.new(long, wrap: true)` | | `text`, `width`, `height` |
-| `TextField` | `TextField.new("text")` | `on_change { \|text\| }`, `on_submit { \|text\| }` | `text`, `keys`, `history` |
-| `TextArea` | `ScrollView.new(TextArea.new, max_height: 6)` | as `TextField` | as `TextField`, `history`. Several lines, as high as its text |
+| `TextField` | `TextField.new("text")` | `on_change { \|text\| }`, `on_submit { \|text\| }` | `text`, `keys`, `history`, `completion` |
+| `TextArea` | `ScrollView.new(TextArea.new, max_height: 6)` | as `TextField` | as `TextField`. Several lines, as high as its text |
 | `Button` | `Button.new("Save")` | `on_press { }` | `label`, `width` |
 | `CheckBox` | `CheckBox.new("Wrap", ticked: true)` | `on_change { \|ticked\| }` | `ticked?`, `ticked=`, `width` |
 | `List(T)` | `List(Item).new(items) { \|item\| item.name }` | `on_select { \|item\| }`, `on_choose { \|item\| }` | `items`, `selected`, `selected_index`, `select_row(index)` |

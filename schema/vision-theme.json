@@ -229,6 +229,18 @@
             }
           }
         },
+        "completion-about": {
+          "description": "The text beside the list of a completion.",
+          "allOf": [
+            { "$ref": "#/definitions/section" }
+          ],
+          "properties": {
+            "states": {
+              "properties": {},
+              "additionalProperties": false
+            }
+          }
+        },
         "text-selection": {
           "description": "Selected text, in a control that edits text.",
           "allOf": [
