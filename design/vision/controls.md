@@ -271,12 +271,14 @@ arrives, as `Super-'c'`. Ghostty passes it on when it has nothing selected itsel
 binds it otherwise. iTerm2 drops it by default, and Terminal.app always. Alt-W and releasing the
 mouse copy in all of them.
 
+A user of iTerm2 can have it send Alt-W instead: Settings, Profiles, Keys, Key Mappings, then add
+Cmd-C with the action Send Escape Sequence and the text `w`. What is selected in iTerm2 itself is
+copied as it is selected, by default. Having iTerm2 report the Command key as Super works too, but
+takes Cmd-V and its other shortcuts away from it while the program runs.
+
 **Symptom: Ctrl-Shift-C ends the application.** The terminal, or tmux, sent Ctrl-C for it: only the
 CSI u protocol tells them apart. Alt-W and releasing the mouse copy there. An application can also
 take Ctrl-C itself, as in [section 3](#3-text-fields).
-
-**Symptom: with `control_keys: false`, Ctrl-C does nothing while a dialog is open.** A modal view
-keeps every key it has no use for, so `App#on_event` does not get it.
 
 **Symptom: a letter meant as a command is typed into a field.** Plain letters belong to
 whatever has the focus, and reach `App#on_event` only if that leaves them alone. An

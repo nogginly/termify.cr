@@ -9,7 +9,8 @@ module Termify::Vision
   #   release, wherever the pointer goes.
   # - A press on a window that is not in focus brings it into focus first.
   # - While a modal view is open, keys and mouse actions stay within it. Those it
-  #   leaves alone go no further.
+  #   leaves alone go no further, except Ctrl-C and Ctrl-Z: whether those end or suspend
+  #   the program is for the application to say, whatever is open.
   # - An open `Popup` is offered keys and mouse actions before all of these. Escape, or a
   #   press elsewhere, closes it, and so does the focus leaving the view it hangs from.
   # - A resize sets the root's size.
@@ -40,19 +41,25 @@ module Termify::Vision
 
     private def dispatch(event : Event) : Bool
       case event
-      in Key    then popup_key(event) || within_modal { |scope| key(event, scope) }
-      in Paste  then within_modal { |scope| along_focus_chain(event, scope) }
-      in Mouse  then popup_mouse(event) || within_modal { |scope| mouse(event, scope) }
+      in Key    then popup_key(event) || within_modal(event) { |scope| key(event, scope) }
+      in Paste  then within_modal(event) { |scope| along_focus_chain(event, scope) }
+      in Mouse  then popup_mouse(event) || within_modal(event) { |scope| mouse(event, scope) }
       in Resize then resize(event)
       end
     end
 
     # Yield the view that input is limited to: the topmost modal, or the root.
-    # With a modal open the event counts as handled, whatever became of it.
-    private def within_modal(& : View -> Bool) : Bool
+    # With a modal open *event* counts as handled, whatever became of it, unless it is
+    # one for the application.
+    private def within_modal(event : Event, & : View -> Bool) : Bool
       modal = root.top_modal
       handled = yield(modal || root)
-      handled || !modal.nil?
+      handled || !(modal.nil? || control_key?(event))
+    end
+
+    # These only arrive when `Session` was told not to deal with them itself.
+    private def control_key?(event : Event) : Bool
+      event.is_a?(Key) && (event.char?('c', :ctrl) || event.char?('z', :ctrl))
     end
 
     # Offer *event* to an open popup. Escape closes one that has no use for it.

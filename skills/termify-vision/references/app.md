@@ -259,3 +259,17 @@ The block sets the app up and returns, and only then does the app run. `App.run`
 `app.quit`, with the terminal restored. The mouse is on by default. `mouse: MouseTracking::None`
 turns it off and gives the user back the terminal's own text selection. The cursor is a
 bar while the app runs. `cursor: :terminal` keeps the shape the user has set.
+
+Ctrl-C quits by itself. Only when the user wants something else for it, such as copying what is
+selected, take it over with `control_keys: false`. The app must then quit by itself:
+
+```crystal
+Editor::KEYS[Key.new('c', :ctrl)] = Editing::Copy
+
+App.run(TextField.new("Select me"), control_keys: false) do |app|
+  app.on_event { |event| app.quit if event.is_a?(Key) && event.char?('c', :ctrl) }
+end
+```
+
+A field with nothing selected leaves Ctrl-C alone, and it reaches `on_event` even while a dialog
+is open. Ctrl-Z arrives as a key as well, and no longer suspends.
