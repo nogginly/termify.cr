@@ -127,6 +127,12 @@ Spectator.describe Termify::Vision::Dialog do
       expect({handled, behind.seen.empty?, field.focused?}).to eq({ {true, true}, true, true })
     end
 
+    it "leaves Ctrl-C and Ctrl-Z to the application, once the dialog has no use for them" do
+      keys = {'c', 'z'}.map { |char| Key.new(char, Termify::Vision::Modifiers::Ctrl) }
+      handled = keys.map { |key| router.route(key) }
+      expect({handled, field.seen, behind.seen.empty?}).to eq({ {false, false}, keys.to_a, true })
+    end
+
     it "is consumed outside the dialog, without moving the focus" do
       wheel = mouse(Mouse::Action::Scroll, 1, 1, Mouse::Button::WheelUp)
       handled = [press(1, 1), press(1, 5), wheel].map { |event| router.route(event) }

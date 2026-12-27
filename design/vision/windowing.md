@@ -161,6 +161,10 @@ Events the dialog leaves alone count as handled: they reach neither the views be
 nor `App#on_event`, or `q` could quit an application from behind a question. A drag in
 progress when a dialog opens is dropped.
 
+**Ctrl-C and Ctrl-Z are the exception**, in an application that asked for them as keys, with
+`control_keys: false`. It has taken on ending and suspending the program, and could do neither
+while a dialog was open. The dialog is offered them first. What is behind it still is not.
+
 **The answer goes to a block**, and is nil when cancelled. A call that waited for the
 answer would read better, but would need a second event loop running inside the handler
 that opened the dialog, which is by then half finished. `Dialog(T)` makes the type of the
@@ -177,7 +181,7 @@ graph TD
     KIND{{"what kind?"}}
 
     CHAIN["the focused view, then<br/>each parent in turn, up to a dialog"]
-    OPEN{{"dialog open?"}}
+    OPEN{{"dialog open, and not<br/>Ctrl-C or Ctrl-Z?"}}
     KEYTAKEN{{"handled?"}}
     TAB{{"Tab?"}}
     MOVE["move the focus<br/>within the tab scope"]
