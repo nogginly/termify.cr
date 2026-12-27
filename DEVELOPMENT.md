@@ -217,13 +217,14 @@ crystal run samples/vision/scroll.cr
 
 A prompt that grows upwards to six rows, and then scrolls. The cursor must always be in sight,
 with a wrapped line, when what was sent comes back with Up, and when a drag goes past the edge.
-Down after that must bring back what was being typed. Widen and narrow the window with
+Down after that must bring back what was being typed. Given a file, it must know what was sent
+the time before. Widen and narrow the window with
 Ctrl-F5 or its corner: the text must wrap again, and the cursor stay at the same character.
 
 Try Shift-Enter in each terminal. Where it submits, Alt-Enter or Ctrl-J must start a new line.
 
 ```sh
-crystal run samples/vision/prompt.cr
+crystal run samples/vision/prompt.cr -- /tmp/prompt-history
 ```
 
 ### `samples/vision/clipboard`

@@ -1,4 +1,5 @@
 require "./editor"
+require "./history"
 require "./view"
 
 module Termify::Vision
@@ -23,6 +24,9 @@ module Termify::Vision
     # What each key does here. A key that is not in it, and is not a plain character,
     # is left to the views around this one, and so is one with no use here.
     getter keys : Hash(Key, Editing) = Editor::KEYS.dup
+
+    # Where Up and Down go when there is no row for them to move to, or nil for nowhere.
+    property history : History? = nil
 
     @editor : Editor
 
@@ -99,7 +103,7 @@ module Termify::Vision
 
     private def key(key : Key) : Bool
       if action = keys[key]?
-        uses?(action) && act(action)
+        uses?(action) ? act(action) : browse(action)
       elsif action = shifted(key)
         move(action, selecting: true)
       elsif key.modifiers.none? && (char = key.code.as?(Char))
@@ -117,6 +121,16 @@ module Termify::Vision
       when .moves?  then move(action, selecting: false)
       else               edit(&.act(action))
       end
+    end
+
+    # False at either end of the history.
+    private def browse(action : Editing) : Bool
+      entry = case action
+              when .up?   then history.try(&.back(text))
+              when .down? then history.try(&.forward(text))
+              end
+      return false unless entry
+      edit(&.text=(entry))
     end
 
     # The movement by which *key*, which has Shift, selects.

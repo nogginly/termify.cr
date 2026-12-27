@@ -7,7 +7,8 @@ Read `SKILL.md` first. The Crystal here, from top to bottom, is one program.
 3. [Work in the background](#3-work-in-the-background)
 4. [Themes](#4-themes)
 5. [Copy to the clipboard](#5-copy-to-the-clipboard)
-6. [Running it](#6-running-it)
+6. [A prompt with history](#6-a-prompt-with-history)
+7. [Running it](#7-running-it)
 
 ## 1. A screen with windows
 
@@ -232,7 +233,30 @@ Say "sent", not "copied": some terminals ignore the request and nothing reports 
 `pbcopy` or `xclip` yourself. Pasting needs no code: it arrives as a `Paste` event, and a
 `TextField` takes it.
 
-## 6. Running it
+## 6. A prompt with history
+
+A prompt that grows to six rows. Up and Down go through what was sent, also in an earlier run:
+
+```crystal
+def prompt_view(path : Path, &send : String ->) : View
+  history = History.new
+  history.load(path)
+  prompt = TextArea.new
+  prompt.history = history
+  prompt.on_submit do |text|
+    history.add(text)
+    history.save(path)
+    prompt.text = ""
+    send.call(text)
+  end
+  ScrollView.new(prompt, max_height: 6)
+end
+```
+
+The group around it must place it by its `height_for`, or it does not grow. Give each prompt a
+`History` of its own.
+
+## 7. Running it
 
 ```crystal
 App.run(screen, theme: load_theme("theme.json")) do |app|
