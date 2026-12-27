@@ -64,26 +64,11 @@ module Termify::Vision
 
     def draw(painter : Painter) : Nil
       style = painter.style("text-area", focused: focused?)
-      selected = painter.style("text-selection")
       painter.fill(style: style)
       visible = painter.visible
       (visible.y...Math.min(visible.y + visible.height, starts.size)).each do |row|
-        painter.text(0, row, text[starts[row]...finish(row)], style)
-        draw_selection(painter, row, selected)
+        draw_text(painter, 0, row, starts[row], starts[row + 1]? || text.size, style)
       end
-    end
-
-    # A line break that is selected shows as a space, or an empty line would not show.
-    private def draw_selection(painter : Painter, row : Int32, style : Style) : Nil
-      range = @editor.selection
-      return unless range
-
-      first = Math.max(range.begin, starts[row])
-      last = Math.min(range.end, starts[row + 1]? || text.size)
-      return unless first < last
-
-      left = Glyph.width_of(text[starts[row]...first])
-      painter.text(left, row, text[first...last].sub('\n', ' '), style)
     end
 
     private def uses?(action : Editing) : Bool
@@ -153,13 +138,6 @@ module Termify::Vision
     private def last_stop(row : Int32) : Int32
       following = starts[row + 1]?
       following ? @editor.stop_before(following) : text.size
-    end
-
-    # The end of what is drawn in *row*, without the line break.
-    private def finish(row : Int32) : Int32
-      following = starts[row + 1]?
-      return text.size unless following
-      text[following - 1] == '\n' ? following - 1 : following
     end
 
     private def row_of(place : Int32) : Int32

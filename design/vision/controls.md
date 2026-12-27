@@ -101,6 +101,18 @@ on. A terminal reports cells, so there is no pointing between two characters.
 **Releasing the mouse copies**, since Terminal.app never passes Cmd-C on, and iTerm2 does not
 by default. Without the CSI u protocol Ctrl-Shift-C cannot be told from Ctrl-C either. From the keyboard, Alt-W copies wherever Alt works.
 
+**Highlighting is worked out from the text and kept beside it**, so what is copied, sent or put in a
+history is plain text. A highlighter is a block that returns ranges of the text, each with the
+name of a section. A pattern is a short way to write one, and a pattern with a block can also say
+that a command does not exist, which no pattern knows.
+
+The sections are the application's own, so a theme can change them. One is laid over the look of
+the control, and here attributes do pass on, or the line under a field would have gaps. What is
+selected is drawn over all of it.
+
+The blocks are called again only when the text changes. So a path that is created while its name
+is in a prompt keeps its look until the next key.
+
 **Scrolling moves as little as it can**, and never leaves more empty room after the text
 than the cursor needs. One column is kept for the cursor after the last character, so a
 field shows one column less of a text that is longer than it.

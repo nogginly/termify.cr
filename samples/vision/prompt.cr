@@ -14,12 +14,22 @@ include Termify::Vision
 #   Shift, or drag              select. Drag past the edge to scroll
 #   Escape                      quit
 #
+# A path that starts with ./ is cyan, and bold when it exists. A command is green, and one
+# that does not exist is red. Try /help and /hlep.
+#
 # The other keys are those of samples/vision/fields.cr.
 #
 # What was sent is forgotten on quitting, unless there is a file to keep it in:
 #
 #   ops run samples/vision/prompt.cr
 #   crystal run samples/vision/prompt.cr -- /tmp/prompt-history
+
+COMMANDS = {"/help", "/history", "/quit"}
+
+Theme.register("prompt-command", Look.new(fg: :green, bold: true))
+Theme.register("prompt-mistake", Look.new(fg: :red))
+Theme.register("prompt-path", Look.new(fg: :cyan))
+Theme.register("prompt-file", Look.new(fg: :cyan, bold: true))
 
 class Chat < Group
   HIGHEST = 6
@@ -54,6 +64,8 @@ history.load(path) if path
 desktop = Desktop.new
 chat = Chat.new
 chat.prompt.history = history
+chat.prompt.highlight(/\A\/\S*/) { |name| COMMANDS.includes?(name) ? "prompt-command" : "prompt-mistake" }
+chat.prompt.highlight(/(?<!\S)\.\/\S*/) { |path| File.exists?(path) ? "prompt-file" : "prompt-path" }
 desktop.add(Window.new("Prompt", Rect.new(2, 1, 60, 18), chat))
 
 App.run(desktop) do |app|
