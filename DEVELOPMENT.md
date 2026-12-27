@@ -222,6 +222,10 @@ Down after that must bring back what was being typed. Given a file, it must know
 the time before. Widen and narrow the window with
 Ctrl-F5 or its corner: the text must wrap again, and the cursor stay at the same character.
 
+Type `/`: a list must open above or below the prompt, wherever there is more room, with help beside
+it. `./s` and Tab must offer files, and Tab again go down through the folders. `/quit` must need
+one Enter.
+
 Type `/hlep`, then correct it: it must go from red to green. A long path must stay cyan where it goes
 on in the next row, and turn bold once it names a file.
 

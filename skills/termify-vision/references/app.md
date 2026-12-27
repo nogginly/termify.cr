@@ -9,7 +9,8 @@ Read `SKILL.md` first. The Crystal here, from top to bottom, is one program.
 5. [Copy to the clipboard](#5-copy-to-the-clipboard)
 6. [A prompt with history](#6-a-prompt-with-history)
 7. [Colour parts of what is typed](#7-colour-parts-of-what-is-typed)
-8. [Running it](#8-running-it)
+8. [Completion](#8-completion)
+9. [Running it](#9-running-it)
 
 ## 1. A screen with windows
 
@@ -171,6 +172,7 @@ end
 | `window-frame`, `dialog-frame` | `active`, `arranging` |
 | `window-title`, `dialog-title` | `active` |
 | `label` | |
+| `completion-about` | |
 | `text-area` | `focused` |
 | `text-field` | `focused` |
 | `text-selection` | |
@@ -279,7 +281,32 @@ The block gets what matched, and returns a section, or nil for none. It runs whe
 changes, so do nothing slow in it. For anything a pattern cannot find, `highlight` with only a
 block gets the whole text, and returns an `Array({Range(Int32, Int32), String})`.
 
-## 8. Running it
+## 8. Completion
+
+For a `TextArea` or a `TextField`. Each source gets the text before the cursor. It returns nil when
+that is not its business, or else how many characters an entry replaces, and the entries:
+
+```crystal
+def complete(prompt : TextInput, commands : Hash(String, String)) : Nil
+  completion = Completion.new
+  completion.source(as_typed: true) do |before|
+    next unless before.starts_with?('/') && !before.includes?(' ')
+    found = commands.select { |name, _| name.starts_with?(before) }
+    entries = found.map { |name, help| Completion::Entry.new(name, about: help) }
+    Completion::Offer.new(before.size, entries)
+  end
+  completion.source(&Completion.files)
+  prompt.completion = completion
+end
+```
+
+With `as_typed` the list opens as the user types, and otherwise on Tab. `Completion.files` offers
+files and folders for `./`, `../`, `~/` and `/`. Filter the entries in the source: the list shows all
+it is given. A source must be fast. When nothing is offered, Tab moves the focus as usual.
+
+Put the source for `/` commands before the one for files, as both begin with a slash.
+
+## 9. Running it
 
 ```crystal
 App.run(screen, theme: load_theme("theme.json")) do |app|

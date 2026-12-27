@@ -48,6 +48,10 @@ module Termify::Vision
       !(action.up? || action.down? || action.new_line?)
     end
 
+    private def position_of(stop : Int32) : {Int32, Int32}
+      {Glyph.width_of(text[0, stop]) - @scroll, 0}
+    end
+
     private def stop_at(x : Int32, y : Int32) : Int32
       column = x + @scroll
       @editor.stops.reverse.find(0) { |place| Glyph.width_of(text[0, place]) <= column }
