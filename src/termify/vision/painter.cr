@@ -9,6 +9,8 @@ module Termify::Vision
   # It also carries a `Theme`, and as `base` the colours of what is being drawn on.
   # Anything drawn with no style is drawn in those.
   #
+  # One from `#disabled` also lays the theme's section `disabled` over everything drawn.
+  #
   # A painter is a value: `#within` returns a new painter for a smaller area, and
   # `#on` one for another background, so nesting needs nothing restored afterwards.
   struct Painter
@@ -47,7 +49,7 @@ module Termify::Vision
     getter base : Style
 
     def initialize(@surface : Surface, @area : Rect = surface.bounds, clip : Rect = surface.bounds,
-                   @theme : Theme = Theme::DEFAULT, base : Style = Style::DEFAULT)
+                   @theme : Theme = Theme::DEFAULT, base : Style = Style::DEFAULT, @fades : Bool = false)
       @clip = area.intersect(clip).intersect(surface.bounds)
       @base = base.copy_with(attrs: base.attrs & Style::Attr::Reverse)
     end
@@ -60,7 +62,13 @@ module Termify::Vision
     # A painter for *rect*, given in this painter's coordinates. It keeps the
     # position and size of *rect*, and shows only what this painter would.
     def within(rect : Rect) : Painter
-      Painter.new(surface, Rect.new(area.x + rect.x, area.y + rect.y, rect.width, rect.height), clip, theme, base)
+      Painter.new(surface, Rect.new(area.x + rect.x, area.y + rect.y, rect.width, rect.height), clip, theme, base, @fades)
+    end
+
+    # A painter for the same area that draws everything as disabled. A `Group` gives this to a
+    # child that is not `View#enabled?`.
+    def disabled : Painter
+      Painter.new(surface, area, clip, theme, base, true)
     end
 
     # The part of the area that can be seen, in its own coordinates. A view with a great
@@ -90,7 +98,7 @@ module Termify::Vision
     #
     # Only the section's colours are used, since attributes are not passed on.
     def on(section : String, **states) : Painter
-      painter = Painter.new(surface, area, clip, theme, style(section, **states))
+      painter = Painter.new(surface, area, clip, theme, style(section, **states), @fades)
       painter.fill
       painter
     end
@@ -103,15 +111,21 @@ module Termify::Vision
 
     # Write one glyph at (x, y).
     def put(x : Int32, y : Int32, glyph : Glyph, style : Style = base) : Nil
-      surface.put_glyph(area.x + x, area.y + y, glyph, style, clip)
+      surface.put_glyph(area.x + x, area.y + y, glyph, shown(style), clip)
+    end
+
+    # How *style* looks here.
+    private def shown(style : Style) : Style
+      @fades ? theme.over("disabled", style) : style
     end
 
     # Write *string* on row *y* from column *x*, advancing by each glyph's width.
     # Returns the column after the last glyph, whether or not it was visible.
     def text(x : Int32, y : Int32, string : String, style : Style = base) : Int32
       column = x
+      style = shown(style)
       Glyph.each(string) do |glyph|
-        put(column, y, glyph, style)
+        surface.put_glyph(area.x + column, area.y + y, glyph, style, clip)
         column += glyph.width
       end
       column
@@ -124,9 +138,10 @@ module Termify::Vision
       target = within(rect)
       glyph = Glyph.new(char)
       step = Math.max(glyph.width, 1)
-      shown = target.clip
-      (shown.y...shown.bottom).each do |row|
-        (target.area.x...shown.right).step(step) { |column| surface.put_glyph(column, row, glyph, style, shown) }
+      style = shown(style)
+      visible = target.clip
+      (visible.y...visible.bottom).each do |row|
+        (target.area.x...visible.right).step(step) { |column| surface.put_glyph(column, row, glyph, style, visible) }
       end
     end
 

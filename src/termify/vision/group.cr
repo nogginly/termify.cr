@@ -1,6 +1,8 @@
 require "./view"
 
 module Termify::Vision
+  Theme.register("disabled", Look.new(dim: true, bold: false))
+
   # A view that holds other views. They are drawn in the order they were added,
   # so the last is on top, and never outside the group. Tab visits them in the
   # same order.
@@ -10,7 +12,8 @@ module Termify::Vision
   # size changes, a child is added or removed, or a child would like another height. To
   # draw something of its own, override `#draw` and call `super`.
   #
-  # A child that is not `View#visible?` is left out of everything but `#children`.
+  # A child that is not `View#visible?` is left out of everything but `#children`. One that is
+  # not `View#enabled?` is only placed and drawn.
   #
   # A group remembers which child last had the focus. Following that from the
   # root down gives the focus chain, which ends at the one focused view.
@@ -32,6 +35,11 @@ module Termify::Vision
     # The children that show, bottom first.
     def visible_children : Array(View)
       @children.select(&.visible?)
+    end
+
+    # The children that can have the focus or get events, bottom first.
+    private def available_children : Array(View)
+      @children.select(&.available?)
     end
 
     # Put *view* on top of the others, at *bounds*, and return it. Raises
@@ -60,13 +68,13 @@ module Termify::Vision
     # else the first that can have it.
     def current : View?
       last = @current
-      return last if last && last.visible? && !last.focusables.empty?
+      return last if last && last.available? && !last.focusables.empty?
       next_current
     end
 
     # The child that has the focus when the one that last had it cannot.
     protected def next_current : View?
-      visible_children.find { |child| !child.focusables.empty? }
+      available_children.find { |child| !child.focusables.empty? }
     end
 
     # Compares what the children want with what they wanted last time, so that no view
@@ -93,6 +101,7 @@ module Termify::Vision
     def draw(painter : Painter) : Nil
       visible_children.each do |child|
         inside = painter.within(child.bounds)
+        inside = inside.disabled unless child.enabled?
         child.draw(inside) unless inside.clip.empty?
       end
     end
@@ -104,13 +113,13 @@ module Termify::Vision
 
     # A group can itself have the focus only when nothing in it can.
     def focusables : Array(View)
-      inside = visible_children.flat_map(&.focusables)
+      inside = available_children.flat_map(&.focusables)
       return inside unless inside.empty?
       super
     end
 
     def tab_stops : Array(View)
-      inside = visible_children.reject(&.tab_scope?).flat_map(&.tab_stops)
+      inside = available_children.reject(&.tab_scope?).flat_map(&.tab_stops)
       return inside unless inside.empty?
       super
     end
@@ -125,10 +134,13 @@ module Termify::Vision
     end
 
     # Goes through an open modal, whichever child is current. The current child is
-    # left alone, and so has the focus again once the modal is gone.
+    # left alone, and so has the focus again once the modal is gone. The chain ends at a modal
+    # that is disabled, which still keeps input from what is behind it.
     def focus_end : View
       child = top_modal || current
-      child ? child.focus_end : self
+      return self unless child
+
+      child.usable? ? child.focus_end : child
     end
 
     protected def current=(@current : View?)

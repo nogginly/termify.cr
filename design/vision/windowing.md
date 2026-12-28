@@ -129,6 +129,21 @@ view shows again. So a sidebar that is closed and opened is as it was.
 The focus can be set within a hidden group, and waits there. A session can so be made ready before it is
 shown.
 
+**A disabled view is drawn and placed, but gets no events.** Its focus goes and returns as that of a
+hidden one does.
+
+**Disabling a group is not passed on, but looked up.** `enabled?` is what was set on that view alone, and
+`usable?` asks every group around it too. So a field that was disabled by itself is still disabled once
+its form is enabled again. AWT leaves the components in a disabled `Panel` as they were, looking as if
+they worked.
+
+**A disabled view covers what is beneath it.** A press on it does nothing, and does not reach the view
+under it, which the user cannot see. The groups around it are still asked: a press brings its window to
+the front, and the wheel scrolls the view that it is in.
+
+**A disabled dialog still keeps input from what is behind it**, and takes none itself, not even Escape. That
+suits one that is saving, as long as something enables it again.
+
 ---
 
 ## 3. Windows

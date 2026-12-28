@@ -22,6 +22,10 @@ else.
 
 **Each has a section in the theme**, registered with looks that need no colours.
 
+**Any of them can be disabled**, by `enabled = false`, and none has code for it. The groups around it
+leave it out, and the painter it is given draws everything faded. See
+[windowing](./windowing.md#2-focus) for what that means for events.
+
 A `Label` is the least of them: lines of text that take no input. It wraps only when asked,
 because it is then as high as its width makes it, and the group around it must place it by
 [`height_for`](./windowing.md#1-a-tree-of-views).
@@ -371,7 +375,7 @@ Not supported           |Why
 Undo                    |Planned, in [SCOPE](../../SCOPE.md). Ctrl-Y puts back what was last deleted.                           
 A double click          |Planned, in [SCOPE](../../SCOPE.md). Vision does not count clicks yet.                                 
 Several lines           |An editor is a different control: it needs a cursor that remembers its column, and scrolling both ways.
-Disabling a control     |No use for it so far. A dialog can refuse an answer by staying open.                                   
+Text that is read only  |A disabled field cannot be selected from or copied. One that can, but not changed, is another thing.
 Dragging the scrollbar  |It shows where the list is. The wheel, Page Up and Page Down move it.                                  
 Scrolling sideways      |Text wraps. Code in a view for Markdown will want it.                                                  
 Selecting several rows  |No use for it so far. A list of check boxes can be a `Group`.                                          

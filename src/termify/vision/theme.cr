@@ -159,8 +159,17 @@ module Termify::Vision
     # Raises `ArgumentError` if the section, or a state, is not registered, even
     # for a state that is false.
     def style(name : String, base : Style, **states) : Style
+      compose(name, base, Style::Attr::None, states)
+    end
+
+    # *style* with section *name* laid over it. Its colours and attributes stay, except those
+    # that the section sets.
+    def over(name : String, style : Style) : Style
+      compose(name, style, style.attrs & ~Style::Attr::Reverse, NamedTuple.new)
+    end
+
+    private def compose(name : String, base : Style, attrs : Style::Attr, states : NamedTuple) : Style
       seen = Seen.of(base)
-      attrs = Style::Attr::None
       reversed = false
       each_look(name, states) do |look|
         flip = look.reverse
