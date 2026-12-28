@@ -134,9 +134,9 @@ module Termify::Vision
       sum + fills * largest
     end
 
-    # All but an open dialog, which is on top of the others.
+    # All but those that are hidden and an open dialog, which is on top of the others.
     protected def placed_children : Array(View)
-      children.reject(&.modal?)
+      visible_children.reject(&.modal?)
     end
 
     protected def fit?(child : View) : Bool

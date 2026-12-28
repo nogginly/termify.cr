@@ -14,7 +14,7 @@ module Termify::Vision
     private GAP = 2
 
     def layout : Nil
-      buttons = children.select(Button)
+      buttons = visible_children.select(Button)
       column = Math.max((bounds.width - buttons.sum(&.width) - GAP * (buttons.size - 1)) // 2, 0)
       buttons.each do |button|
         button.bounds = Rect.new(column, 0, button.width, 1)
@@ -115,7 +115,7 @@ module Termify::Vision
       return true if super
       return false unless event.is_a?(Key)
 
-      if event.name?(:enter) && (button = @buttons.default)
+      if event.name?(:enter) && (button = @buttons.default) && button.visible?
         button.press
         true
       elsif event.name?(:escape) && escape_cancels?

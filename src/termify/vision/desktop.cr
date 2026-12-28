@@ -43,7 +43,7 @@ module Termify::Vision
       Rect.new(x, y, rect.width, rect.height)
     end
 
-    # The windows, bottom first, without any that are modal.
+    # The windows, bottom first, also those that are hidden, but none that are modal.
     def windows : Array(Window)
       @children.select(Window).reject(&.modal?)
     end
@@ -63,7 +63,7 @@ module Termify::Vision
     # Bring the bottom window to the top and into focus. When no window is in
     # focus, return to the top one instead. Returns false when there are none.
     def next_window : Bool
-      windows = self.windows
+      windows = visible_windows
       return false if windows.empty?
 
       (windows.last.active? ? windows.first : windows.last).focus
@@ -72,19 +72,19 @@ module Termify::Vision
     # Undo what `#next_window` does: put the top window beneath the others and
     # bring the one below it into focus.
     def previous_window : Bool
-      top = windows.last?
+      top = visible_windows.last?
       return false unless top
       return top.focus unless top.active?
 
       @children.reject!(&.same?(top))
       @children.insert(slot_beneath_windows, top)
-      windows.last.focus
+      visible_windows.last.focus
     end
 
     # Let the arrow keys arrange the top window, which comes into focus if it was
     # not. Returns false when there is none, or a dialog is open.
     def arrange_window : Bool
-      window = windows.last?
+      window = visible_windows.last?
       return false unless window
 
       window.start_arranging
@@ -118,6 +118,15 @@ module Termify::Vision
       else
         slot_beneath_windows
       end
+    end
+
+    # The top window, or a view beneath them all when none shows.
+    protected def next_current : View?
+      visible_windows.last? || super
+    end
+
+    private def visible_windows : Array(Window)
+      windows.select(&.visible?)
     end
 
     private def slot_beneath_windows : Int32

@@ -209,6 +209,9 @@ follow the new text, stay put once scrolled up, and follow again at the end. In 
 must bring each field into sight, and the wheel must go on to the form when the list in it
 has reached its end.
 
+F2 hides the form and shows it again, as it was. Hidden while a field in it has the focus, it must
+give that to the conversation, and have it again when it returns.
+
 ```sh
 crystal run samples/vision/scroll.cr
 ```

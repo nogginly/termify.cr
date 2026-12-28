@@ -10,6 +10,7 @@ include Termify::Vision
 #                 there as text arrives. Back at the end, it follows again
 #   F6            go to the other window
 #   Tab           move between the fields of the form, which brings them into sight
+#   F2            hide the form, or show it again
 #   Escape        quit
 #
 # In the form, the wheel over the list scrolls the list, then the form once the list has
@@ -58,7 +59,8 @@ end
 
 desktop = Desktop.new
 chat = Chat.new
-desktop.add(Window.new("Form", Rect.new(46, 1, 28, 10), ScrollView.new(Form.new)))
+form = Window.new("Form", Rect.new(46, 1, 28, 10), ScrollView.new(Form.new))
+desktop.add(form)
 desktop.add(Window.new("Conversation", Rect.new(2, 1, 42, 10), chat))
 
 App.run(desktop) do |app|
@@ -74,6 +76,10 @@ App.run(desktop) do |app|
     end
   end
 
-  app.on_event { |event| app.quit if event.is_a?(Key) && event.name?(:escape) }
+  app.on_event do |event|
+    next unless event.is_a?(Key)
+    app.quit if event.name?(:escape)
+    form.visible = !form.visible? if event.name?(:f2)
+  end
 end
 puts "Session closed cleanly."

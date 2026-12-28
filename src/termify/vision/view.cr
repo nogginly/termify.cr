@@ -12,6 +12,14 @@ module Termify::Vision
     # Position and size, in the parent's coordinates.
     getter bounds : Rect = Rect.new(0, 0, 0, 0)
 
+    # Whether this view shows. A hidden one keeps its state and its place among the others, but
+    # is not drawn, gets no events, and a `Row` or `Column` gives it no room. The same goes for
+    # everything in it. The one at the root always shows.
+    #
+    # When the view that has the focus is hidden, another gets it. It returns when the view
+    # shows again, unless the focus has been moved since.
+    property? visible = true
+
     # Draw everything this view shows. The painter's area is the view's bounds.
     abstract def draw(painter : Painter) : Nil
 
@@ -105,16 +113,18 @@ module Termify::Vision
     end
 
     # Give this view the focus, or for a group, the view in it that last had it.
-    # Returns false, having done nothing, when neither can have it. For a view
-    # behind a modal one, this takes effect when that closes.
+    # Returns false, having done nothing, when neither can have it, or it is hidden. For a
+    # view behind a modal one, this takes effect when that closes, and for one in a hidden
+    # group, when that has the focus again.
     def focus : Bool
-      return false if focusables.empty?
+      return false if focusables.empty? || !(visible? || parent.nil?)
 
       view : View = self
       until view.modal?
         group = view.parent
         break unless group
         group.current = view
+        break unless group.visible? || group.parent.nil?
         view = group
       end
       true
@@ -139,6 +149,12 @@ module Termify::Vision
         view = view.parent
       end
       false
+    end
+
+    # True when neither this view nor any group around it is hidden.
+    def shown? : Bool
+      group = parent
+      group.nil? || (visible? && group.shown?)
     end
 
     # True for a view that gets all input for as long as it is in the tree.

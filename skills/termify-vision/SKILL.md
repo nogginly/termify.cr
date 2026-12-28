@@ -122,6 +122,8 @@ body.add(chat)
 - `min: 16` keeps a child from getting less.
 - When there is not room for all, the first are served first and the last are cut off.
 - In a `ScrollView`, give each child of a `Column` the size `:fit`, and a `List` a number.
+- `sessions.visible = false` hides a view, and gives its room to the others. Set it back to `true`, and
+  the view is where and as it was. Any view has it.
 - A dialog added to a `Row` or `Column` keeps its own place, on top.
 - For anything else, extend `Group` and write `layout`: see `references/component.md`.
 
