@@ -428,7 +428,8 @@ Compare with `try(&.same?(other))`, called on the one that may be nil.
 `Char#control?`, which is also true of the joiner inside it. Use `Glyph.control?`.
 
 **Symptom: a `ScrollView` does not scroll.** Its content has no `height_for`, or a group in it
-does not add up those of its children.
+does not add up those of its children. A `Column` does, if each child has a wish or a size.
+A `List` has none, so give it a number of rows.
 
 **Symptom: a popup comes back when the focus does.** The block given to `Popup.new` does not make
 `View#popup` return nil.

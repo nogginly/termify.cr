@@ -21,14 +21,15 @@ ANSWER = "This answer arrives one word at a time, as it would from a model. Scro
           follows again. 漢字 wrap too, 折り返しも正しく動きます, though there are no spaces \
           to break them at."
 
-class Chat < Group
+class Chat < Column
   getter prompt = TextField.new
   getter conversation = Label.new("Say something.", wrap: true)
 
   def initialize
+    super(gap: 1)
     @view = ScrollView.new(conversation, follow: true)
-    add(prompt)
     add(@view)
+    add(prompt, size: :fit)
   end
 
   def add_text(text : String) : Nil
@@ -40,38 +41,18 @@ class Chat < Group
     add_text("\n\n> #{text}\n\n")
     @view.scroll_to_end
   end
-
-  def layout : Nil
-    @view.bounds = Rect.new(0, 0, bounds.width, bounds.height - 2)
-    prompt.bounds = Rect.new(0, bounds.height - 1, bounds.width, 1)
-  end
 end
 
-# A label above each field, and a list among them.
-class Form < Group
-  LIST_HEIGHT = 4
-
+class Form < Column
   def initialize
+    super
     (1..5).each do |number|
-      add(Label.new("Field #{number}"))
-      add(TextField.new)
+      add(Label.new("Field #{number}"), size: :fit)
+      add(TextField.new, size: :fit)
     end
-    add(Label.new("A list of its own"))
-    add(List.new((1..9).map { |number| "Choice #{number}" }))
-    add(CheckBox.new("And a check box"))
-  end
-
-  def layout : Nil
-    row = 0
-    children.each do |child|
-      height = child.height_for(bounds.width) || LIST_HEIGHT
-      child.bounds = Rect.new(0, row, bounds.width, height)
-      row += height
-    end
-  end
-
-  def height_for(width : Int32) : Int32?
-    children.sum { |child| child.height_for(width) || LIST_HEIGHT }
+    add(Label.new("A list of its own"), size: :fit)
+    add(List.new((1..9).map { |number| "Choice #{number}" }), size: 4)
+    add(CheckBox.new("And a check box"), size: :fit)
   end
 end
 

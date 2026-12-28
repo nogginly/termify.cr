@@ -30,27 +30,20 @@ def describe(route : Clipboard::Route) : String
   "Sent by #{ways.join(", and ")}"
 end
 
-class Panel < Group
+class Panel < Column
   getter buttons = {} of String => Button
   getter status = Label.new("Nothing copied yet")
 
-  @field = TextField.new
-
   def initialize
-    TEXTS.each_key { |name| buttons[name] = Button.new(name) }
-    buttons.each_value { |button| add(button) }
-    add(status)
-    add(@field)
-  end
-
-  def layout : Nil
-    left = 1
-    buttons.each_value do |button|
-      button.bounds = Rect.new(left, 0, button.width, 1)
-      left += button.width + 1
+    super(gap: 1)
+    row = Row.new(gap: 1)
+    TEXTS.each_key do |name|
+      button = buttons[name] = Button.new(name)
+      row.add(button, size: :fit)
     end
-    status.bounds = Rect.new(1, 2, bounds.width - 2, 1)
-    @field.bounds = Rect.new(1, 4, bounds.width - 2, 1)
+    add(row, size: :fit)
+    add(status, size: :fit)
+    add(TextField.new, size: :fit)
   end
 end
 

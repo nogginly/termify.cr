@@ -62,53 +62,40 @@ class ProgressBar < View
   end
 end
 
-# One view on each row.
-class Rows < Group
-  def initialize(views : Array(View))
-    views.each { |view| add(view) }
-  end
-
-  def layout : Nil
-    children.each_with_index { |child, row| child.bounds = Rect.new(1, row, bounds.width - 2, 1) }
-  end
-end
-
-class StatusBar < Group
+class StatusBar < Row
   Theme.register("status-bar")
 
   getter button = Button.new("about")
-  property text = ""
+  @label = Label.new
+
+  delegate text, :text=, to: @label
 
   def initialize
-    add(button)
-  end
-
-  def layout : Nil
-    button.bounds = Rect.new(1, 0, button.width, 1)
+    super(gap: 2)
+    add(button, size: :fit)
+    add(@label)
   end
 
   def draw(painter : Painter) : Nil
-    painter = painter.on("status-bar")
-    painter.text(13, 0, text)
-    super(painter)
+    super(painter.on("status-bar"))
   end
 end
 
-class Screen < Group
+class Screen < Column
   getter desktop = Desktop.new
   getter status = StatusBar.new
 
   def initialize
+    super
     @backdrop = Backdrop.new
     add(desktop)
-    add(status)
+    add(status, size: 1)
     desktop.add(@backdrop)
   end
 
   def layout : Nil
-    desktop.bounds = Rect.new(0, 0, bounds.width, bounds.height - 1)
-    @backdrop.bounds = desktop.bounds
-    status.bounds = Rect.new(0, bounds.height - 1, bounds.width, 1)
+    super
+    @backdrop.bounds = Rect.new(0, 0, desktop.bounds.width, desktop.bounds.height)
   end
 end
 
@@ -140,8 +127,10 @@ def mono : Theme
   theme
 end
 
-def boxes(*labels : String) : Rows
-  Rows.new(labels.map { |label| CheckBox.new(label).as(View) }.to_a)
+def boxes(*labels : String) : Column
+  column = Column.new
+  labels.each { |label| column.add(CheckBox.new(label), size: :fit) }
+  column
 end
 
 def about(desktop : Desktop) : Nil

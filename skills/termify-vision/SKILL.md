@@ -30,16 +30,17 @@ require "termify/vision"
 
 include Termify::Vision
 
-class TodoScreen < Group
+class TodoScreen < Column
   def initialize
+    super(gap: 1) # an empty row between one child and the next
     @tasks = ["Buy tea", "Call Ada"]
     @field = TextField.new
     @list = List(String).new(@tasks)
     @help = Label.new("Enter: add  Tab: move  Delete: remove  Escape: quit")
 
-    add(@field) # the first view that can have the focus gets it
-    add(@list)
-    add(@help)
+    add(@field, size: 1) # the first view that can have the focus gets it
+    add(@list)           # gets the rows that are left
+    add(@help, size: 1)
 
     @field.on_submit do |text|
       next if text.blank?
@@ -47,13 +48,6 @@ class TodoScreen < Group
       @list.items = @tasks # assign again after changing the array
       @field.text = ""
     end
-  end
-
-  # Called whenever the size changes. Place every child here, and nowhere else.
-  def layout : Nil
-    @field.bounds = Rect.new(0, 0, bounds.width, 1)
-    @list.bounds = Rect.new(0, 2, bounds.width, bounds.height - 4)
-    @help.bounds = Rect.new(0, bounds.height - 1, bounds.width, 1)
   end
 
   # Gets the keys that the focused view left alone.
@@ -92,13 +86,44 @@ end
    `invalidate`, `refresh` or `render` to call.
 2. **Coordinates are local.** In `draw` and for the mouse, (0, 0) is the view's own
    top-left cell. `Rect.new(x, y, width, height)` places a child in its parent.
-3. **The parent sets sizes**, in `layout`. A view with no bounds has no size, and shows
-   nothing.
+3. **The parent sets sizes.** A `Row` or a `Column` does it for you, and a `Group` in `layout`. A
+   view with no bounds has no size, and shows nothing.
 4. **A key goes** to the focused view, then to its parents, then Tab moves the focus, then
    to every view's `shortcut`, then to `App#on_event`. Return true to stop it.
 5. **Never write to the terminal while the app runs**: no `puts`, `print`, `gets` or `p`.
    Draw it, or log to a file. `puts` before and after `App.run` is fine.
 6. **Views change only on the app's fiber.** From another fiber use `app.post { ... }`.
+
+## Layout
+
+Put `Row` and `Column` inside each other. The sizes in a `Row` are widths, and in a `Column` heights.
+
+```crystal
+sessions = List(String).new(["Fix the parser", "Release notes"])
+conversation = Label.new("Hello", wrap: true)
+prompt = TextArea.new
+
+chat = Column.new(gap: 1)
+chat.add(ScrollView.new(conversation, follow: true))
+chat.add(ScrollView.new(prompt, max_height: 6), size: :fit) # grows with its text
+
+body = Row.new(gap: 1)
+body.add(sessions, size: 25.percent, min: 16)
+body.add(chat)
+```
+
+| `size:` | The child gets |
+|---|---|
+| `3` | That many columns or rows |
+| `25.percent` | That share of the whole |
+| `:fit` | What it would like. A `List` and a text field in a `Row` have no wish, and fill |
+| `:fill`, or left out | An equal share of what is left |
+
+- `min: 16` keeps a child from getting less.
+- When there is not room for all, the first are served first and the last are cut off.
+- In a `ScrollView`, give each child of a `Column` the size `:fit`, and a `List` a number.
+- A dialog added to a `Row` or `Column` keeps its own place, on top.
+- For anything else, extend `Group` and write `layout`: see `references/component.md`.
 
 ## Controls
 
@@ -119,11 +144,10 @@ end
   instance variable.
 - Setting a value from code does not call its callback. Only the user's changes do.
 - Arrows and clicks in a `List` select, and call `on_select`. Only Enter chooses.
-- A `ScrollView` scrolls anything that defines `height_for`, as `Label` does. For a `Group`, add
-  up the heights of its children: see `references/component.md`. A `List` scrolls by itself.
+- A `ScrollView` scrolls anything that defines `height_for`, as `Label` does. So does a
+  `Column` of such views. A `List` scrolls by itself.
 - `Group` holds other views. `Desktop` is a group for windows that overlap.
-- There is no menu, tab bar, table or multi-line editor. Build
-  those as views: see `references/component.md`.
+- There is no menu, tab bar or table. Build those as views: see `references/component.md`.
 
 ## Keys and mouse
 

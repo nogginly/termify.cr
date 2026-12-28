@@ -21,13 +21,14 @@ module Termify::Vision
     property? wrap : Bool
 
     @rows = Memo({String, Int32}, Array(String)).new
+    @width = Memo(String, Int32).new
 
     def initialize(@text : String = "", *, @wrap : Bool = false)
     end
 
     # The columns it needs to show its longest line on one row.
     def width : Int32
-      text.each_line.max_of? { |line| Glyph.width_of(line) } || 0
+      @width.get(text) { text.each_line.max_of? { |line| Glyph.width_of(line) } || 0 }
     end
 
     # The rows it needs to show every line, if none is wrapped.

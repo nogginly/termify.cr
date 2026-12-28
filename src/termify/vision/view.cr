@@ -57,6 +57,15 @@ module Termify::Vision
     def layout : Nil
     end
 
+    # The columns this view would like, to show all it has without wrapping, or nil when it has
+    # no wish. A `Row` asks for it when the view's size is `:fit`. How wide the view is now is
+    # in `#bounds`.
+    #
+    # This too can be asked before every frame.
+    def width : Int32?
+      nil
+    end
+
     # The rows this view would like when it is *width* columns wide, or nil when it has no
     # wish and takes what it is given. The group around it decides.
     #

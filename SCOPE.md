@@ -60,12 +60,10 @@ there for it. Best done with the view for Markdown.
 `Completion` answers at once. It could answer later through `App#post`, and be dropped if the
 text has changed since.
 
-**Layouts that adapt to the size.** Views are placed by hand, in `Group#layout`. AWT has layout
-managers for a container, such as `BorderLayout` and `GridBagLayout`. Turbo Vision has flags on
-each view, `growMode`, that tie its edges to those of its owner. What there is to build on:
-`View#height_for` says how high a view would like to be at a width, and nothing yet says how
-wide it would like to be. AWT asked for one preferred size, which does not work for text that
-wraps: its width has to be settled before its height can be. To explore, starting from the layouts that the samples do by hand.
+**More layouts.** `Row` and `Column` are there. Next are `Deck`, which shows one of its children and
+keeps the others as they were, for switching between sessions, and `Grid`, whose columns line up, for
+forms. Later, once somebody needs them: a line between two panes that can be dragged, and children that
+disappear when there is not room for all.
 
 **A view for Markdown**, `MarkdownView`, in its own `require "termify/vision/markdown"`, so
 that applications without it do not load tablo and tartrazine.

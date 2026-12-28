@@ -52,6 +52,10 @@ module Termify::Vision
       add(@content)
     end
 
+    def width : Int32?
+      content.width.try { |columns| columns + 1 }
+    end
+
     # One column is always kept for the bar. So the content is measured for one width only,
     # and does not wrap anew when the bar appears.
     def height_for(width : Int32) : Int32?

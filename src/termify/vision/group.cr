@@ -5,7 +5,8 @@ module Termify::Vision
   # so the last is on top, and never outside the group. Tab visits them in the
   # same order.
   #
-  # Extend it and override `#layout` to place the children. That is called whenever the
+  # `Row` and `Column` place their children themselves. For anything they cannot do, extend
+  # this class and override `#layout` to place the children. That is called whenever the
   # size changes, a child is added or removed, or a child would like another height. To
   # draw something of its own, override `#draw` and call `super`.
   #
@@ -15,8 +16,11 @@ module Termify::Vision
     @children = [] of View
     @current : View? = nil
 
-    # Each child, and the height it wanted when they were last placed.
-    @placed = [] of {View, Int32?}
+    # What decides where a child is placed. The width is nil where it does not matter.
+    private record Wish, view : View, width : Int32?, height : Int32?
+
+    # What each child wanted when they were last placed.
+    @placed = [] of Wish
 
     # The children, bottom first.
     def children : Array(View)
@@ -59,21 +63,18 @@ module Termify::Vision
     def update_layout : Nil
       unless placed?
         layout
-        @placed = @children.map { |child| {child, wish(child)} }
+        @placed = @children.map { |child| wish(child) }
       end
       @children.each(&.update_layout)
     end
 
     private def placed? : Bool
       return false unless @placed.size == @children.size
-      @children.each_with_index.all? do |child, index|
-        placed, height = @placed[index]
-        placed.same?(child) && height == wish(child)
-      end
+      @children.each_with_index.all? { |child, index| @placed[index] == wish(child) }
     end
 
-    private def wish(child : View) : Int32?
-      child.height_for(child.bounds.width)
+    private def wish(child : View) : Wish
+      Wish.new(child, nil, child.height_for(child.bounds.width))
     end
 
     def draw(painter : Painter) : Nil
