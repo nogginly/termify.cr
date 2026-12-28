@@ -18,9 +18,16 @@ module Termify::Vision
   #
   # A part of a component that needs a look of its own has its own section, named
   # with a hyphen: `window`, `window-frame`.
+  #
+  # A section can start from another, for a component made of others whose parts should be
+  # set apart only where a theme says so:
+  #
+  # ```
+  # Termify::Vision::Theme.register("volume-panel-button", like: "button")
+  # ```
   class Theme
-    # A section's look, and those of its states by name.
-    private record Section, look : Look, states : Hash(String, Look)
+    # A section's look, those of its states by name, and the section it starts from.
+    private record Section, look : Look, states : Hash(String, Look), like : String? = nil
 
     # The two colours seen, whichever way round the terminal is asked for them.
     # They have to be tracked apart from `Style`, because the terminal's own text
@@ -84,9 +91,15 @@ module Termify::Vision
 
     # Declare section *name*, with its default look and one for every state it can
     # be in. Raises `ArgumentError` if the name is taken.
-    def self.register(name : String, look : Look = Look.new, **states) : Nil
+    #
+    # With *like* it starts from that section, which must be registered. It has the same
+    # states and any that are given here. What neither these looks nor a theme set for it is as
+    # it is for the other section, in that theme.
+    def self.register(name : String, look : Look = Look.new, *, like : String? = nil, **states) : Nil
       raise ArgumentError.new("Section '#{name}' is already registered") if @@registered.has_key?(name)
-      @@registered[name] = section(look, states)
+      looks = like ? registered(like).states.transform_values { Look.new } : {} of String => Look
+      own = section(look, states)
+      @@registered[name] = Section.new(look, looks.merge(own.states), like)
     end
 
     # Give section *name* these looks, in place of any this theme gave it before.
@@ -139,7 +152,8 @@ module Termify::Vision
     # ```
     #
     # For each property, a later state wins over an earlier one, any state over
-    # the section, and within each this theme over what was registered. A colour
+    # the section, and within each this theme over what was registered. Where a section
+    # starts from another, each of these comes from the other first. A colour
     # set by none of them is that of *base*, and an attribute is off.
     #
     # Raises `ArgumentError` if the section, or a state, is not registered, even
@@ -195,18 +209,31 @@ module Termify::Vision
     # Yield the looks that apply, each to be laid over the ones before.
     private def each_look(name : String, states : NamedTuple, & : Look ->) : Nil
       registered = Theme.registered(name)
-      own = @sections[name]?
-      yield registered.look
-      yield own.look if own
+      names = Theme.lineage(name)
+      names.each { |section| each_own(section) { |own| yield own.look } }
       states.each do |key, applies|
         state = key.to_s
         Theme.check_state(name, registered, state)
         next unless applies
 
-        yield registered.states[state]
-        look = own.try(&.states[state]?)
-        yield look if look
+        names.each { |section| each_own(section) { |own| own.states[state]?.try { |look| yield look } } }
       end
+    end
+
+    # Yield section *name* as registered, and then as this theme has it.
+    private def each_own(name : String, & : Section ->) : Nil
+      yield Theme.registered(name)
+      @sections[name]?.try { |own| yield own }
+    end
+
+    # The section that *name* starts from, the one that starts from, and so on, furthest
+    # first, and *name* itself last.
+    protected def self.lineage(name : String) : Array(String)
+      names = [name]
+      while like = registered(names.last).like
+        names << like
+      end
+      names.reverse!
     end
   end
 end

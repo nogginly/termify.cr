@@ -1,9 +1,16 @@
 require "./completion"
 require "./group"
+require "./label"
 require "./list"
+require "./popup"
 
 module Termify::Vision
-  Theme.register("completion-about")
+  Theme.register("completion", like: "popup")
+  Theme.register("completion-frame", like: "popup-frame")
+  Theme.register("completion-list", like: "list")
+  Theme.register("completion-list-row", like: "list-row")
+  Theme.register("completion-list-scrollbar", like: "list-scrollbar")
+  Theme.register("completion-about", like: "label")
 
   # :nodoc:
   # The list that a `Completion` opens, with what there is to say about the selected entry
@@ -28,6 +35,7 @@ module Termify::Vision
 
     def initialize(&@on_take : ->)
       @list = List(Completion::Entry).new([] of Completion::Entry, &.label)
+      @list.section = "completion-list"
       @list.click_chooses = true
       add(@list)
       take = @on_take

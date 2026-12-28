@@ -198,6 +198,11 @@ class VolumePanel < Group
 end
 ```
 
+A part that should look like the component it is, until a theme sets it apart, has a section that
+starts from the other: `Theme.register("volume-panel-field", like: "text-field")`. Then
+`field.section = "volume-panel-field"`. A `TextField` and a `List` have `section`, and a `Popup`
+takes it as an argument.
+
 - A view can be in one group at a time. `remove(view)` takes it out.
 - `layout` is called again by itself when a child is added or removed, or wants another height.
 - Divide space by arithmetic on `bounds.width` and `bounds.height`. A negative size becomes

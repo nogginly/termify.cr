@@ -176,6 +176,9 @@ field would move with each key.
 cursor, and passes the arrows to the list. So the list is told to draw its row as if it had the
 focus: `List#shows_focus`.
 
+**The list has half of the width**, and `list_percent` changes that. It is a share and not a number of
+columns, as the popup is as wide as the prompt.
+
 ### Completion
 
 A `Completion` belongs to the application and has sources. The state of one, which list is open and

@@ -224,6 +224,7 @@ Ctrl-F5 or its corner: the text must wrap again, and the cursor stay at the same
 
 Ctrl-R must open a search with the cursor in its field, and pick a message sent some time ago. Down,
 once for each message since, must lead back to what was being typed. Escape must change nothing.
+With `samples/vision/night.json` as its theme, the search must be purple, and the list of commands not.
 
 Type `/`: a list must open above or below the prompt, wherever there is more room, with help beside
 it. `./s` and Tab must offer files, and Tab again go down through the folders. `/quit` must need

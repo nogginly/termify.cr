@@ -18,6 +18,10 @@
       "bg": "#414868",
       "states": { "focused": { "bg": "#e0af68" } }
     },
+    "popup": { "fg": "#a9b1d6", "bg": "#1f2335" },
+    "popup-frame": { "fg": "#565f89", "border": "rounded" },
+    "history-search": { "bg": "#3c1f6e" },
+    "history-search-frame": { "fg": "#bb9af7" },
     "progress-bar": { "fg": "#9ece6a" },
     "status-bar": { "fg": "#a9b1d6", "bg": "#1f2335" }
   }

@@ -27,6 +27,10 @@ include Termify::Vision
 #
 #   ops run samples/vision/prompt.cr
 #   crystal run samples/vision/prompt.cr -- /tmp/prompt-history
+#
+# A theme can follow the file:
+#
+#   crystal run samples/vision/prompt.cr -- /tmp/prompt-history samples/vision/night.json
 
 COMMANDS = {
   "/help"    => "Say which commands there are.",
@@ -86,6 +90,8 @@ class Chat < Group
 end
 
 path = ARGV.first?
+theme = Theme.new
+problems = ARGV[1]?.try { |name| File.open(name) { |file| theme.load(file) } }
 history = History.new
 history.load(path) if path
 
@@ -93,11 +99,12 @@ desktop = Desktop.new
 chat = Chat.new
 chat.prompt.history = history
 chat.prompt.completion = completion
+chat.prompt.history_search.list_percent = 40
 chat.prompt.highlight(/\A\/\S*/) { |name| COMMANDS.has_key?(name) ? "prompt-command" : "prompt-mistake" }
 chat.prompt.highlight(/(?<!\S)\.\/\S*/) { |path| File.exists?(path) ? "prompt-file" : "prompt-path" }
 desktop.add(Window.new("Prompt", Rect.new(2, 1, 60, 18), chat))
 
-App.run(desktop) do |app|
+App.run(desktop, theme: theme) do |app|
   chat.prompt.on_submit do |text|
     next if text.blank?
     chat.prompt.text = ""
@@ -109,4 +116,5 @@ App.run(desktop) do |app|
 
   app.on_event { |event| app.quit if event.is_a?(Key) && event.name?(:escape) }
 end
+problems.try(&.each { |problem| STDERR.puts problem })
 puts "Session closed cleanly."

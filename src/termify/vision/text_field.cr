@@ -15,6 +15,9 @@ module Termify::Vision
   # Its looks are the theme's section `text-field`, with the state `focused`, and
   # `text-selection` for what is selected.
   class TextField < TextInput
+    # The section of the theme for its look. It must have the state `focused`.
+    property section = "text-field"
+
     # How many columns of the text are hidden beyond the left edge.
     @scroll = 0
 
@@ -33,7 +36,7 @@ module Termify::Vision
     end
 
     def draw(painter : Painter) : Nil
-      style = painter.style("text-field", focused: focused?)
+      style = painter.style(section, focused: focused?)
       painter.fill(Rect.new(0, 0, bounds.width, 1), style)
       draw_text(painter, -@scroll, 0, 0, text.size, style)
     end

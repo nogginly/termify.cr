@@ -14,6 +14,11 @@ Theme.register("spec-heading", Look.new(fg: Color::Red, bold: true, underline: t
 Theme.register("spec-frame", Look.new(border: Border::Rounded), active: Look.new(border: Border::Double),
   moving: Look.new(border: Border::Heavy))
 
+Theme.register("spec-row", selected: Look.new(bold: true), focused: Look.new(reverse: true))
+Theme.register("spec-search-row", like: "spec-row", busy: Look.new(dim: true))
+Theme.register("spec-search-row-last", Look.new(italic: true), like: "spec-search-row")
+Theme.register("spec-search-frame", like: "spec-frame")
+
 Spectator.describe Termify::Vision::Theme do
   let(theme) { Theme.new }
   let(blue) { Style.new(fg: Color::Yellow, bg: Color::Blue) }
@@ -120,6 +125,42 @@ Spectator.describe Termify::Vision::Theme do
       expect(theme.style("spec-button", base, focused: true)).to eq(Style::DEFAULT)
       theme.set("spec-label", Look.new(bg: Color::Blue))
       expect(theme.style("spec-label", base)).to eq(Style.new(fg: Color::Blue, attrs: Attr::Reverse))
+    end
+  end
+
+  describe "a section that starts from another" do
+    it "looks like it, in this theme too, until something is set" do
+      theme.set("spec-row", Look.new(bg: Color::Green), selected: Look.new(fg: Color::White))
+      expect(theme.style("spec-search-row", blue)).to eq(theme.style("spec-row", blue))
+      expect(theme.style("spec-search-row-last", blue, selected: true))
+        .to eq(Style.new(fg: Color::White, bg: Color::Green, attrs: Attr::Bold | Attr::Italic))
+      theme.set("spec-search-row", Look.new(bg: Color::Red))
+      expect(theme.style("spec-search-row", blue)).to eq(Style.new(fg: Color::Yellow, bg: Color::Red))
+      expect(theme.style("spec-row", blue)).to eq(Style.new(fg: Color::Yellow, bg: Color::Green))
+    end
+
+    it "keeps what a state of the other sets, over what it sets for itself" do
+      theme.set("spec-row", selected: Look.new(bg: Color::Yellow))
+      theme.set("spec-search-row", Look.new(bg: Color::Blue))
+      expect(theme.style("spec-search-row", blue, selected: true).bg).to eq(Color::Yellow)
+      theme.set("spec-search-row", Look.new(bg: Color::Blue), selected: Look.new(bg: Color::Red))
+      expect(theme.style("spec-search-row", blue, selected: true).bg).to eq(Color::Red)
+    end
+
+    it "has the same states, and its own" do
+      expect(Theme.registry["spec-search-row"]).to eq(["selected", "focused", "busy"])
+      expect(theme.style("spec-search-row", blue, selected: true, busy: true).attrs).to eq(Attr::Bold | Attr::Dim)
+      expect { theme.style("spec-row", blue, busy: true) }.to raise_error(ArgumentError, "Section 'spec-row' has no state 'busy'")
+    end
+
+    it "has the border of the other" do
+      theme.set("spec-frame", active: Look.new(border: Border::Heavy))
+      expect([theme.border("spec-search-frame"), theme.border("spec-search-frame", active: true)]).to eq([Border::Rounded, Border::Heavy])
+    end
+
+    it "must start from one that is registered" do
+      expect { Theme.register("spec-lost", like: "spec-nothing") }
+        .to raise_error(ArgumentError, "No section 'spec-nothing' is registered")
     end
   end
 

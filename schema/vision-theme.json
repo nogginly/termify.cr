@@ -229,8 +229,160 @@
             }
           }
         },
+        "completion": {
+          "description": "The background of a completion. Starts from popup.",
+          "allOf": [
+            { "$ref": "#/definitions/section" }
+          ],
+          "properties": {
+            "states": {
+              "properties": {},
+              "additionalProperties": false
+            }
+          }
+        },
+        "completion-frame": {
+          "description": "The frame of a completion. Starts from popup-frame.",
+          "allOf": [
+            { "$ref": "#/definitions/section" }
+          ],
+          "properties": {
+            "states": {
+              "properties": {},
+              "additionalProperties": false
+            }
+          }
+        },
+        "completion-list": {
+          "description": "The list of a completion. Starts from list.",
+          "allOf": [
+            { "$ref": "#/definitions/section" }
+          ],
+          "properties": {
+            "states": {
+              "properties": {},
+              "additionalProperties": false
+            }
+          }
+        },
+        "completion-list-row": {
+          "description": "A row of that list. Starts from list-row.",
+          "allOf": [
+            { "$ref": "#/definitions/section" }
+          ],
+          "properties": {
+            "states": {
+              "properties": {
+                "selected": { "$ref": "#/definitions/look" },
+                "focused": { "$ref": "#/definitions/look" }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "completion-list-scrollbar": {
+          "description": "The bar beside that list. Starts from list-scrollbar.",
+          "allOf": [
+            { "$ref": "#/definitions/section" }
+          ],
+          "properties": {
+            "states": {
+              "properties": {},
+              "additionalProperties": false
+            }
+          }
+        },
         "completion-about": {
-          "description": "The text beside the list of a completion.",
+          "description": "The text beside that list. Starts from label.",
+          "allOf": [
+            { "$ref": "#/definitions/section" }
+          ],
+          "properties": {
+            "states": {
+              "properties": {},
+              "additionalProperties": false
+            }
+          }
+        },
+        "history-search": {
+          "description": "The background of the search of a history. Starts from popup.",
+          "allOf": [
+            { "$ref": "#/definitions/section" }
+          ],
+          "properties": {
+            "states": {
+              "properties": {},
+              "additionalProperties": false
+            }
+          }
+        },
+        "history-search-frame": {
+          "description": "The frame of the search of a history, and the line in it. Starts from popup-frame.",
+          "allOf": [
+            { "$ref": "#/definitions/section" }
+          ],
+          "properties": {
+            "states": {
+              "properties": {},
+              "additionalProperties": false
+            }
+          }
+        },
+        "history-search-field": {
+          "description": "The field of the search of a history. Starts from text-field.",
+          "allOf": [
+            { "$ref": "#/definitions/section" }
+          ],
+          "properties": {
+            "states": {
+              "properties": {
+                "focused": { "$ref": "#/definitions/look" }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "history-search-list": {
+          "description": "The list of the search of a history. Starts from list.",
+          "allOf": [
+            { "$ref": "#/definitions/section" }
+          ],
+          "properties": {
+            "states": {
+              "properties": {},
+              "additionalProperties": false
+            }
+          }
+        },
+        "history-search-list-row": {
+          "description": "A row of that list. Starts from list-row.",
+          "allOf": [
+            { "$ref": "#/definitions/section" }
+          ],
+          "properties": {
+            "states": {
+              "properties": {
+                "selected": { "$ref": "#/definitions/look" },
+                "focused": { "$ref": "#/definitions/look" }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "history-search-list-scrollbar": {
+          "description": "The bar beside that list. Starts from list-scrollbar.",
+          "allOf": [
+            { "$ref": "#/definitions/section" }
+          ],
+          "properties": {
+            "states": {
+              "properties": {},
+              "additionalProperties": false
+            }
+          }
+        },
+        "history-search-about": {
+          "description": "The entry beside that list. Starts from label.",
           "allOf": [
             { "$ref": "#/definitions/section" }
           ],
