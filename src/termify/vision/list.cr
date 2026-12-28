@@ -22,7 +22,7 @@ module Termify::Vision
   #
   # Its looks are the theme's sections `list`, for the background and the rows that are
   # not selected, `list-row` with the states `selected` and `focused`, both for the
-  # selected row only, and `list-scrollbar`.
+  # selected row only, and `list-scrollbar`. See `#section`.
   class List(T) < View
     # Rows that one step of the wheel scrolls by.
     private WHEEL = 3
@@ -39,6 +39,10 @@ module Termify::Vision
     # Whether the selected row looks as if the list had the focus. For a list that is given its
     # keys by a view that has it, such as a field that searches.
     property? shows_focus = false
+
+    # The section of the theme for its background. The other two have this with `-row` and
+    # `-scrollbar` after it.
+    property section = "list"
 
     # The first row that shows.
     @scroll = 0
@@ -107,7 +111,7 @@ module Termify::Vision
     end
 
     def draw(painter : Painter) : Nil
-      painter = painter.on("list")
+      painter = painter.on(section)
       width = scrolls? ? bounds.width - 1 : bounds.width
       Math.min(items.size - @scroll, bounds.height).times do |row|
         draw_row(painter.within(Rect.new(0, row, width, 1)), @scroll + row)
@@ -115,7 +119,7 @@ module Termify::Vision
       return unless scrolls?
 
       bar = painter.within(Rect.new(width, 0, 1, bounds.height))
-      Scrollbar.draw(bar, @scroll, items.size, painter.style("list-scrollbar"))
+      Scrollbar.draw(bar, @scroll, items.size, painter.style("#{section}-scrollbar"))
     end
 
     def handle(event : Event) : Bool
@@ -128,7 +132,7 @@ module Termify::Vision
 
     private def draw_row(painter : Painter, index : Int32) : Nil
       chosen = index == @selected_index
-      style = chosen ? painter.style("list-row", selected: true, focused: focused? || shows_focus?) : painter.style("list-row")
+      style = painter.style("#{section}-row", selected: chosen, focused: chosen && (focused? || shows_focus?))
       painter.fill(style: style)
       painter.text(0, 0, @label.call(items[index]), style)
     end

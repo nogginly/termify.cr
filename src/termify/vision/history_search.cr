@@ -2,19 +2,40 @@ require "./group"
 require "./history"
 require "./label"
 require "./list"
-require "./text_input"
+require "./popup"
+require "./text_field"
 
 module Termify::Vision
-  # :nodoc:
+  Theme.register("history-search", like: "popup")
+  Theme.register("history-search-frame", like: "popup-frame")
+  Theme.register("history-search-field", like: "text-field")
+  Theme.register("history-search-list", like: "list")
+  Theme.register("history-search-list-row", like: "list-row")
+  Theme.register("history-search-list-scrollbar", like: "list-scrollbar")
+  Theme.register("history-search-about", like: "label")
+
   # What a `TextInput` opens to search its `History`: a field, a list of the entries that
   # contain what is typed there, newest first, and the whole of the selected one beside it. It
-  # calls the block with the number of the entry that is taken.
+  # is there as `TextInput#history_search`, to be adjusted:
+  #
+  # ```
+  # prompt.history_search.list_percent = 30
+  # ```
+  #
+  # Its looks are the theme's section `history-search`, for the background and the title, and
+  # that with `-frame`, also for the line between the list and the entry, `-field`, `-list`,
+  # `-list-row`, `-list-scrollbar`, and `-about` for the entry. Each starts from the section of
+  # the component it is for, such as `text-field`.
   class HistorySearch < Group
     private TITLE = "Search: "
 
     # Rows of the list, and the columns it is worth opening for.
     private ROWS   = 5..8
     private NARROW = 40
+
+    # How much of the width the list has, from 10 to 100. With 100 the entry is not shown
+    # beside it.
+    getter list_percent = 50
 
     getter? open = false
 
@@ -23,33 +44,41 @@ module Termify::Vision
     @list : List(Int32)
     @on_take : Int32 ->
 
-    def initialize(&@on_take : Int32 ->)
+    # Calls the block with the number of the entry that is taken.
+    protected def initialize(&@on_take : Int32 ->)
       @list = List(Int32).new([] of Int32) { |index| line_of(index) }
+      @list.section = "history-search-list"
       @list.shows_focus = true
+      @field.section = "history-search-field"
       @list.click_chooses = true
       @list.on_choose { take }
       @field.on_change { search }
       add(@field)
-      add(Label.new(TITLE), Rect.new(0, 0, TITLE.size, 1))
       add(@list)
     end
 
-    def open(@history : History) : Nil
+    def list_percent=(percent : Int32) : Int32
+      @list_percent = percent.clamp(10, 100)
+      layout
+      percent
+    end
+
+    protected def open(@history : History) : Nil
       @open = true
       @field.text = ""
       search
     end
 
-    def close : Nil
+    protected def close : Nil
       @open = false
       @history = nil
     end
 
     # Its popup, over *row* of a view that is *width* columns wide. It keeps its size while the
     # user types, or the field would move when it opens upwards.
-    def popup(row : Int32, width : Int32) : Popup
+    protected def popup(row : Int32, width : Int32) : Popup
       rows = entries.size.clamp(ROWS)
-      Popup.new(self, y: row, width: Math.max(width - 2, NARROW), height: rows + 1) { close }
+      Popup.new(self, y: row, width: Math.max(width - 2, NARROW), height: rows + 1, section: "history-search") { close }
     end
 
     def layout : Nil
@@ -59,16 +88,30 @@ module Termify::Vision
     end
 
     private def list_width : Int32
-      bounds.width // 2
+      bounds.width * list_percent // 100
     end
 
     def draw(painter : Painter) : Nil
       super
-      left = list_width + 1
-      beside = painter.within(Rect.new(left, 1, Math.max(bounds.width - left, 0), @list.bounds.height))
-      Wrap.rows(whole, Math.max(beside.bounds.width, 1)).first(beside.bounds.height).each_with_index do |line, row|
-        beside.text(0, row, line, beside.style("completion-about"))
-      end
+      painter.text(0, 0, TITLE)
+      return if list_percent == 100
+
+      line = list_width
+      rows = @list.bounds.height
+      draw_line(painter.within(Rect.new(line, 1, 1, rows)))
+      draw_entry(painter.within(Rect.new(line + 2, 1, Math.max(bounds.width - line - 2, 1), rows)))
+    end
+
+    # In the look and with the border of the frame.
+    private def draw_line(painter : Painter) : Nil
+      vertical = painter.theme.border("history-search-frame").chars[1]
+      painter.fill(style: painter.style("history-search-frame"), char: vertical)
+    end
+
+    private def draw_entry(painter : Painter) : Nil
+      style = painter.style("history-search-about")
+      rows = Wrap.rows(whole, painter.bounds.width).first(painter.bounds.height)
+      rows.each_with_index { |line, row| painter.text(0, row, line, style) }
     end
 
     private def whole : String
@@ -76,7 +119,7 @@ module Termify::Vision
     end
 
     # Select the next match, which is older.
-    def older : Nil
+    protected def older : Nil
       @list.handle(Key.new(Key::Name::Down))
     end
 

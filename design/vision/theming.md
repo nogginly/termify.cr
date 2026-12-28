@@ -29,6 +29,17 @@ does not depend on where in the tree it is. A part that needs a look of its own 
 section of its own, marked by a hyphen: `window-frame`. A button that should look
 different in one place names a different section.
 
+**A section can start from another**, with `like:`. It is for a component made of others. The search of
+a history has a list, which looks as lists do in the theme, until the theme sets
+`history-search-list-row`. So an author who has styled lists is done, and one who wants the search
+apart says only what differs. It is still no selector: the component names the section, and
+that is the only place to look.
+
+Each step of finding a style takes the other section first. So a state that is set for the other wins
+over what the section sets for itself without one. When selected rows are yellow and the rows of
+the search blue, the selected row of the search is yellow. The opposite would hide which row is
+selected as soon as a theme coloured the rows.
+
 **States are named arguments with a yes or no**, `focused: focused?`, rather than a list
 of those that apply, which each component would need conditions to build. Their order is
 their priority: a window being arranged is active too, and lists `arranging` last.
@@ -109,7 +120,6 @@ Section                |States                         |Used for
 `dialog-frame`         |`active`, `arranging`          |As `window-frame`                                    
 `dialog-title`         |`active`                       |As `window-title`                                    
 `label`                |                               |Text that is only shown                              
-`completion-about`     |                               |The text beside the list of a completion            
 `text-area`            |`focused`                      |A text area, for its whole size                     
 `text-field`           |`focused`                      |A text field, for its whole width                    
 `text-selection`       |                               |Text selected in one                                 
@@ -124,12 +134,30 @@ Section                |States                         |Used for
 `scroll-view`          |                               |The background of a view that scrolls                
 `scroll-view-scrollbar`|`focused`                      |The bar beside it                                    
 
+These start from another, and have its states:
+
+Section                        |Starts from     |Used for
+-------------------------------|----------------|------------------------------------------------
+`completion`                   |`popup`         |The background of the list of a completion
+`completion-frame`             |`popup-frame`   |Its frame
+`completion-list`              |`list`          |The list
+`completion-list-row`          |`list-row`      |Its selected row
+`completion-list-scrollbar`    |`list-scrollbar`|The bar beside it
+`completion-about`             |`label`         |The text beside it
+`history-search`               |`popup`         |The background of the search of a history
+`history-search-frame`         |`popup-frame`   |Its frame, and the line beside the list
+`history-search-field`         |`text-field`    |The field to search in
+`history-search-list`          |`list`          |The list
+`history-search-list-row`      |`list-row`      |Its selected row
+`history-search-list-scrollbar`|`list-scrollbar`|The bar beside it
+`history-search-about`         |`label`         |The whole of the selected entry
+
 By default frames are single, double when active and heavy while arranging, and a text
 field is underlined. Buttons and check boxes are reversed when focused, and a default
 button and the selected row of a list are bold. No default sets a colour.
 
-A dialog has sections of its own, so that a question can stand out. They do not fall back
-on a window's, which would be a second way for a look to be found. `Window#section` names
+A dialog has sections of its own, so that a question can stand out. They do not start from a
+window's, or a theme that coloured windows would make the two alike. `Window#section` names
 the one to use, and a subclass may override it for another kind of window.
 
 `App#theme` can be changed at any time, and the next frame shows it. Everything is drawn

@@ -172,7 +172,11 @@ end
 | `window-frame`, `dialog-frame` | `active`, `arranging` |
 | `window-title`, `dialog-title` | `active` |
 | `label` | |
-| `completion-about` | |
+| `completion`, `completion-frame`, `completion-list`, `completion-list-scrollbar`, `completion-about` | |
+| `completion-list-row` | `selected`, `focused` |
+| `history-search`, `history-search-frame`, `history-search-list`, `history-search-list-scrollbar`, `history-search-about` | |
+| `history-search-field` | `focused` |
+| `history-search-list-row` | `selected`, `focused` |
 | `text-area` | `focused` |
 | `text-field` | `focused` |
 | `text-selection` | |
@@ -256,7 +260,8 @@ def prompt_view(path : Path, &send : String ->) : View
 end
 ```
 
-Ctrl-R searches it, with nothing more to write.
+Ctrl-R searches it, with nothing more to write. `prompt.history_search.list_percent = 30` makes its
+list narrower.
 
 The group around it must place it by its `height_for`, or it does not grow. Give each prompt a
 `History` of its own.

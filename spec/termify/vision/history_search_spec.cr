@@ -5,6 +5,7 @@ private alias EventRouter = Termify::Vision::EventRouter
 private alias Group = Termify::Vision::Group
 private alias History = Termify::Vision::History
 private alias Key = Termify::Vision::Key
+private alias Look = Termify::Vision::Look
 private alias Mouse = Termify::Vision::Mouse
 private alias Painter = Termify::Vision::Painter
 private alias Paste = Termify::Vision::Paste
@@ -13,6 +14,7 @@ private alias Rect = Termify::Vision::Rect
 private alias Surface = Termify::Vision::Surface
 private alias TextArea = Termify::Vision::TextArea
 private alias TextField = Termify::Vision::TextField
+private alias Theme = Termify::Vision::Theme
 
 private SEARCH = Key.new('r', :ctrl)
 private ENTER  = Key.new(Key::Name::Enter)
@@ -48,6 +50,12 @@ Spectator.describe "Searching the history of a prompt" do
     text.each_char { |char| press(Key.new(char)) }
   end
 
+  def surface(theme : Theme) : Surface
+    surface = Surface.new(60, 14)
+    Popup.open_in(root).try(&.draw(Painter.new(surface, theme: theme)))
+    surface
+  end
+
   # The rows of the search, inside its frame, or nil.
   def shown : Array(String)?
     popup = Popup.open_in(root)
@@ -64,7 +72,8 @@ Spectator.describe "Searching the history of a prompt" do
 
   it "lists what was sent, newest first, with the whole of the selected one beside it" do
     press(SEARCH)
-    expect(shown).to eq(["Search:", "five#{" " * 21}five", "first", "three", "commit the git changes", "one"])
+    expect(shown).to eq(["Search:", "five#{" " * 20}│ five", "first#{" " * 19}│", "three#{" " * 19}│",
+                         "commit the git changes  │", "one#{" " * 21}│"])
   end
 
   it "narrows as the user types, and shows the line that matches" do
@@ -72,12 +81,36 @@ Spectator.describe "Searching the history of a prompt" do
     type("gi")
     router.route(Paste.new("t"))
     expect(shown).to eq([
-      "Search: git", "Git log#{" " * 18}first", "commit the git changes   Git log", "#{" " * 25}last", "", "",
+      "Search: git", "Git log#{" " * 17}│ first", "commit the git changes  │ Git log", "#{" " * 24}│ last",
+      "#{" " * 24}│", "#{" " * 24}│",
     ])
     type("x")
-    expect(shown.try(&.first(2))).to eq(["Search: gitx", "#{" " * 25}Nothing found"])
+    expect(shown.try(&.first(2))).to eq(["Search: gitx", "#{" " * 24}│ Nothing found"])
     press(ENTER)
     expect({area.text, shown.nil?}).to eq({"dra\nft", false})
+  end
+
+  it "gives the list as much of the width as it is told" do
+    area.history_search.list_percent = 25
+    press(SEARCH)
+    expect(shown.try(&.[1])).to eq("five        │ five")
+    area.history_search.list_percent = 100
+    expect(shown.try(&.[1])).to eq("five")
+    area.history_search.list_percent = 0
+    expect(area.history_search.list_percent).to eq(10)
+  end
+
+  it "has looks of its own, which start from those of its parts" do
+    theme = Theme.new
+    theme.set("popup", Look.new(bg: :blue))
+    theme.set("list-row", selected: Look.new(fg: :yellow))
+    theme.set("history-search", Look.new(bg: :red))
+    theme.set("history-search-about", Look.new(fg: :cyan))
+    press(SEARCH)
+    styles = {1, 25, 48}.map { |column| surface(theme)[column, 5].style }
+    red = Colorize::ColorANSI::Red
+    expect(styles.map(&.bg)).to eq({Colorize::ColorANSI::Yellow, red, red})
+    expect(surface(theme)[27, 5].style.fg).to eq(Colorize::ColorANSI::Cyan)
   end
 
   it "has the cursor in its field" do

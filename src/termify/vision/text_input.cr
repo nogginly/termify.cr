@@ -40,7 +40,8 @@ module Termify::Vision
 
     private getter menu : CompletionMenu { CompletionMenu.new { take } }
 
-    private getter search : HistorySearch { HistorySearch.new { |index| recall(index) } }
+    # What the key for `Editing::SearchHistory` opens, Ctrl-R.
+    getter history_search : HistorySearch { HistorySearch.new { |index| recall(index) } }
 
     # Each says which parts of the text it is given have a look, and the section it is in.
     @highlighters = [] of Proc(String, Array({Range(Int32, Int32), String}))
@@ -145,29 +146,29 @@ module Termify::Vision
 
     private def close_popups : Nil
       @menu.try(&.close)
-      @search.try(&.close)
+      @history_search.try(&.close)
     end
 
     private def searching? : Bool
-      @search.try(&.open?) || false
+      @history_search.try(&.open?) || false
     end
 
     # The search of the history, or the list of a completion. That is beneath the start of what
     # it would replace.
     def popup : Popup?
       row = position_of(@editor.caret).last
-      return search.popup(row, bounds.width) if searching?
+      return history_search.popup(row, bounds.width) if searching?
       return unless offer = menu.offer
 
       column, start_row = position_of(@editor.caret - offer.replaces)
       column = start_row == row ? Math.max(column, 0) : 0
-      Popup.new(menu, x: column, y: row, width: menu.width, height: menu.height) { menu.close }
+      Popup.new(menu, x: column, y: row, width: menu.width, height: menu.height, section: "completion") { menu.close }
     end
 
     def handle(event : Event) : Bool
       case event
       when Key   then key(event)
-      when Paste then searching? ? search.handle(event) : edit(&.insert(event.text))
+      when Paste then searching? ? history_search.handle(event) : edit(&.insert(event.text))
       when Mouse then mouse(event)
       else            false
       end
@@ -270,17 +271,17 @@ module Termify::Vision
     private def search_history : Bool
       return false unless history = @history
       if searching?
-        search.older
+        history_search.older
       else
         menu.close
-        search.open(history)
+        history_search.open(history)
       end
       true
     end
 
     # Put entry *index* in, with the cursor after it, so that Down goes on from there.
     private def recall(index : Int32) : Nil
-      search.close
+      history_search.close
       return unless entry = history.try(&.go_to(index, text))
       edit(&.text=(entry))
       menu.close

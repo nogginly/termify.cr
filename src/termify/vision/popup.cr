@@ -13,7 +13,8 @@ module Termify::Vision
   # alone goes on to the focused view. So a list in a popup takes the arrows, and letters are
   # still typed into a field. The cursor is in the content, if that has one for it.
   #
-  # Its looks are the theme's sections `popup`, for its background, and `popup-frame`.
+  # Its looks are the theme's sections `popup`, for its background, and `popup-frame`, or two
+  # others that are named the same way.
   class Popup
     getter content : View
 
@@ -25,9 +26,10 @@ module Termify::Vision
 
     # *width* and *height* are what the content would like. It gets less when the screen has no
     # room. The block is called when the user closes it, or the focus has gone elsewhere, and
-    # `View#popup` should then return nil.
+    # `View#popup` should then return nil. *section* is the one for its background, and the frame
+    # has that with `-frame` after it.
     def initialize(@content : View, *, @x : Int32 = 0, @y : Int32 = 0, @width : Int32, @height : Int32,
-                   @frame : Bool = true, &@on_dismiss : ->)
+                   @frame : Bool = true, @section : String = "popup", &@on_dismiss : ->)
     end
 
     # The popup that is showing over *root*, put in its place, or nil. It is the first one that
@@ -48,8 +50,8 @@ module Termify::Vision
 
     # Draw it, with a painter for the whole screen.
     def draw(painter : Painter) : Nil
-      inside = painter.within(bounds).on("popup")
-      inside.frame("popup-frame") if @frame
+      inside = painter.within(bounds).on(@section)
+      inside.frame("#{@section}-frame") if @frame
       content.draw(inside.within(Rect.new(edge, edge, content.bounds.width, content.bounds.height)))
     end
 
