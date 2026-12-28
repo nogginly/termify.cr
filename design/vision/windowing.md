@@ -59,6 +59,44 @@ would undo every turn of the wheel.
 **What is slow is measuring text**, so a view remembers its answer in a `Memo`, whose key is
 all that the answer depends on. A view that does not is slow and never wrong.
 
+### Rows and columns
+
+A group can place its children by arithmetic in `layout`. `Row` and `Column` do it from a size for each
+child instead, and one inside the other makes most screens. For an assistant:
+
+```mermaid
+graph TD
+    SCREEN["Column"]
+    SCREEN -->|1| BAR["toolbar"]
+    SCREEN -->|fill| BODY["Row"]
+    SCREEN -->|1| STATUS["status"]
+    BODY -->|25 percent, at least 16| SESSIONS["sessions"]
+    BODY -->|fill| CHAT["Column"]
+    CHAT -->|fill| TALK["conversation"]
+    CHAT -->|fit| PROMPT["prompt"]
+```
+
+**The container holds the sizes**, so a screen reads like its picture. In AWT a layout manager is a
+separate object that a container is given. That lets one container change its layout, for which there is
+no use yet, and puts the sizes apart from what reads them. A constraint solver can say more than either,
+but is much code, and its surprises are hard to explain.
+
+**`:fit` is harder in a row than in a column.** A column knows its width, so it can ask each child how
+high it would like to be. In a row the width is what is being asked, and for text that wraps, the height
+follows from it. So `View#width` is a second wish: for text, its longest line, not wrapped. A row gives
+it that or what is left, whichever is less, and only then asks for the height. AWT asked for both at
+once, which text that wraps cannot answer.
+
+**A child with no wish fills**, even when it is to fit. A list has no natural height, and any made up
+for it would be wrong.
+
+**When there is not room for all, the children are served in order.** Those with a size and all the
+minimums come first, and those that fill share what is left. The alternative is a priority for each
+child, so that the least important disappears first. It can be added when an application needs it.
+
+**A row asks for widths before each frame too**, but only of children that are to fit. No other width
+decides anything, and measuring that of a long conversation is slow.
+
 ---
 
 ## 2. Focus
@@ -261,7 +299,7 @@ The wheel goes to what is under the pointer and never moves the focus.
 
 Not supported     |Why                                                                                               
 ------------------|--------------------------------------------------------------------------------------------------
-Automatic layout  |A group places its own children in `layout`. Layout objects can be added without changing `Group`.
+A layout object    |`Row` and `Column` are groups. See section 1.
 Redrawing one view|See section 1.                                                                                    
 Hiding a view     |Remove it from its group. One way to be absent is enough until something needs a second.          
 

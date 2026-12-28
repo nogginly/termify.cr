@@ -165,7 +165,8 @@ end
 
 ## 4. Something made of other views
 
-Extend `Group`, `add` the children in `initialize` in the order Tab should visit them, and place
+`Row` and `Column` place their children for you: see `SKILL.md`. For what they cannot do, extend
+`Group`, `add` the children in `initialize` in the order Tab should visit them, and place
 them in `layout`. Children are drawn in the same order, so the last is on top.
 
 ```crystal
@@ -210,26 +211,8 @@ takes it as an argument.
 
 ### Children that decide their own height
 
-Text that wraps is higher when it is narrower. Ask a child with `height_for(width)`, which is
-nil when it has no wish. A group that is placed in the same way defines it too.
-
-```crystal
-# Places its children one beneath another, each as high as it likes.
-class Stack < Group
-  def layout : Nil
-    row = 0
-    children.each do |child|
-      height = child.height_for(bounds.width) || 1
-      child.bounds = Rect.new(0, row, bounds.width, height)
-      row += height
-    end
-  end
-
-  def height_for(width : Int32) : Int32?
-    children.sum { |child| child.height_for(width) || 1 }
-  end
-end
-```
+Text that wraps is higher when it is narrower. In `layout`, ask a child with `height_for(width)`,
+which is nil when it has no wish. In a `Row` or `Column`, `size: :fit` does that.
 
 A view of your own that wraps text defines `height_for`. It is asked before every frame, so
 remember the answer in a `Memo`, whose key is everything the answer depends on:
@@ -257,6 +240,9 @@ end
 ```
 
 There is nothing to call when `text` changes. The app compares heights before each frame.
+
+For `:fit` in a `Row`, define `width : Int32?` too, the columns the view needs to show everything on
+as few rows as it can.
 
 ### Something shown over the rest
 

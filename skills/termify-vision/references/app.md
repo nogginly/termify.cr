@@ -23,23 +23,19 @@ require "termify/vision"
 
 include Termify::Vision
 
-class Screen < Group
+class Screen < Column
   getter desktop = Desktop.new
   getter status = Label.new("F6: next window  Ctrl-N: new  Ctrl-Q: quit")
 
   def initialize
+    super
     add(desktop)
-    add(status)
-  end
-
-  def layout : Nil
-    desktop.bounds = Rect.new(0, 0, bounds.width, bounds.height - 1)
-    status.bounds = Rect.new(0, bounds.height - 1, bounds.width, 1)
+    add(status, size: 1)
   end
 end
 
 screen = Screen.new
-notes = Label.new("One view fills a window.\nUse a Group for several.")
+notes = Label.new("One view fills a window.\nUse a Column for several.")
 screen.desktop.add(Window.new("Notes", Rect.new(2, 1, 34, 6), notes))
 ```
 
@@ -58,7 +54,7 @@ log = Label.new("Started.", wrap: true)
 screen.desktop.add(Window.new("Log", Rect.new(38, 1, 30, 8), ScrollView.new(log, follow: true)))
 ```
 
-An app without windows needs no `Desktop`. Use a `Group` as the root, as in `SKILL.md`.
+An app without windows needs no `Desktop`. Use a `Column` as the root, as in `SKILL.md`.
 
 ## 2. Dialogs
 
@@ -91,20 +87,17 @@ A form is a group of fields, with a record as the answer:
 ```crystal
 record Person, name : String, subscribed : Bool
 
-class PersonForm < Group
+class PersonForm < Column
   def initialize
-    @label = Label.new("Name")
+    super(gap: 1)
     @name = TextField.new
     @subscribed = CheckBox.new("Send news")
-    add(@label)
-    add(@name)
-    add(@subscribed)
-  end
 
-  def layout : Nil
-    @label.bounds = Rect.new(1, 0, 5, 1)
-    @name.bounds = Rect.new(7, 0, bounds.width - 8, 1)
-    @subscribed.bounds = Rect.new(1, 2, @subscribed.width, 1)
+    name = Row.new(gap: 1)
+    name.add(Label.new("Name"), size: :fit)
+    name.add(@name)
+    add(name, size: 1)
+    add(@subscribed, size: 1)
   end
 
   # Nil until the form is filled in.
@@ -263,7 +256,7 @@ end
 Ctrl-R searches it, with nothing more to write. `prompt.history_search.list_percent = 30` makes its
 list narrower.
 
-The group around it must place it by its `height_for`, or it does not grow. Give each prompt a
+Add it to a `Column` with `size: :fit`, or it does not grow. Give each prompt a
 `History` of its own.
 
 ## 7. Colour parts of what is typed

@@ -63,7 +63,7 @@ Theme.register("prompt-mistake", Look.new(fg: :red))
 Theme.register("prompt-path", Look.new(fg: :cyan))
 Theme.register("prompt-file", Look.new(fg: :cyan, bold: true))
 
-class Chat < Group
+class Chat < Column
   HIGHEST = 6
 
   getter prompt = TextArea.new
@@ -71,21 +71,15 @@ class Chat < Group
   @conversation = Label.new("Say something, on several lines if you like.", wrap: true)
 
   def initialize
-    @input = ScrollView.new(prompt, max_height: HIGHEST)
+    super(gap: 1)
     @view = ScrollView.new(@conversation, follow: true)
-    add(@input)
     add(@view)
+    add(ScrollView.new(prompt, max_height: HIGHEST), size: :fit)
   end
 
   def send(text : String) : Nil
     @conversation.text += "\n\n#{text}\n\n  #{text.lines.size} lines, #{text.size} characters."
     @view.scroll_to_end
-  end
-
-  def layout : Nil
-    rows = Math.min(@input.height_for(bounds.width) || 1, bounds.height)
-    @input.bounds = Rect.new(0, bounds.height - rows, bounds.width, rows)
-    @view.bounds = Rect.new(0, 0, bounds.width, Math.max(bounds.height - rows - 1, 0))
   end
 end
 
