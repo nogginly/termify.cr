@@ -11,7 +11,7 @@ module Termify::Vision
   #
   # The focus stays where it is. Keys go to the popup's content first, and what that leaves
   # alone goes on to the focused view. So a list in a popup takes the arrows, and letters are
-  # still typed into a field.
+  # still typed into a field. The cursor is in the content, if that has one for it.
   #
   # Its looks are the theme's sections `popup`, for its background, and `popup-frame`.
   class Popup

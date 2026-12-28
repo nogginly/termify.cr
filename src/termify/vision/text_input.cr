@@ -29,7 +29,8 @@ module Termify::Vision
     # is left to the views around this one, and so is one with no use here.
     getter keys : Hash(Key, Editing) = Editor::KEYS.dup
 
-    # Where Up and Down go when there is no row for them to move to, or nil for nowhere.
+    # Where Up and Down go when there is no row for them to move to, and what Ctrl-R searches,
+    # or nil for neither.
     property history : History? = nil
 
     # What Tab offers, or nil to leave Tab to go to the next view.
@@ -38,6 +39,8 @@ module Termify::Vision
     @editor : Editor
 
     private getter menu : CompletionMenu { CompletionMenu.new { take } }
+
+    private getter search : HistorySearch { HistorySearch.new { |index| recall(index) } }
 
     # Each says which parts of the text it is given have a look, and the section it is in.
     @highlighters = [] of Proc(String, Array({Range(Int32, Int32), String}))
@@ -74,7 +77,7 @@ module Termify::Vision
     # Replace the text, and put the cursor after it. Does not call `#on_change`.
     def text=(text : String) : String
       @editor.text = text
-      menu.close
+      close_popups
       caret_moved
       text
     end
@@ -137,14 +140,25 @@ module Termify::Vision
     def focus_changed(focused : Bool) : Nil
       return if focused
       @editor.deselect
-      menu.close
+      close_popups
     end
 
-    # The list of a completion, beneath the start of what it would replace.
+    private def close_popups : Nil
+      @menu.try(&.close)
+      @search.try(&.close)
+    end
+
+    private def searching? : Bool
+      @search.try(&.open?) || false
+    end
+
+    # The search of the history, or the list of a completion. That is beneath the start of what
+    # it would replace.
     def popup : Popup?
+      row = position_of(@editor.caret).last
+      return search.popup(row, bounds.width) if searching?
       return unless offer = menu.offer
 
-      row = position_of(@editor.caret).last
       column, start_row = position_of(@editor.caret - offer.replaces)
       column = start_row == row ? Math.max(column, 0) : 0
       Popup.new(menu, x: column, y: row, width: menu.width, height: menu.height) { menu.close }
@@ -153,7 +167,7 @@ module Termify::Vision
     def handle(event : Event) : Bool
       case event
       when Key   then key(event)
-      when Paste then edit(&.insert(event.text))
+      when Paste then searching? ? search.handle(event) : edit(&.insert(event.text))
       when Mouse then mouse(event)
       else            false
       end
@@ -208,8 +222,12 @@ module Termify::Vision
       selecting ? edit(&.select(action)) : edit(&.act(action))
     end
 
+    # While the search is open this only gets what that has no use for.
     private def key(key : Key) : Bool
-      if action = keys[key]?
+      action = keys[key]?
+      return !!action.try(&.search_history?) && search_history if searching?
+
+      if action
         uses?(action) ? act(action) : browse(action)
       elsif action = shifted(key)
         move(action, selecting: true)
@@ -222,12 +240,13 @@ module Termify::Vision
 
     private def act(action : Editing) : Bool
       case action
-      when .submit?   then submit
-      when .complete? then complete
-      when .copy?     then copy_selection
-      when .cut?      then copy_selection && edit(&.act(action))
-      when .moves?    then move(action, selecting: false)
-      else                 edit(&.act(action))
+      when .submit?         then submit
+      when .search_history? then search_history
+      when .complete?       then complete
+      when .copy?           then copy_selection
+      when .cut?            then copy_selection && edit(&.act(action))
+      when .moves?          then move(action, selecting: false)
+      else                       edit(&.act(action))
       end
     end
 
@@ -245,6 +264,26 @@ module Termify::Vision
 
       move(Editing::TextStart, selecting: false)
       move(Editing::RowFinish, selecting: false)
+    end
+
+    # Open the search, or go on to the next match when it is open. False without a history.
+    private def search_history : Bool
+      return false unless history = @history
+      if searching?
+        search.older
+      else
+        menu.close
+        search.open(history)
+      end
+      true
+    end
+
+    # Put entry *index* in, with the cursor after it, so that Down goes on from there.
+    private def recall(index : Int32) : Nil
+      search.close
+      return unless entry = history.try(&.go_to(index, text))
+      edit(&.text=(entry))
+      menu.close
     end
 
     # The movement by which *key*, which has Shift, selects.
@@ -351,6 +390,7 @@ module Termify::Vision
     end
 
     private def press(event : Mouse) : Bool
+      close_popups
       @pointer = on_screen(event)
       @pressed = stop_at(event.x, event.y)
       edit(&.caret=(@pressed))

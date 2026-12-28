@@ -42,6 +42,16 @@ Spectator.describe Termify::Vision::History do
     expect({history.entries, history.back("")}).to eq({["one", "two"], "two"})
   end
 
+  it "is searched in upper and lower case, newest first" do
+    history.add("Two\nmore")
+    expect([history.search("TWO"), history.search(""), history.search("x")]).to eq([[2, 1], [2, 1, 0], [] of Int32])
+  end
+
+  it "goes on from an entry that was gone to" do
+    expect([history.go_to(0, "draft"), history.forward("one"), history.forward("two"), history.go_to(3, "")])
+      .to eq(["one", "two", "draft", nil])
+  end
+
   describe "in a file" do
     it "keeps texts of several lines, and any character" do
       history.add("a \"b\"\n\\ 漢\u{0007}")

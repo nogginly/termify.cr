@@ -158,6 +158,24 @@ added, so that going to look at another entry loses nothing. Shells do the same.
 a line that is damaged costs one entry. Only the user can read it, as prompts hold secrets. Two
 programs that save to one file do not merge: the last one wins.
 
+### Searching the history
+
+**It has a field of its own**, in a popup, so that Escape leaves the prompt as it was. A search typed
+into the prompt would have written over it.
+
+**What is taken is gone to, not copied.** The history is then at that entry, as if the user had pressed
+Up that many times, and Down leads back to the text that was being typed. The cursor goes to the
+last row, so each Down is one entry, or as many rows as that has.
+
+**Enter does not send**, unlike in some shells. A prompt may be long, and cost something.
+
+**The popup keeps its size while the user types.** It usually opens upwards from a prompt, and the
+field would move with each key.
+
+**The keys go to one view and look as if they went to two.** The field has the focus, and with it the
+cursor, and passes the arrows to the list. So the list is told to draw its row as if it had the
+focus: `List#shows_focus`.
+
 ### Completion
 
 A `Completion` belongs to the application and has sources. The state of one, which list is open and

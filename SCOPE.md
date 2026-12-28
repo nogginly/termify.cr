@@ -60,10 +60,6 @@ there for it. Best done with the view for Markdown.
 `Completion` answers at once. It could answer later through `App#post`, and be dropped if the
 text has changed since.
 
-**Searching the history**, with Ctrl-R. It opens a field of its own with a list of what matches, and
-what is picked there replaces the whole prompt. Escape leaves the prompt as it was, which a
-search within the prompt could not promise.
-
 **Layouts that adapt to the size.** Views are placed by hand, in `Group#layout`. AWT has layout
 managers for a container, such as `BorderLayout` and `GridBagLayout`. Turbo Vision has flags on
 each view, `growMode`, that tie its edges to those of its owner. What there is to build on:

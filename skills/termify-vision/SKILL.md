@@ -151,7 +151,7 @@ one, use Ctrl or function keys for commands. A focused `TextField` also takes Ct
 `a b d e f h k u w y`, Ctrl-X while text is selected, and Alt with `b d f w`: avoid those, or
 free one with `field.keys.delete(Key.new('d', :ctrl))`. Ctrl-C quits and Ctrl-Z suspends by
 themselves. Selecting, copying and pasting in a `TextField` need no code. A `TextArea` takes
-Ctrl with `j n p` as well. In one, Enter submits, and Shift-Enter, Alt-Enter or Ctrl-J starts a
+Ctrl with `j n p` as well. With a `history`, both take Ctrl-R. In one, Enter submits, and Shift-Enter, Alt-Enter or Ctrl-J starts a
 new line.
 
 ## Mistakes that are easy to make
