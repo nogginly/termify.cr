@@ -121,6 +121,14 @@ window has it itself, so every window can be reached.
 Views are told of a change by comparing the focused view before and after each event.
 That catches every way for it to move, including the focused view being removed.
 
+**A hidden view is left out of everything but the list of children.** `View#visible=` differs from
+removing a view in what it keeps: the place among the others, the size in a row, and the focus. Another
+view gets the focus meanwhile. If the user moves it, it stays there, and otherwise it goes back when the
+view shows again. So a sidebar that is closed and opened is as it was.
+
+The focus can be set within a hidden group, and waits there. A session can so be made ready before it is
+shown.
+
 ---
 
 ## 3. Windows
@@ -301,7 +309,6 @@ Not supported     |Why
 ------------------|--------------------------------------------------------------------------------------------------
 A layout object    |`Row` and `Column` are groups. See section 1.
 Redrawing one view|See section 1.                                                                                    
-Hiding a view     |Remove it from its group. One way to be absent is enough until something needs a second.          
 
 ---
 

@@ -10,6 +10,8 @@ module Termify::Vision
   # size changes, a child is added or removed, or a child would like another height. To
   # draw something of its own, override `#draw` and call `super`.
   #
+  # A child that is not `View#visible?` is left out of everything but `#children`.
+  #
   # A group remembers which child last had the focus. Following that from the
   # root down gives the focus chain, which ends at the one focused view.
   class Group < View
@@ -22,9 +24,14 @@ module Termify::Vision
     # What each child wanted when they were last placed.
     @placed = [] of Wish
 
-    # The children, bottom first.
+    # The children, bottom first, also those that are hidden.
     def children : Array(View)
       @children.dup
+    end
+
+    # The children that show, bottom first.
+    def visible_children : Array(View)
+      @children.select(&.visible?)
     end
 
     # Put *view* on top of the others, at *bounds*, and return it. Raises
@@ -53,8 +60,13 @@ module Termify::Vision
     # else the first that can have it.
     def current : View?
       last = @current
-      return last if last && !last.focusables.empty?
-      @children.find { |child| !child.focusables.empty? }
+      return last if last && last.visible? && !last.focusables.empty?
+      next_current
+    end
+
+    # The child that has the focus when the one that last had it cannot.
+    protected def next_current : View?
+      visible_children.find { |child| !child.focusables.empty? }
     end
 
     # Compares what the children want with what they wanted last time, so that no view
@@ -63,14 +75,15 @@ module Termify::Vision
     def update_layout : Nil
       unless placed?
         layout
-        @placed = @children.map { |child| wish(child) }
+        @placed = visible_children.map { |child| wish(child) }
       end
-      @children.each(&.update_layout)
+      visible_children.each(&.update_layout)
     end
 
     private def placed? : Bool
-      return false unless @placed.size == @children.size
-      @children.each_with_index.all? { |child, index| @placed[index] == wish(child) }
+      children = visible_children
+      return false unless @placed.size == children.size
+      children.each_with_index.all? { |child, index| @placed[index] == wish(child) }
     end
 
     private def wish(child : View) : Wish
@@ -78,7 +91,7 @@ module Termify::Vision
     end
 
     def draw(painter : Painter) : Nil
-      @children.each do |child|
+      visible_children.each do |child|
         inside = painter.within(child.bounds)
         child.draw(inside) unless inside.clip.empty?
       end
@@ -91,20 +104,20 @@ module Termify::Vision
 
     # A group can itself have the focus only when nothing in it can.
     def focusables : Array(View)
-      inside = @children.flat_map(&.focusables)
+      inside = visible_children.flat_map(&.focusables)
       return inside unless inside.empty?
       super
     end
 
     def tab_stops : Array(View)
-      inside = @children.reject(&.tab_scope?).flat_map(&.tab_stops)
+      inside = visible_children.reject(&.tab_scope?).flat_map(&.tab_stops)
       return inside unless inside.empty?
       super
     end
 
     # The last modal child, or a modal within it.
     def top_modal : View?
-      @children.reverse_each do |child|
+      visible_children.reverse_each do |child|
         modal = child.top_modal || (child.modal? ? child : nil)
         return modal if modal
       end

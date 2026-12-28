@@ -40,7 +40,7 @@ end
 # Counts how often it is measured and which rows it is asked to draw.
 private class Probe < View
   getter measured = 0
-  getter visible = Rect.new(0, 0, 0, 0)
+  getter asked = Rect.new(0, 0, 0, 0)
 
   def height_for(width : Int32) : Int32?
     @measured += 1
@@ -48,7 +48,7 @@ private class Probe < View
   end
 
   def draw(painter : Painter) : Nil
-    @visible = painter.visible
+    @asked = painter.visible
   end
 end
 
@@ -109,7 +109,7 @@ Spectator.describe Termify::Vision::ScrollView do
       show
       scroller.scroll_to(50)
       show
-      expect(probe.visible).to eq(Rect.new(0, 50, 3, 4))
+      expect(probe.asked).to eq(Rect.new(0, 50, 3, 4))
     end
 
     it "draws nothing in no space" do

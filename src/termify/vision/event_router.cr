@@ -181,7 +181,7 @@ module Termify::Vision
     private def shortcut(view : View, key : Key) : Bool
       return false if view.tab_scope? && !view.active?
       return true if view.shortcut(key)
-      view.is_a?(Group) && view.children.reverse.any? { |child| shortcut(child, key) }
+      view.is_a?(Group) && view.visible_children.reverse.any? { |child| shortcut(child, key) }
     end
 
     private def mouse(event : Mouse, scope : View) : Bool
@@ -208,14 +208,14 @@ module Termify::Vision
     end
 
     # Send a drag or release to the view that took the press. One that has since
-    # left the tree, or is now behind a modal view, gets nothing, and neither does
+    # left the tree, is hidden, or is now behind a modal view, gets nothing, and neither does
     # anything else.
     private def follow(event : Mouse, scope : View) : Bool
       holder = @holder
       return false unless holder
 
       @holder = nil if event.action.release? && event.button == @held
-      holder.handle(event.relative_to(*holder.origin)) if holder.inside?(scope)
+      holder.handle(event.relative_to(*holder.origin)) if holder.inside?(scope) && holder.shown?
       true
     end
 
@@ -229,7 +229,7 @@ module Termify::Vision
       return view if stopped_by_window?(view, local)
 
       if view.is_a?(Group)
-        view.children.reverse_each do |child|
+        view.visible_children.reverse_each do |child|
           taker = offer(child, local)
           return taker if taker
         end
