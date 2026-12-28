@@ -38,6 +38,8 @@ module Termify::Vision
     Submit
     # Offer what the text could go on with. See `Completion`.
     Complete
+    # Search what was sent. See `History`.
+    SearchHistory
 
     # True for what only moves the cursor. With Shift, it selects.
     def moves? : Bool
@@ -106,6 +108,7 @@ module Termify::Vision
       Key.new('x', Modifiers::Super)                   => Editing::Cut,
       Key.new('x', Modifiers::Ctrl)                    => Editing::Cut,
       Key.new(Key::Name::Tab)                          => Editing::Complete,
+      Key.new('r', Modifiers::Ctrl)                    => Editing::SearchHistory,
       Key.new(Key::Name::Enter)                        => Editing::Submit,
       Key.new(Key::Name::Enter, Modifiers::Shift)      => Editing::NewLine,
       Key.new(Key::Name::Enter, Modifiers::Alt)        => Editing::NewLine,
@@ -214,8 +217,8 @@ module Termify::Vision
       place(after)
     end
 
-    # Do what *action* says. `Submit`, `Copy`, `Complete`, `Up` and `Down` are for the control,
-    # and do nothing here. `Cut` only deletes, and the ends of a row are those of the line.
+    # Do what *action* says. `Submit`, `Copy`, `Complete`, `SearchHistory`, `Up` and `Down` are
+    # for the control, and do nothing here. `Cut` only deletes, and the ends of a row are those of the line.
     def act(action : Editing) : Nil
       if action.moves?
         move(action)

@@ -47,13 +47,29 @@ module Termify::Vision
     # The entry before the one showing, or nil at the first. *current* is the text as it is
     # now, to come back to.
     def back(current : String) : String?
-      go(@index - 1, current)
+      go_to(@index - 1, current)
     end
 
     # The entry after the one showing, or the text that was being typed. Nil when that is what
     # shows.
     def forward(current : String) : String?
-      go(@index + 1, current)
+      go_to(@index + 1, current)
+    end
+
+    # The entry at *index* in `#entries`, from where browsing then goes on. One past the last
+    # is the text that was being typed, and beyond that is nil.
+    def go_to(index : Int32, current : String) : String?
+      return unless index.in?(0..entries.size)
+      @changed[@index] = current
+      @index = index
+      @changed[index]? || entries[index]? || ""
+    end
+
+    # Which entries contain *text*, in upper or lower case, newest first. For no text, all.
+    def search(text : String) : Array(Int32)
+      wanted = text.downcase
+      found = (0...entries.size).select { |index| entries[index].downcase.includes?(wanted) }
+      found.reverse!
     end
 
     # Read the entries from a file that `#save` wrote, in place of those there are. A file that
@@ -81,13 +97,6 @@ module Termify::Vision
     # Likewise to *io*: each on a line of its own, as a JSON string.
     def save(io : IO) : Nil
       entries.each { |entry| io.puts(entry.to_json) }
-    end
-
-    private def go(index : Int32, current : String) : String?
-      return unless index.in?(0..entries.size)
-      @changed[@index] = current
-      @index = index
-      @changed[index]? || entries[index]? || ""
     end
 
     # Forget the browsing, and what is over the limit.

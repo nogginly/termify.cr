@@ -36,6 +36,10 @@ module Termify::Vision
     # once something is chosen, such as one in a `Popup`.
     property? click_chooses = false
 
+    # Whether the selected row looks as if the list had the focus. For a list that is given its
+    # keys by a view that has it, such as a field that searches.
+    property? shows_focus = false
+
     # The first row that shows.
     @scroll = 0
 
@@ -124,7 +128,7 @@ module Termify::Vision
 
     private def draw_row(painter : Painter, index : Int32) : Nil
       chosen = index == @selected_index
-      style = chosen ? painter.style("list-row", selected: true, focused: focused?) : painter.style("list-row")
+      style = chosen ? painter.style("list-row", selected: true, focused: focused? || shows_focus?) : painter.style("list-row")
       painter.fill(style: style)
       painter.text(0, 0, @label.call(items[index]), style)
     end

@@ -256,6 +256,8 @@ def prompt_view(path : Path, &send : String ->) : View
 end
 ```
 
+Ctrl-R searches it, with nothing more to write.
+
 The group around it must place it by its `height_for`, or it does not grow. Give each prompt a
 `History` of its own.
 

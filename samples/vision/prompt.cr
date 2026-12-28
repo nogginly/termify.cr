@@ -10,6 +10,7 @@ include Termify::Vision
 #   Ctrl-J                      Shift-Enter. Ctrl-J works in all of them
 #   Up, Down                    move by the rows seen. In the first row and the last, go
 #                               through what was sent. What was being typed comes back
+#   Ctrl-R                      search what was sent. Enter puts it in, and does not send it
 #   Ctrl-Home, Ctrl-End         go to the ends of the text
 #   Shift, or drag              select. Drag past the edge to scroll
 #   Escape                      quit
