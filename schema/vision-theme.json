@@ -393,6 +393,18 @@
             }
           }
         },
+        "disabled": {
+          "description": "Laid over everything that a disabled view draws.",
+          "allOf": [
+            { "$ref": "#/definitions/section" }
+          ],
+          "properties": {
+            "states": {
+              "properties": {},
+              "additionalProperties": false
+            }
+          }
+        },
         "text-selection": {
           "description": "Selected text, in a control that edits text.",
           "allOf": [

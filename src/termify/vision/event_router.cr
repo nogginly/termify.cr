@@ -130,7 +130,7 @@ module Termify::Vision
     private def along_focus_chain(event : Event, scope : View) : Bool
       view = root.focus_end
       loop do
-        return used_by(view) if view.handle(event)
+        return used_by(view) if view.usable? && view.handle(event)
         parent = view.parent
         return false if parent.nil? || view.same?(scope)
         view = parent
@@ -181,7 +181,7 @@ module Termify::Vision
     private def shortcut(view : View, key : Key) : Bool
       return false if view.tab_scope? && !view.active?
       return true if view.shortcut(key)
-      view.is_a?(Group) && view.visible_children.reverse.any? { |child| shortcut(child, key) }
+      view.is_a?(Group) && view.visible_children.reverse.any? { |child| child.enabled? && shortcut(child, key) }
     end
 
     private def mouse(event : Mouse, scope : View) : Bool
@@ -208,20 +208,23 @@ module Termify::Vision
     end
 
     # Send a drag or release to the view that took the press. One that has since
-    # left the tree, is hidden, or is now behind a modal view, gets nothing, and neither does
+    # left the tree, is hidden or disabled, or is now behind a modal view, gets nothing, and neither does
     # anything else.
     private def follow(event : Mouse, scope : View) : Bool
       holder = @holder
       return false unless holder
 
       @holder = nil if event.action.release? && event.button == @held
-      holder.handle(event.relative_to(*holder.origin)) if holder.inside?(scope) && holder.shown?
+      holder.handle(event.relative_to(*holder.origin)) if holder.inside?(scope) && holder.usable?
       true
     end
 
     # Offer *event*, in the coordinates of *view*'s parent, to what is under the
     # pointer: children first, topmost before the rest, then *view* itself.
     # Returns the view that took it.
+    #
+    # A disabled child takes nothing, but what is beneath it does not get the event either. It
+    # goes on to *view*, so that the wheel scrolls whatever the child is in.
     private def offer(view : View, event : Mouse) : View?
       return unless view.bounds.contains?(event.x, event.y)
 
@@ -230,6 +233,7 @@ module Termify::Vision
 
       if view.is_a?(Group)
         view.visible_children.reverse_each do |child|
+          break if !child.enabled? && child.bounds.contains?(local.x, local.y)
           taker = offer(child, local)
           return taker if taker
         end

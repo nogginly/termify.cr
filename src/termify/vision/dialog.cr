@@ -115,7 +115,7 @@ module Termify::Vision
       return true if super
       return false unless event.is_a?(Key)
 
-      if event.name?(:enter) && (button = @buttons.default) && button.visible?
+      if event.name?(:enter) && (button = @buttons.default) && button.usable?
         button.press
         true
       elsif event.name?(:escape) && escape_cancels?

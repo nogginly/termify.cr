@@ -182,7 +182,7 @@ module Termify::Vision
       parts.each do |range, section|
         next unless range.begin < past && range.end > first
         part = Math.max(range.begin, first)...Math.min(range.end, past)
-        draw_part(painter, x, row, first, part, over(style, section, painter.theme))
+        draw_part(painter, x, row, first, part, painter.theme.over(section, style))
       end
       return unless selected = @editor.selection
 
@@ -194,13 +194,6 @@ module Termify::Vision
       return unless part.begin < part.end
       x += Glyph.width_of(text[first...part.begin])
       painter.text(x, row, text[part].sub('\n', ' '), style)
-    end
-
-    # The look of *section* over *style*. It keeps the attributes of *style*, or the line under
-    # a control would have gaps.
-    private def over(style : Style, section : String, theme : Theme) : Style
-      part = theme.style(section, style)
-      part.copy_with(attrs: part.attrs | (style.attrs & ~Style::Attr::Reverse))
     end
 
     # The parts that have a look, each of whole characters.

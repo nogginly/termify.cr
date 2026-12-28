@@ -20,6 +20,13 @@ module Termify::Vision
     # shows again, unless the focus has been moved since.
     property? visible = true
 
+    # Whether this view can be used. A disabled one is drawn in the theme's section `disabled`,
+    # and gets no events. The same goes for everything in it, whose own `enabled?` stays as it
+    # is, and counts again once this view is enabled. The one at the root is always enabled.
+    #
+    # The focus goes elsewhere and returns as for `visible?`.
+    property? enabled = true
+
     # Draw everything this view shows. The painter's area is the view's bounds.
     abstract def draw(painter : Painter) : Nil
 
@@ -113,18 +120,18 @@ module Termify::Vision
     end
 
     # Give this view the focus, or for a group, the view in it that last had it.
-    # Returns false, having done nothing, when neither can have it, or it is hidden. For a
-    # view behind a modal one, this takes effect when that closes, and for one in a hidden
-    # group, when that has the focus again.
+    # Returns false, having done nothing, when neither can have it, or it is hidden or
+    # disabled. For a view behind a modal one, this takes effect when that closes, and for one
+    # in a group that is hidden or disabled, when that has the focus again.
     def focus : Bool
-      return false if focusables.empty? || !(visible? || parent.nil?)
+      return false if focusables.empty? || !available?
 
       view : View = self
       until view.modal?
         group = view.parent
         break unless group
         group.current = view
-        break unless group.visible? || group.parent.nil?
+        break unless group.available?
         view = group
       end
       true
@@ -155,6 +162,18 @@ module Termify::Vision
     def shown? : Bool
       group = parent
       group.nil? || (visible? && group.shown?)
+    end
+
+    # True when this view can get events: neither it nor any group around it is hidden or
+    # disabled.
+    def usable? : Bool
+      group = parent
+      group.nil? || (available? && group.usable?)
+    end
+
+    # `usable?`, whatever is around it.
+    protected def available? : Bool
+      parent.nil? || (visible? && enabled?)
     end
 
     # True for a view that gets all input for as long as it is in the tree.

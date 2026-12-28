@@ -173,6 +173,7 @@ end
 | `text-area` | `focused` |
 | `text-field` | `focused` |
 | `text-selection` | |
+| `disabled` | |
 | `button` | `default`, `focused`, `pressed` |
 | `check-box` | `ticked`, `focused`, `pressed` |
 | `list` | |

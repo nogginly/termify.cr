@@ -123,6 +123,7 @@ Section                |States                         |Used for
 `text-area`            |`focused`                      |A text area, for its whole size                     
 `text-field`           |`focused`                      |A text field, for its whole width                    
 `text-selection`       |                               |Text selected in one                                 
+`disabled`             |                               |Laid over all that a disabled view draws             
 `button`               |`default`, `focused`, `pressed`|A button, with its brackets                          
 `check-box`            |`ticked`, `focused`, `pressed` |A check box, with its label                          
 `list`                 |                               |The background of a list, and its other rows         
@@ -133,6 +134,11 @@ Section                |States                         |Used for
 `pull-down`            |`focused`, `open`              |A pull-down, with its mark                           
 `scroll-view`          |                               |The background of a view that scrolls                
 `scroll-view-scrollbar`|`focused`                      |The bar beside it                                    
+
+`disabled` is a section and not a state of each. It is laid over what a view draws, by the painter that
+the view is given, so it works for any component and for the labels in a disabled form. What it does not
+set stays as drawn. A state for each section could make one control look different from another, which
+nothing needs yet, and every component would have to support it.
 
 These start from another, and have its states:
 
