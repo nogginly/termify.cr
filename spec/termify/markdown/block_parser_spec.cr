@@ -134,6 +134,11 @@ Spectator.describe Termify::Markdown::BlockParser do
       ])
     end
 
+    it "is aligned by the colons in its delimiter row" do
+      calls = parsed("a | b | c | d\n---|:--|:-:|--:\n")
+      expect(calls[2]).to eq("  Left/Left/Middle/Right from ---|:--|:-:|--:")
+    end
+
     it "is only text when no delimiter row follows" do
       expect(parsed("a | b\nc | d\n")).to eq(["p a | b", "p c | d"])
     end
@@ -153,6 +158,16 @@ Spectator.describe Termify::Markdown::BlockParser do
     it "holds what is indented beneath an item" do
       expect(parsed("- a\n  more\n")).to eq(["item * depth 0: a @2", "p more @2"])
     end
+  end
+
+  it "begins afresh after a reset, in the middle of a list too" do
+    recorder = Recorder.new
+    parser = Termify::Markdown::BlockParser.new(recorder)
+    2.times do
+      parser.feed("1. one\n\n")
+      parser.reset
+    end
+    expect(recorder.calls).to eq(["item 1 depth 0: one @3", "finish", "release"] * 2)
   end
 
   it "gives what is in a quote to a sink of its own" do

@@ -128,6 +128,8 @@ module Termify
         release_table_candidate
         end_code if @block_mode.code_fence?
         end_table if @block_mode.table?
+        @list_stack.clear
+        @list_pending_blank = false
         @sink.finish
       ensure
         @sink.release
@@ -312,17 +314,17 @@ module Termify
         cells = trim_edge_cells(split_cells(line), line).map(&.strip)
 
         if table_separator?(line)
-          alignments = cells.map do |cell|
-            case cell
-            when .ends_with?(':') then ColumnAlignment::Right
-            when .includes?(':')  then ColumnAlignment::Middle
-            else                       ColumnAlignment::Left
-            end
-          end
+          alignments = cells.map { |cell| alignment(cell) }
           @sink.table_alignment(alignments, line)
         else
           @sink.table_row(cells, line)
         end
+      end
+
+      # Where the colons of a delimiter cell are says how its column is aligned.
+      private def alignment(cell : String) : ColumnAlignment
+        return ColumnAlignment::Left unless cell.ends_with?(':')
+        cell.starts_with?(':') ? ColumnAlignment::Middle : ColumnAlignment::Right
       end
 
       # The column where the text of the current list item begins, or 0.
