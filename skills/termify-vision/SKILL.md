@@ -128,6 +128,9 @@ body.add(chat)
   child disabled by itself stays so when the group is enabled again. A component of your own needs no
   code for this.
 - A dialog added to a `Row` or `Column` keeps its own place, on top.
+- `Deck` shows one of several views, such as sessions or pages. `deck.add(view)` adds a card, `deck.show(view)`
+  shows it, `deck.card` is the one that shows, and `deck.focus` gives it the focus. The others keep their
+  state, and can go on receiving text.
 - For anything else, extend `Group` and write `layout`: see `references/component.md`.
 
 ## Controls

@@ -97,6 +97,26 @@ child, so that the least important disappears first. It can be added when an app
 **A row asks for widths before each frame too**, but only of children that are to fit. No other width
 decides anything, and measuring that of a long conversation is slow.
 
+### One of several
+
+A `Deck` shows one child and hides the rest, for the sessions of an assistant or the pages of a wizard. AWT
+calls this `CardLayout`, and finds a card by a name. Here the view itself is what to show, as a name would
+be a second thing to keep in step with it.
+
+**A card that waits costs nothing**: it is not drawn, placed or measured. Text can go on arriving in it, and
+is wrapped once, when it shows. In a trial with a megabyte of text, a word added to the session that shows
+took 5 ms with its frame, most of it to wrap the text again, and one added to a hidden session 1 ms. That is
+the frame alone, for what does show, since Vision does not know that nothing there changed. No cells are
+sent. Blocks that are waiting for `App#post` share a frame, however many sessions they are for.
+
+**The card after the one removed shows next**, as in a browser. There is no setting for it. An application
+that wants another calls `show` after `remove`, and no frame is drawn between the two.
+
+**A question that belongs to one session should not be a `Dialog`.** A dialog in a card shows only with that
+card, but takes all input while it does, so the user could not go to another session before answering.
+Put the question in the session instead. In the `assistant` sample, the prompt is in a small deck of its
+own, and a question is a second card.
+
 ---
 
 ## 2. Focus
