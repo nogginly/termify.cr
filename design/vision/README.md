@@ -78,7 +78,7 @@ graph TD
 
     subgraph win["Vision -- windowing"]
         APP["App + EventRouter<br/>event loop"]
-        VIEW["View, Group, Row, Column,<br/>Window, Dialog, Desktop<br/>draw / handle"]
+        VIEW["View, Group, Row, Column, Deck,<br/>Window, Dialog, Desktop<br/>draw / handle"]
         FOCUS["Focus + z-order"]
         CONTROLS["TextField, TextArea, Button,<br/>CheckBox, List<br/>views that report to a block"]
     end

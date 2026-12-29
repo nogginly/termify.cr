@@ -161,7 +161,8 @@ that can be moved and resized, modal dialogs, themes,
 and controls such as text fields and areas, buttons and lists.
 
 See [`samples/vision`](./samples/vision) for a demo of each part, among them
-[`windows`](./samples/vision/windows.cr) and [`files`](./samples/vision/files.cr).
+[`windows`](./samples/vision/windows.cr), [`files`](./samples/vision/files.cr) and
+[`assistant`](./samples/vision/assistant.cr), which has the shape of a whole app.
 
 #### Building with an AI assistant
 

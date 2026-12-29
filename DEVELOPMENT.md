@@ -220,6 +220,24 @@ give that to the conversation, and have it again when it returns.
 crystal run samples/vision/scroll.cr
 ```
 
+### `samples/vision/assistant`
+
+The shape of an assistant, with made-up answers: sessions in a list, and one that is open.
+
+Send `agent`. A session with a star must appear in the list and go on writing while another is open. Once
+opened, it must show the end of what it has written, and lose its star. Type half a prompt, open another
+session and return: the prompt must be as it was.
+
+Send `run`. The question must take the place of the prompt in that session, and the others must still
+work. It must be there on returning.
+
+F2 must give the room of the list to the session, and F8 close the one that is open and open the next. Make
+the terminal narrow and wide again: the list must stay at least 16 columns wide.
+
+```sh
+crystal run samples/vision/assistant.cr
+```
+
 ### `samples/vision/prompt`
 
 A prompt that grows upwards to six rows, and then scrolls. The cursor must always be in sight,
