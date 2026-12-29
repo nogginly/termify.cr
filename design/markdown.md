@@ -7,8 +7,8 @@ the design documents fit together.
 
 ## 1. The shape of the thing
 
-Termify is a Markdown-to-ANSI renderer built as a pipe, not a parser. There is no
-document tree. Text goes in one end, styled terminal output comes out the other,
+Termify is a Markdown-to-ANSI renderer built as a pipe. There is no document tree.
+Text goes in one end, styled terminal output comes out the other,
 and the renderer holds just enough state to know what kind of block it is in the
 middle of.
 
@@ -56,8 +56,8 @@ flowchart TD
     B["Renderer#write(Bytes)<br/>decode UTF-8"]
     C["#feed(chunk)<br/>append to @buf"]
     D["#flush_complete_lines<br/>split on newline, keep remainder"]
-    E["#process_line(line)"]
-    F["#close -> #reset<br/>flush remainder, close open blocks"]
+    E["BlockParser#process_line(line)"]
+    F["#close -> #reset<br/>flush remainder, end open blocks"]
 
     A --> B --> C --> D --> E
     A -.-> F --> E
@@ -73,11 +73,15 @@ flowchart TD
     S -->|delimiter follows| O
     S -->|otherwise| L
 
-    H --> M["CodeRenderer"]
+    H --> W
     I --> L
-    J --> N["child Renderer via BlockquoteIO"]
-    K --> O["TableRenderer (tablo)"]
-    L --> P["emit_styled / emit_raw / emit_list_item"]
+    J --> X["child BlockParser"] --> W
+    K --> W
+    L --> W["BlockSink<br/>heading, paragraph, item, ..."]
+    W --> M["CodeRenderer"]
+    W --> N["child BlockWriter via BlockquoteIO"]
+    W --> O["TableRenderer (tablo)"]
+    W --> P["emit_styled / emit_raw / emit_list_item"]
     P --> Q["render_inline"]
     M --> R(["output IO"])
     N --> R
@@ -85,9 +89,16 @@ flowchart TD
     P --> R
 
     style G stroke:#c47f00,stroke-width:2px
+    style W stroke:#c47f00,stroke-width:2px
 ```
 
-Two properties of this chain matter:
+**What a block is and how it looks are separate.** `BlockParser` holds the grammar and writes
+nothing. It tells a `BlockSink` of each block as soon as it is known. `BlockWriter` is the sink that
+writes ANSI, and holds everything to do with margins, styles and gathering. `Renderer` is the `IO` in
+front of the two. Another sink can keep the blocks instead of writing them, which is what a view needs,
+and there is still one grammar.
+
+Three properties of the chain matter:
 
 - **It is ordered, and the order is the grammar.** A fence body is never examined
   for list syntax because `process_fence_line` consumes it first. There is no
@@ -111,33 +122,33 @@ any API that accepts an `IO` can target the renderer, and — more usefully — 
 renderer can target *another wrapper* without knowing it.
 
 Blockquotes exploit this. Rather than teaching every block type about quote
-prefixes, a blockquote opens a **child `Renderer` writing through a
-`BlockquoteIO`**, which injects the prefix at each line start. The child renders
+prefixes, a blockquote opens a **child `BlockWriter` writing through a
+`BlockquoteIO`**, fed by a parser of its own,, which injects the prefix at each line start. The child renders
 lists, tables and fences in blissful ignorance of the `| ` in front of them.
 
 ```mermaid
 sequenceDiagram
-    participant C as Caller
-    participant R as Renderer (outer)
+    participant P as BlockParser
+    participant W as BlockWriter
     participant B as BlockquoteIO
-    participant Q as Renderer (child)
+    participant PC as BlockParser (child)
+    participant WC as BlockWriter (child)
     participant IO as Output IO
 
-    C->>R: "> - item"
-    R->>R: process_quote_line detects ">"
-    R->>B: new(io, indent + ansi + prefix, suffix)
-    R->>Q: new(BlockquoteIO, stylesheet)
-    R->>Q: feed("- item\n")
-    Q->>Q: dispatch: list item
-    Q->>B: write("* item\n")
-    B->>IO: prefix
-    B->>IO: "* item"
-    B->>IO: suffix (EL + RESET)
-    B->>IO: "\n"
+    Note over P: "> - item"
+    P->>W: quote_start(indent)
+    W->>B: new(io, indent + ansi + prefix, suffix)
+    W->>WC: new(BlockquoteIO, stylesheet)
+    W-->>P: the child writer
+    P->>PC: new(child writer), feed("- item\n")
+    PC->>WC: item("item", ...)
+    WC->>B: write("* item\n")
+    B->>IO: prefix, "* item", suffix (EL + RESET), "\n"
 
-    C->>R: "" (blank line)
-    R->>Q: close
-    Q-->>R: sync @current_line_empty
+    Note over P: a blank line
+    P->>PC: reset
+    P->>W: quote_end
+    W->>WC: current_line_empty?
 ```
 
 Nesting is just recursion: a `> > quote` produces a child of a child. The one
@@ -250,7 +261,7 @@ text are looked up by `ANSI.color?`: a named ANSI colour, a 256-colour name, or 
 ## 7. Inline rendering
 
 `InlineRenderer` owns everything below block level. It takes a `Stylesheet` at
-construction; `Renderer` holds one and delegates to it.
+construction; `BlockWriter` holds one and delegates to it.
 
 `#render` is a single left-to-right pass over the line's characters. There is no
 tokenizer and no tree; open spans live on an `inline_stack` of
@@ -336,7 +347,7 @@ Two consequences worth knowing:
   disagree. Backticks protect a pipe only when they pair up; an odd count means
   an unmatched backtick, which Markdown reads as a literal, so protection is
   skipped rather than swallowing the rest of the row.
-- **Cells are buffered as raw Markdown.** `buffer_table_row` stores the source
+- **Cells are buffered as raw Markdown.** `table_row` stores the source
   text; inline markup is resolved inside `TableRenderer`. Resolving it earlier
   would only have to be undone.
 - **The cursor is positional, not semantic.** Tablo hands back a wrapped line but
@@ -410,7 +421,7 @@ list of ones.
 ## 10. Code fences
 
 `CodeRenderer` is instantiated when a fence opens, fed one body line at a time, and
-closed by `close_code_renderer` -- from the terminating marker, or from `reset` if
+closed by `code_end` -- from the terminating marker, or from `reset` if
 the document ends first. Both routes matter: with a highlight theme the body is
 held until close, so a stream cut off mid-fence would otherwise lose its code
 entirely, and silently. `@fence_indent` is captured at open so indented
@@ -454,7 +465,7 @@ frame -- was a presentation problem being solved in the wrong place.
 
 Two properties the handler may rely on. **A `Started` is always answered by a
 `Finished`**, including when the caller closes mid-table and when an exception
-unwinds the render; `reset` calls `gather_finished` from an `ensure`, so a caller
+unwinds the render; `reset` calls `release`, and that `gather_finished`, from an `ensure`, so a caller
 that raised its spinner can always lower it. And **a handler that raises cannot
 break a render**: dispatch is wrapped, because presentation code failing must not
 cost the user their document, nor suppress the `Finished` that takes the spinner
@@ -464,7 +475,7 @@ down.
 whole feature turns on, and it is easy to break from either end. A `Finished`
 sent after `TableRenderer.render` tells the caller to erase its spinner from a
 line the table has already been drawn over; `gather_finished` is therefore the
-first statement in `flush_table`, ahead of even `close_block`, and precedes
+first statement in `table_end`, ahead of even `close_block`, and precedes
 `@code_renderer.close` on the fence path, since closing the code renderer is what
 emits a buffered highlighted body. At the other end, a fence's `Started` must
 come *after* `open_block`, not at the opening marker: `open_block` emits the
@@ -549,6 +560,6 @@ collected at all.
 **Symptom: a blank line appears twice between a list and what follows it.**
 Something wrote `'\n'` to `@io` without setting `@current_line_empty`, so the next
 `open_block` could not tell the output was already on a blank. Every blank line
-must go through the accounting -- `emit_pending_blank` is the pattern. Note this
-had two causes at once: the missing flag, and `exit_list` calling `close_block`,
+must go through the accounting -- `BlockWriter#list_end` is the pattern. Note this
+had two causes at once: the missing flag, and the end of a list calling `close_block`,
 which may itself have emitted the blank a moment earlier.

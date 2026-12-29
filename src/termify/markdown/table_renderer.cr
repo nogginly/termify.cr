@@ -1,17 +1,12 @@
 require "tablo"
 require "colorize"
+require "./block_parser"
 
 module Termify
   module Markdown
     # Renders a 2-D array of String cells as a terminal table via Tablo.
     # First row is treated as the header; remaining rows are data rows.
     private class TableRenderer
-      enum ColumnAlignment
-        Left
-        Right
-        Middle
-      end
-
       private def self.convert(align : ColumnAlignment?) : Tablo::Justify
         case align
         when .nil?, .left? then Tablo::Justify::Left

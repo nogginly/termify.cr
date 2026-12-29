@@ -64,20 +64,4 @@ text has changed since.
 between two panes that can be dragged, children that disappear when there is not room for all, and a
 view in a `Grid` that is as wide as several columns.
 
-**A view for Markdown**, `MarkdownView`, in its own `require "termify/vision/markdown"`, so
-that applications without it do not load tablo and tartrazine.
-
-Today's renderer cannot feed one. It writes lines of any length and leaves wrapping to the
-terminal, its tables have fixed limits of 80 and 100 columns, and it keeps neither blocks
-nor their source. Wrapping its output afterwards would lose the indent of lists and quotes,
-break wide tables, and leave nothing for a Copy button to copy.
-
-So take the part that recognises blocks out of `Renderer`, and give it two outputs: the
-streaming one there is now, and blocks for a view. One grammar then serves both. In steps:
-
-1. The split, with nothing changed for `render_markdown`.
-2. The view. Rows are laid out to its width and kept for each block, and laid out again
-   when the width changes. Styles are looked up as they are drawn, so that changing the
-   theme lays out nothing.
-3. Streaming into it. Only the last block can change. `ScrollView` already follows.
-4. Parts that act: a Copy button on a code fence, then links.
+**A view for Markdown**, `MarkdownView`. Under way: see its [plan](./design/vision/PLAN.md).
