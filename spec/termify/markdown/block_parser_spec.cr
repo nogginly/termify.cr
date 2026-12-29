@@ -155,6 +155,13 @@ Spectator.describe Termify::Markdown::BlockParser do
       expect(parsed("- a\n\n- b\n\nend\n")).to eq(["item * depth 0: a @2", "item * depth 0: b @2", "list end, blank", "p end"])
     end
 
+    it "starts anew when it changes its kind, after a nested item too" do
+      expect(parsed("- a\n5. b\n")).to eq(["item * depth 0: a @2", "item 5 depth 0: b @3"])
+      expect(parsed("- a\n  - b\n5. c\n6. d\n")).to eq([
+        "item * depth 0: a @2", "item * depth 1: b @4", "item 5 depth 0: c @3", "item 6 depth 0: d @3",
+      ])
+    end
+
     it "holds what is indented beneath an item" do
       expect(parsed("- a\n  more\n")).to eq(["item * depth 0: a @2", "p more @2"])
     end
