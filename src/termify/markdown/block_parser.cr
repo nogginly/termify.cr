@@ -472,18 +472,17 @@ module Termify
 
       # Updates the list nesting stack for a new item at *indent*.
       private def update_list_stack(indent : Int32, ordered : Bool, content_indent : Int32, number : Int32) : Nil
+        while @list_stack.size > 1 && @list_stack.last[:indent] > indent
+          @list_stack.pop
+        end
+
         if @list_stack.empty? || indent > @list_stack.last[:indent]
           push_list_level(indent, ordered, content_indent, number)
-        elsif indent < @list_stack.last[:indent]
-          while @list_stack.size > 1 && @list_stack.last[:indent] > indent
-            @list_stack.pop
-          end
-          increment_counter(content_indent) if ordered
         elsif ordered != @list_stack.last[:ordered]
           @list_stack.pop
           push_list_level(indent, ordered, content_indent, number)
-        else
-          increment_counter(content_indent) if ordered
+        elsif ordered
+          increment_counter(content_indent)
         end
       end
 
