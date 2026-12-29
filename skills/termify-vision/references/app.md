@@ -170,7 +170,7 @@ end
 | `text-field` | `focused` |
 | `text-selection` | |
 | `disabled` | |
-| `markdown`, `markdown-heading`, `markdown-heading-1`, `markdown-heading-2`, `markdown-heading-3`, `markdown-strong`, `markdown-emphasis`, `markdown-strikethrough`, `markdown-link`, `markdown-html`, `markdown-marker`, `markdown-quote`, `markdown-quote-bar`, `markdown-rule` | |
+| `markdown`, `markdown-heading`, `markdown-heading-1`, `markdown-heading-2`, `markdown-heading-3`, `markdown-strong`, `markdown-emphasis`, `markdown-strikethrough`, `markdown-link`, `markdown-html`, `markdown-marker`, `markdown-quote`, `markdown-quote-bar`, `markdown-rule`, `markdown-table-header`, `markdown-table-rule` | |
 | `markdown-code-span`, `markdown-code`, `markdown-code-language`, `markdown-code-comment`, `markdown-code-string`, `markdown-code-number`, `markdown-code-keyword`, `markdown-code-name`, `markdown-code-inserted`, `markdown-code-deleted`, `markdown-code-heading` | |
 | `button` | `default`, `focused`, `pressed` |
 | `check-box` | `ticked`, `focused`, `pressed` |

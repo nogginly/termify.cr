@@ -1,4 +1,5 @@
 require "./block"
+require "./table"
 
 module Termify::Vision
   class MarkdownView < View
@@ -23,7 +24,7 @@ module Termify::Vision
       @gap = false
 
       @code : Code? = nil
-      @table : Verbatim? = nil
+      @table : Table? = nil
 
       def initialize(@flow : Flow = Flow.new)
       end
@@ -91,16 +92,16 @@ module Termify::Vision
       end
 
       def table_start(indent : Int32) : Nil
-        table = @table = Verbatim.new([] of String)
+        table = @table = Table.new
         place(table, indent)
       end
 
       def table_row(cells : Array(String), line : String) : Nil
-        @table.try(&.<<(line))
+        @table.try(&.add_row(cells, line))
       end
 
       def table_alignment(alignments : Array(Markdown::ColumnAlignment), line : String) : Nil
-        @table.try(&.<<(line))
+        @table.try(&.align(alignments, line))
       end
 
       def table_end : Nil

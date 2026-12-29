@@ -9,6 +9,29 @@ module Termify::Vision
     record Line, segments : Array(Segment) = [] of Segment do
       BLANK = new
 
+      def text : String
+        segments.join(&.text)
+      end
+
+      def width : Int32
+        segments.sum { |segment| Glyph.width_of(segment.text) }
+      end
+
+      # As much of this line as there is room for in *columns*.
+      def first(columns : Int32) : Line
+        shown = segments.map do |segment|
+          text = String.build do |io|
+            segment.text.each_grapheme do |grapheme|
+              cluster = grapheme.to_s
+              columns -= Glyph.width_of(cluster)
+              io << cluster if columns >= 0
+            end
+          end
+          segment.copy_with(text: text)
+        end
+        Line.new(shown)
+      end
+
       # This line with *segments* before it.
       def after(*segments : Segment) : Line
         Line.new(segments.to_a + self.segments)
