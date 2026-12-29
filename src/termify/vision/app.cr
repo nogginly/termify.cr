@@ -32,6 +32,7 @@ module Termify::Vision
     def initialize(@root : View, @theme : Theme = Theme::DEFAULT)
       @router = EventRouter.new(root)
       root.copier = ->copy(String)
+      root.timer = ->(span : Time::Span, block : Proc(Nil)) { after(span, &block) }
     end
 
     # Yield an app for *root* to be set up, then run it on *terminal* until
@@ -72,6 +73,20 @@ module Termify::Vision
     def post(&block : ->) : Nil
       @lock.synchronize { @posted << block }
       @session.try(&.wake)
+    end
+
+    # Run the block once, as `#post` does, when *span* has passed. Never, if the app has quit
+    # by then.
+    #
+    # ```
+    # status.text = "Saved"
+    # app.after(3.seconds) { status.text = "" }
+    # ```
+    def after(span : Time::Span, &block : ->) : Nil
+      spawn do
+        sleep span
+        post(&block)
+      end
     end
 
     # Put *text* on the user's clipboard, also when that is on another machine, and

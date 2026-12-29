@@ -19,6 +19,7 @@ private class Probe < View
   getter seen = [] of Event
   getter focus_changes = [] of Bool
   getter? focusable : Bool
+  getter times_left = 0
 
   def initialize(@takes : Bool = false, @focusable : Bool = false)
   end
@@ -33,6 +34,10 @@ private class Probe < View
 
   def focus_changed(focused : Bool) : Nil
     @focus_changes << focused
+  end
+
+  def pointer_left : Nil
+    @times_left += 1
   end
 end
 
@@ -158,6 +163,16 @@ Spectator.describe Termify::Vision::EventRouter do
       root.remove(view)
       expect({router.route(mouse(Action::Drag, 2, 2)), view.seen.size, root.seen.size}).to eq({true, 1, 0})
     end
+  end
+
+  it "tells the view that took a move when the pointer goes elsewhere" do
+    left = root.add(Probe.new(takes: true), Rect.new(0, 0, 5, 5)).as(Probe)
+    right = root.add(Probe.new(takes: true), Rect.new(5, 0, 5, 5)).as(Probe)
+    counts = [{1, 1}, {2, 1}, {6, 1}, {12, 1}, {13, 1}].map do |x, y|
+      router.route(mouse(Action::Move, x, y, Mouse::Button::None))
+      {left.times_left, right.times_left}
+    end
+    expect(counts).to eq([{0, 0}, {0, 0}, {1, 0}, {1, 1}, {1, 1}])
   end
 
   it "tells views when the focus moves, however it moved" do

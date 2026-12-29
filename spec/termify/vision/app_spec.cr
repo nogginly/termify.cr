@@ -111,6 +111,29 @@ Spectator.describe Termify::Vision::App do
     expect { App.run(view, terminal, trap_signals: false) { } }.to raise_error(IO::EOFError)
   end
 
+  it "runs a block when its time has passed, also for a view, and draws" do
+    reader, writer = IO.pipe
+    writer.print "\e[?62c"
+    order = [] of String
+    app.after(60.milliseconds) do
+      order << "app"
+      app.quit
+    end
+    view.after(20.milliseconds) { order << "view" }
+    Session.open(AppTerminal.new(reader, IO::Memory.new), trap_signals: false) { |session| app.run(session) }
+    expect({order, view.draws}).to eq({["view", "app"], 2})
+  ensure
+    reader.try(&.close)
+    writer.try(&.close)
+  end
+
+  it "never runs a block for a view that no app shows" do
+    ran = false
+    Typed.new.after(Time::Span.zero) { ran = true }
+    sleep 5.milliseconds
+    expect(ran).to be_false
+  end
+
   it "draws with its theme, and with another once that is changed" do
     red = coloured(Colorize::ColorANSI::Red)
     blue = coloured(Colorize::ColorANSI::Blue)

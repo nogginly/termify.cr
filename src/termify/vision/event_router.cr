@@ -8,6 +8,8 @@ module Termify::Vision
   #   until one handles it. Whoever takes a press also gets every drag, and the
   #   release, wherever the pointer goes.
   # - A press on a window that is not in focus brings it into focus first.
+  # - A move of the pointer goes to what is under it. The view that took the last one is told
+  #   when another does, or none.
   # - While a modal view is open, keys and mouse actions stay within it. Those it
   #   leaves alone go no further, except Ctrl-C and Ctrl-Z: whether those end or suspend
   #   the program is for the application to say, whatever is open.
@@ -20,6 +22,9 @@ module Termify::Vision
     # The view that took a press not yet released, and the button pressed.
     @holder : View? = nil
     @held = Mouse::Button::None
+
+    # The view that took the last move of the pointer.
+    @pointed : View? = nil
 
     # The popup open when last asked.
     @popup : Popup? = nil
@@ -90,6 +95,7 @@ module Termify::Vision
       return follow(event, popup.content) if @holder && !event.action.press?
 
       taker = offer(popup.content, event)
+      point(taker) if event.action.move?
       if event.action.press?
         @holder = taker
         @held = event.button
@@ -188,8 +194,17 @@ module Termify::Vision
       case event.action
       in .press?           then press(event, scope)
       in .drag?, .release? then follow(event, scope)
-      in .move?, .scroll?  then !offer_within(scope, event).nil?
+      in .move?            then point(offer_within(scope, event))
+      in .scroll?          then !offer_within(scope, event).nil?
       end
+    end
+
+    # Remember that *view* took a move, and tell the one that took the last that it is over.
+    private def point(view : View?) : Bool
+      last = @pointed
+      @pointed = view
+      last.try(&.pointer_left) unless last.try(&.object_id) == view.try(&.object_id)
+      !view.nil?
     end
 
     private def offer_within(scope : View, event : Mouse) : View?

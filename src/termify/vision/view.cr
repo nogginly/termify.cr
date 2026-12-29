@@ -101,6 +101,22 @@ module Termify::Vision
     def focus_changed(focused : Bool) : Nil
     end
 
+    # Called when the pointer goes elsewhere, if this view took the last `Mouse::Action::Move`.
+    # To follow the pointer, return true for those in `#handle`. The terminal only reports them
+    # when `App.run` is given `mouse: Termify::Vision::MouseTracking::Motion`.
+    def pointer_left : Nil
+    end
+
+    # Run the block once when *span* has passed, as `App#after` does. The view at the root
+    # passes it to the `App` that shows it, so without one it never runs.
+    def after(span : Time::Span, &block : ->) : Nil
+      root.timer.try(&.call(span, block))
+    end
+
+    # What `#after` calls, on the view at the root. `App` sets it. A spec can set it to run the
+    # blocks when it likes.
+    property timer : Proc(Time::Span, Proc(Nil), Nil)? = nil
+
     # Put *text* on the user's clipboard, and return how it was sent. The view at the
     # root passes it to the `App` that shows it, so without one nothing happens.
     # See `App#copy`.
