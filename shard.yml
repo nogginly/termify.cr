@@ -49,6 +49,8 @@ targets:
     main: samples/vision/files.cr
   vision_clipboard:
     main: samples/vision/clipboard.cr
+  vision_markdown:
+    main: samples/vision/markdown.cr
   vision_assistant:
     main: samples/vision/assistant.cr
   vision_prompt:

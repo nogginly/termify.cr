@@ -23,7 +23,8 @@ graph TD
 ```
 
 `Markdown` and `Vision` are independent of each other; a user may want either,
-both, or only the foundation.
+both, or only the foundation. The view for Markdown is the one part that needs both, and
+is required by itself.
 
 Document                        |Covers                                                               
 --------------------------------|---------------------------------------------------------------------

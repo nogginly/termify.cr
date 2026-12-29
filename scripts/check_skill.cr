@@ -11,6 +11,7 @@
 # names the line of the Markdown.
 
 require "../src/termify/vision"
+require "../src/termify/vision/markdown"
 
 SKILL        = Path["skills/termify-vision"]
 FENCE        = "```"

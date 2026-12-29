@@ -239,6 +239,17 @@ the terminal narrow and wide again: the list must stay at least 16 columns wide.
 crystal run samples/vision/assistant.cr
 ```
 
+### `samples/vision/markdown`
+
+Markdown that arrives a few characters at a time. A block must show from its first character on, code must have
+its colours as it comes, and nothing above the last block may move. `t` changes the theme, also halfway.
+Scrolled up, the text must stay where it is as more arrives. Resize the terminal: long lines of code must wrap
+within their background, and rows of a list and a quote stay lined up. With a file as argument, it shows that.
+
+```sh
+crystal run samples/vision/markdown.cr
+```
+
 ### `samples/vision/prompt`
 
 A prompt that grows upwards to six rows, and then scrolls. The cursor must always be in sight,

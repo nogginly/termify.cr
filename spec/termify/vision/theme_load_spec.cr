@@ -1,6 +1,7 @@
 require "json"
 require "../../spec_helper"
 require "../../../src/termify/vision"
+require "../../../src/termify/vision/markdown"
 
 private alias Attr = Termify::Vision::Style::Attr
 private alias Border = Termify::Vision::Painter::Border
