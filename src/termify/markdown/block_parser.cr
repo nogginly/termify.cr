@@ -36,6 +36,9 @@ module Termify
       # nil for an unordered list. What follows in the same item has its *indent*.
       abstract def item(text : String, depth : Int32, number : Int32?, indent : Int32) : Nil
 
+      # There are blank lines in the list here, before what comes next in it.
+      abstract def list_gap : Nil
+
       # The whole list has ended, with blank lines at the end of it if *blank*.
       abstract def list_end(blank : Bool) : Nil
 
@@ -116,6 +119,12 @@ module Termify
       def feed(chunk : String) : Nil
         @buf << chunk
         flush_complete_lines if chunk.includes?('\n')
+      end
+
+      # Whether no block is open and nothing is held back, so that what comes next depends on
+      # nothing before it. An unfinished line that was fed does not count.
+      def between_blocks? : Bool
+        @block_mode.normal? && @table_candidate.nil? && @list_stack.empty? && @quote.nil?
       end
 
       # Takes what is left as a line, and ends every block that is open.
@@ -412,9 +421,11 @@ module Termify
 
         if list_line?(line)
           end_table if @block_mode.table?
+          @sink.list_gap if pending
           process_list_item(line)
           true
         elsif list_continuation?(line)
+          @sink.list_gap if pending
           indent = line.size - line.lstrip.size
           dispatch_continuation(line.lstrip)
           # If the continuation opened a code fence, the line was already

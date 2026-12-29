@@ -55,6 +55,10 @@ module Termify
         emit_list_item(text, list_item_prefix(depth, number))
       end
 
+      # Items are written close together, whether or not they are in the source.
+      def list_gap : Nil
+      end
+
       # Writes the blank line deferred from inside the list, unless the output already sits on
       # one, as it does when `close_block` has written it.
       def list_end(blank : Bool) : Nil

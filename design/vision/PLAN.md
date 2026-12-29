@@ -16,10 +16,36 @@ app.copy(answer.source)
 Step                                                   |State
 -------------------------------------------------------|-----
 1. `BlockParser` and `BlockSink`, taken out of `Renderer`|Done
-2. The view: headings, text, lists, quotes and code    |Next
-3. Tables                                              |
+2. The view: headings, text, lists, quotes and code    |Done
+3. Tables                                              |Next
 4. Buttons to copy code and tables, then links         |
 5. `Fold`, a title that opens and closes what is under it|
+
+## How it is built
+
+```mermaid
+graph TD
+    VIEW["MarkdownView<br/>append, source"] -->|text of the open block| PARSER["Markdown::BlockParser"]
+    PARSER --> DOC["Document, a BlockSink"]
+    DOC --> BLOCKS["Block: Paragraph, Item, Quote, Code, ..."]
+    BLOCKS -->|text| INLINE["Inline, an InlineSink"]
+    BLOCKS -->|code| HIGH["Highlighter (tartrazine)"]
+    INLINE --> LINES["Line of Segments<br/>text and names of theme sections"]
+    HIGH --> LINES
+    LINES -->|draw, with the theme| PAINTER["Painter"]
+    style LINES stroke:#c47f00,stroke-width:2px
+```
+
+A block gives its rows for a width. A row is text with the names of theme sections, and has no colours yet.
+
+**What is done is found by the parser.** After an empty line with no block open, nothing that comes can change
+what came before. Those blocks are kept, and only the text after them is parsed again. That text is parsed from
+its start each time, with a new parser, because an unfinished line may yet turn out to be something else. In a
+trial, a word added to an open block of 400 lines of code took 1.5 ms, and one added to a paragraph after 140 KB
+of text 0.04 ms.
+
+**`vision.cr` names its files**, as `vision/markdown.cr` must be asked for. With the highlighter, a small program
+grows from 2.5 to 7 MB.
 
 ## Agreed
 

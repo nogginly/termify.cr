@@ -29,6 +29,10 @@ private class Recorder
     note "item #{number || '*'} depth #{depth}: #{text}", indent
   end
 
+  def list_gap : Nil
+    note "gap"
+  end
+
   def list_end(blank : Bool) : Nil
     note blank ? "list end, blank" : "list end"
   end
@@ -151,8 +155,8 @@ Spectator.describe Termify::Markdown::BlockParser do
       ])
     end
 
-    it "says whether blank lines came at the end of it" do
-      expect(parsed("- a\n\n- b\n\nend\n")).to eq(["item * depth 0: a @2", "item * depth 0: b @2", "list end, blank", "p end"])
+    it "says where there are blank lines in it, and at the end of it" do
+      expect(parsed("- a\n\n- b\n\nend\n")).to eq(["item * depth 0: a @2", "gap", "item * depth 0: b @2", "list end, blank", "p end"])
     end
 
     it "starts anew when it changes its kind, after a nested item too" do
