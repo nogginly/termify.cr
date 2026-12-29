@@ -170,7 +170,8 @@ Three text fields in a window. The terminal's cursor must be a bar, and as it wa
 program has quit, or is stopped with Ctrl-Z. It must be in the focused one, move by
 whole characters over the wide text and the combined emoji, and follow the window as it is
 dragged. Enter opens a dialog, which must hide the cursor until it closes. The narrow
-field must scroll.
+field must scroll. The fields must begin in the same column, and the wide ones follow the width of the
+window.
 
 Alt-B, Alt-F and the arrows with Alt or Ctrl must move by words in the narrow field,
 Alt-Backspace and Ctrl-W delete them, and Ctrl-Y put them back, in another field too. On macOS

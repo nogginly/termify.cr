@@ -60,9 +60,9 @@ there for it. Best done with the view for Markdown.
 `Completion` answers at once. It could answer later through `App#post`, and be dropped if the
 text has changed since.
 
-**More layouts.** `Row`, `Column` and `Deck` are there. Next is `Grid`, whose columns line up, for forms.
-Later, once somebody needs them: a line between two panes that can be dragged, and children that
-disappear when there is not room for all.
+**More layouts.** `Row`, `Column`, `Grid` and `Deck` are there. Later, once somebody needs them: a line
+between two panes that can be dragged, children that disappear when there is not room for all, and a
+view in a `Grid` that is as wide as several columns.
 
 **A view for Markdown**, `MarkdownView`, in its own `require "termify/vision/markdown"`, so
 that applications without it do not load tablo and tartrazine.

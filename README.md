@@ -156,7 +156,7 @@ changed since the last one. `next_event` returns keys, pastes, resizes and, with
 `Session.open(mouse: :drag)`, the mouse. Ctrl-Z suspends and `fg` redraws.
 
 On top of that, `App.run` runs a tree of views: components that draw themselves and
-handle events, rows and columns that adapt to the size of the terminal, overlapping windows
+handle events, rows, columns and forms that adapt to the size of the terminal, overlapping windows
 that can be moved and resized, modal dialogs, themes,
 and controls such as text fields and areas, buttons and lists.
 

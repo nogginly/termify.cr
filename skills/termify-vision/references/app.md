@@ -87,17 +87,13 @@ A form is a group of fields, with a record as the answer:
 ```crystal
 record Person, name : String, subscribed : Bool
 
-class PersonForm < Column
+class PersonForm < Grid
   def initialize
-    super(gap: 1)
+    super(:fit, :fill, gap: 1, row_gap: 1)
     @name = TextField.new
     @subscribed = CheckBox.new("Send news")
-
-    name = Row.new(gap: 1)
-    name.add(Label.new("Name"), size: :fit)
-    name.add(@name)
-    add(name, size: 1)
-    add(@subscribed, size: 1)
+    add_row(Label.new("Name"), @name)
+    add_row(nil, @subscribed)
   end
 
   # Nil until the form is filled in.
