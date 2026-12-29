@@ -82,7 +82,7 @@ flowchart TD
     W --> N["child BlockWriter via BlockquoteIO"]
     W --> O["TableRenderer (tablo)"]
     W --> P["emit_styled / emit_raw / emit_list_item"]
-    P --> Q["render_inline"]
+    P --> Q["InlineRenderer"]
     M --> R(["output IO"])
     N --> R
     O --> R
@@ -260,15 +260,15 @@ text are looked up by `ANSI.color?`: a named ANSI colour, a 256-colour name, or 
 
 ## 7. Inline rendering
 
-`InlineRenderer` owns everything below block level. It takes a `Stylesheet` at
-construction; `BlockWriter` holds one and delegates to it.
+As with blocks, what the markup is and how it looks are separate. `InlineParser` finds it and tells an
+`InlineSink`. `InlineRenderer` is given a `Stylesheet`, and writes what it is told as ANSI. `BlockWriter`
+holds one.
 
-`#render` is a single left-to-right pass over the line's characters. There is no
-tokenizer and no tree; open spans live on an `inline_stack` of
-`{InlineElement, String}` pairs.
+The parser makes a single left-to-right pass over the line's characters. There is no tokenizer and no tree.
+In the renderer, open spans live on a stack of `{InlineElement, String}` pairs.
 
 Because ANSI has no "un-bold" that composes cleanly, closing a span does not emit a
-terminating code. Instead `replay_sequence` emits `RESET`, then the block style,
+terminating code. Instead `replay` emits `RESET`, then the block style,
 then every sequence still open on the stack — **the state is rebuilt from scratch
 each time a span closes**. It is a stack of paint pots, not a stack of tags.
 
@@ -278,7 +278,7 @@ Priority, highest first: `` `code` ``, `<html>`, `[text](url)`, `**bold**`,
 alphanumerics are literal, so `snake_case` survives.
 
 `#render` does not emit the block style itself — callers write it before calling
-in, and `replay_sequence` re-emits it only at a span boundary. That convention is
+in, and `replay` re-emits it only at a span boundary. That convention is
 easy to trip over; see [Appendix B](#appendix-b--traps).
 
 ### Styled runs
@@ -299,7 +299,7 @@ Runs are derived by parsing `#render`'s output back apart, not by scanning the
 markup a second time. That is deliberate: a second scanner would need its own copy
 of the priority rules, the mid-word underscore exemption and the unclosed-delimiter
 fallbacks, and every future fix would have to be applied twice. Parsing mirrors
-`replay_sequence` exactly — `RESET` clears the active sequence, anything else
+`replay` exactly — `RESET` clears the active sequence, anything else
 layers onto it — so the two views cannot disagree about what the markup means.
 
 ---
@@ -526,7 +526,7 @@ after `dispatch_continuation`.
 
 **Symptom: the first styled span in a line loses the block style, but later ones
 keep it.** `InlineRenderer#render` does not emit the block style — the caller does,
-before calling in — and `replay_sequence` only re-emits it once a span closes.
+before calling in — and `replay` only re-emits it once a span closes.
 Anything consuming the rendered output directly, `#runs` included, has to seed the
 block style itself.
 

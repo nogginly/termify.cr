@@ -1,256 +1,76 @@
+require "./inline_parser"
 require "./style_sheet"
 
 module Termify
   module Markdown
     # :nodoc:
-    # Renders Markdown inline markup -- code spans, HTML tags, links, bold,
-    # italic and strikethrough -- into ANSI-styled text.
-    #
-    # A single left-to-right pass over the characters. There is no tokenizer
-    # and no tree; open spans live on `inline_stack` as {element, sequence}
-    # pairs. Closing a span does not emit a terminating code, because ANSI has
-    # no composable "un-bold": instead `replay_sequence` emits RESET, the block
-    # style, and every sequence still open. The state is rebuilt from scratch
-    # each time a span closes.
-    #
-    # Scanners are ordered by priority in `render`: code spans first (they do
-    # not nest), then HTML, links, then the emphasis markers.
+    # Renders Markdown inline markup into ANSI-styled text. An `InlineParser` finds the markup.
     class InlineRenderer
-      private INLINE_HTML = /<\/?[a-zA-Z][^>]*>/
-
       def initialize(@stylesheet : Stylesheet)
       end
 
       # Renders *text* as ANSI-styled output, restoring *block_style* whenever
-      # an inline span closes. Supported spans, in priority order:
-      #
-      #   `code`      -- CodeInline (greedy, no nesting inside)
-      #   <tag>       -- HtmlTag (emitted verbatim)
-      #   [text](url) -- Link (URL suppressed; text re-enters `render`)
-      #   **text**    -- Bold
-      #   ~~text~~    -- Strikethrough
-      #   *text*      -- Italic
-      #   _text_      -- Italic (mid-word underscores emitted as literals)
+      # an inline span closes. Tags are written as they are, and the URL of a link is left out.
       def render(text : String, block_style : Style) : String
-        buf = String::Builder.new
-        inline_stack = [] of {InlineElement, String}
-        chars = text.chars
-        i = 0
-        n = chars.size
-        while i < n
-          c = chars[i]
-          i = case c
-              when '`' then scan_code_span(chars, i, buf, block_style, inline_stack)
-              when '<' then scan_html_tag(chars, i, buf, block_style, inline_stack)
-              when '[' then scan_link(chars, i, buf, block_style, inline_stack)
-              when '*' then scan_star(chars, i, n, buf, block_style, inline_stack)
-              when '~' then scan_tilde(chars, i, n, buf, block_style, inline_stack)
-              when '_' then scan_underscore(chars, i, n, buf, block_style, inline_stack)
-              else          buf << c; i + 1
-              end
-        end
-        buf << replay_sequence(block_style, inline_stack) unless inline_stack.empty?
-        buf.to_s
+        writer = Writer.new(@stylesheet, block_style)
+        InlineParser.new(writer).parse(text)
+        writer.finish
       end
 
-      # -- inline character scanners -----------------------------------------
-      # Each accepts the chars array and current index i; mutates `buf` and
-      # `inline_stack`; returns the next index to resume from.
+      # Open spans live on a stack of {element, sequence} pairs. Closing a span does not emit a
+      # terminating code, because ANSI has no composable "un-bold": instead `replay` emits RESET,
+      # the block style, and every sequence still open. The state is rebuilt from scratch each
+      # time a span closes.
+      private class Writer
+        include InlineSink
 
-      private def scan_code_span(
-        chars : Array(Char), i : Int32, buf : String::Builder,
-        block_style : Style, inline_stack : Array({InlineElement, String}),
-      ) : Int32
-        if j = find_char(chars, '`', i + 1)
-          buf << @stylesheet[InlineElement::CodeInline].to_ansi
-          buf << chars[i + 1...j].join
-          buf << replay_sequence(block_style, inline_stack)
-          j + 1
-        else
-          buf << '`'
-          i + 1
+        @buf = String::Builder.new
+        @stack = [] of {InlineElement, String}
+
+        def initialize(@stylesheet : Stylesheet, @block_style : Style)
         end
-      end
 
-      # Inline HTML tag -- emitted verbatim in HtmlTag style.
-      private def scan_html_tag(
-        chars : Array(Char), i : Int32, buf : String::Builder,
-        block_style : Style, inline_stack : Array({InlineElement, String}),
-      ) : Int32
-        if m = chars[i..].join.match(INLINE_HTML)
-          tag = m[0]
-          buf << @stylesheet[InlineElement::HtmlTag].to_ansi
-          buf << tag
-          buf << replay_sequence(block_style, inline_stack)
-          i + tag.size
-        else
-          buf << chars[i]
-          i + 1
+        def text(text : Char | String) : Nil
+          @buf << text
         end
-      end
 
-      # Link span [text](url) -- URL suppressed; link text re-enters render_inline.
-      private def scan_link(
-        chars : Array(Char), i : Int32, buf : String::Builder,
-        block_style : Style, inline_stack : Array({InlineElement, String}),
-      ) : Int32
-        if close_bracket = find_char(chars, ']', i + 1)
-          if chars[close_bracket + 1]? == '(' &&
-             (close_paren = find_char(chars, ')', close_bracket + 2))
-            link_text = chars[i + 1...close_bracket].join
-            link_style = @stylesheet[InlineElement::Link]
-            buf << link_style.to_ansi
-            buf << render(link_text, link_style)
-            buf << replay_sequence(block_style, inline_stack)
-            close_paren + 1
-          else
-            buf << '['
-            i + 1
-          end
-        else
-          buf << '['
-          i + 1
+        def open(element : InlineElement) : Nil
+          sequence = @stylesheet[element].to_ansi
+          @stack << {element, sequence}
+          @buf << sequence
+        end
+
+        def close(element : InlineElement) : Nil
+          @stack.reject! { |entry| entry[0] == element }
+          replay
+        end
+
+        def code(text : String) : Nil
+          @buf << @stylesheet[InlineElement::CodeInline].to_ansi << text
+          replay
+        end
+
+        def html(tag : String) : Nil
+          @buf << @stylesheet[InlineElement::HtmlTag].to_ansi << tag
+          replay
+        end
+
+        def link(text : String, url : String) : Nil
+          style = @stylesheet[InlineElement::Link]
+          @buf << style.to_ansi << InlineRenderer.new(@stylesheet).render(text, style)
+          replay
+        end
+
+        def finish : String
+          replay unless @stack.empty?
+          @buf.to_s
+        end
+
+        private def replay : Nil
+          @buf << ANSI::RESET << @block_style.to_ansi
+          @stack.each { |_, sequence| @buf << sequence }
         end
       end
-
-      # "*" -- bold (**) or italic (*), determined by whether next char is also "*".
-      private def scan_star(
-        chars : Array(Char), i : Int32, n : Int32, buf : String::Builder,
-        block_style : Style, inline_stack : Array({InlineElement, String}),
-      ) : Int32
-        if i + 1 < n && chars[i + 1] == '*'
-          if inline_stack.any? { |entry| entry[0] == InlineElement::Bold }
-            pop_inline(InlineElement::Bold, inline_stack)
-            buf << replay_sequence(block_style, inline_stack)
-          elsif find_two_chars(chars, '*', i + 2)
-            seq = @stylesheet[InlineElement::Bold].to_ansi
-            inline_stack << {InlineElement::Bold, seq}
-            buf << seq
-          else
-            buf << "**"
-          end
-          i + 2
-        else
-          if inline_stack.any? { |entry| entry[0] == InlineElement::Italic }
-            pop_inline(InlineElement::Italic, inline_stack)
-            buf << replay_sequence(block_style, inline_stack)
-          elsif find_single_star(chars, i + 1)
-            seq = @stylesheet[InlineElement::Italic].to_ansi
-            inline_stack << {InlineElement::Italic, seq}
-            buf << seq
-          else
-            buf << '*'
-          end
-          i + 1
-        end
-      end
-
-      # "~~" -- strikethrough. Lone "~" emitted as literal.
-      private def scan_tilde(
-        chars : Array(Char), i : Int32, n : Int32, buf : String::Builder,
-        block_style : Style, inline_stack : Array({InlineElement, String}),
-      ) : Int32
-        if i + 1 < n && chars[i + 1] == '~'
-          if inline_stack.any? { |entry| entry[0] == InlineElement::Strikethrough }
-            pop_inline(InlineElement::Strikethrough, inline_stack)
-            buf << replay_sequence(block_style, inline_stack)
-          elsif find_two_chars(chars, '~', i + 2)
-            seq = @stylesheet[InlineElement::Strikethrough].to_ansi
-            inline_stack << {InlineElement::Strikethrough, seq}
-            buf << seq
-          else
-            buf << "~~"
-          end
-          i + 2
-        else
-          buf << '~'
-          i + 1
-        end
-      end
-
-      # "_" -- italic, with mid-word exemption (snake_case passes through).
-      private def scan_underscore(
-        chars : Array(Char), i : Int32, n : Int32, buf : String::Builder,
-        block_style : Style, inline_stack : Array({InlineElement, String}),
-      ) : Int32
-        prev_word = i > 0 && chars[i - 1].alphanumeric?
-        next_word = i + 1 < n && chars[i + 1].alphanumeric?
-        if prev_word && next_word
-          buf << '_'
-        elsif inline_stack.any? { |entry| entry[0] == InlineElement::Italic }
-          pop_inline(InlineElement::Italic, inline_stack)
-          buf << replay_sequence(block_style, inline_stack)
-        elsif find_closing_underscore(chars, i + 1)
-          seq = @stylesheet[InlineElement::Italic].to_ansi
-          inline_stack << {InlineElement::Italic, seq}
-          buf << seq
-        else
-          buf << '_'
-        end
-        i + 1
-      end
-
-      # -- inline scanner helpers --------------------------------------------
-      private def find_char(chars : Array(Char), ch : Char, from : Int32) : Int32?
-        i = from
-        while i < chars.size
-          return i if chars[i] == ch
-          i += 1
-        end
-        nil
-      end
-
-      private def find_two_chars(chars : Array(Char), ch : Char, from : Int32) : Int32?
-        i = from
-        while i + 1 < chars.size
-          return i if chars[i] == ch && chars[i + 1] == ch
-          i += 1
-        end
-        nil
-      end
-
-      private def find_single_star(chars : Array(Char), from : Int32) : Int32?
-        i = from
-        while i < chars.size
-          if chars[i] == '*'
-            if i + 1 < chars.size && chars[i + 1] == '*'
-              i += 2
-            else
-              return i
-            end
-          else
-            i += 1
-          end
-        end
-        nil
-      end
-
-      private def find_closing_underscore(chars : Array(Char), from : Int32) : Int32?
-        i = from
-        n = chars.size
-        while i < n
-          if chars[i] == '_'
-            prev_word = i > 0 && chars[i - 1].alphanumeric?
-            next_word = i + 1 < n && chars[i + 1].alphanumeric?
-            return i unless prev_word && next_word
-          end
-          i += 1
-        end
-        nil
-      end
-
-      private def pop_inline(element : InlineElement, stack : Array({InlineElement, String})) : Nil
-        idx = stack.rindex { |entry| entry[0] == element }
-        stack.delete_at(idx) if idx
-      end
-
-      # Returns RESET + block_style ANSI + replay of all open inline sequences.
-      # Emitted when closing an inline span so the composite style is restored.
-      private def replay_sequence(block_style : Style, stack : Array({InlineElement, String})) : String
-        ANSI::RESET + block_style.to_ansi + stack.map { |entry| entry[1] }.join
-      end
-
-      # -- styled runs -------------------------------------------------------
 
       # A stretch of text and the ANSI sequence active across it. `ansi` is the
       # full active sequence, not a delta, so a run can be emitted on its own.
@@ -275,7 +95,7 @@ module Termify
         rendered = render(text, block_style)
         runs = [] of Run
         # `render` does not emit the block style itself -- callers write it
-        # before calling in, and `replay_sequence` re-emits it only after a
+        # before calling in, and `Writer#replay` re-emits it only after a
         # span closes. Seed it here so every run is standalone.
         active = block_style.to_ansi
         pos = 0
@@ -285,7 +105,7 @@ module Termify
           chunk = rendered[pos...match.begin(0)]
           runs << Run.new(chunk, active) unless chunk.empty?
           # RESET clears the active sequence; anything else layers onto it,
-          # mirroring how `replay_sequence` rebuilds state at a span boundary.
+          # mirroring how `Writer#replay` rebuilds state at a span boundary.
           active = seq == ANSI::RESET ? "" : active + seq
           pos = match.begin(0) + seq.size
         end
