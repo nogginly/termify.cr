@@ -1,7 +1,7 @@
 # Termify::Vision -- Design notes
 
-Status: **experimental**. Windowing, themes and a first set of controls
-are built: labels, text fields and areas, buttons, check boxes and lists. These
+Status: **experimental**. Windowing, layouts, themes and a first set of
+controls are built: labels, text fields and areas, buttons, check boxes, lists and pull-downs. These
 documents hold the settled decisions, their reasoning, and what is still open.
 
 Named for Borland's Turbo Vision, which got the layering right in 1990 on hardware
