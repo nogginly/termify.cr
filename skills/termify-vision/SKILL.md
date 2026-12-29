@@ -119,6 +119,19 @@ body.add(chat)
 | `:fit` | What it would like. A `List` and a text field in a `Row` have no wish, and fill |
 | `:fill`, or left out | An equal share of what is left |
 
+For a form, use a `Grid`. Its columns line up, and take the same sizes:
+
+```crystal
+name = TextField.new
+notes = TextArea.new
+subscribed = CheckBox.new("Send news")
+
+form = Grid.new(:fit, :fill, gap: 1, row_gap: 1)
+form.add_row(Label.new("Name"), name)
+form.add_row(Label.new("Notes"), notes, size: 4) # four rows high. Left out, it is :fit
+form.add_row(nil, subscribed)                    # nothing in the first column
+```
+
 - `min: 16` keeps a child from getting less.
 - When there is not room for all, the first are served first and the last are cut off.
 - In a `ScrollView`, give each child of a `Column` the size `:fit`, and a `List` a number.

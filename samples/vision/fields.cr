@@ -35,35 +35,33 @@ include Termify::Vision
 #
 #   ops run samples/vision/fields.cr
 
-class Form < Group
-  # The columns that each field has.
-  WIDTHS = {24, 24, 8}
-
+class Form < Column
   getter fields = [TextField.new("Ada"), TextField.new("漢字 👨‍👩‍👧 e\u0301"), TextField.new("scrolls sideways")]
 
   @size = PullDown(String).new(["Small", "Medium", "Large", "漢字"])
   @fixed = CheckBox.new("Fixed")
-  @labels : Array(Label)
+  @changed = Label.new("Nothing changed yet")
 
   def initialize
-    @labels = ["Name", "Wide", "Narrow", "Size"].map { |text| Label.new(text) }
-    @changed = Label.new("Nothing changed yet")
-    @labels.each { |label| add(label) }
-    fields.each { |field| add(field) }
-    add(@size)
-    add(@fixed)
-    add(@changed)
-    fields.each(&.on_change { |text| @changed.text = "Changed: #{text}" })
-    @fixed.on_change { |fixed| @size.enabled = @labels.last.enabled = !fixed }
-    @size.on_change { |size| @changed.text = "Size: #{size}" }
-  end
+    super(gap: 1)
+    size_label = Label.new("Size")
+    narrow = Row.new
+    narrow.add(fields[2], size: 8)
+    size = Row.new(gap: 3)
+    size.add(@size, size: :fit)
+    size.add(@fixed, size: :fit)
 
-  def layout : Nil
-    @labels.each_with_index { |label, index| label.bounds = Rect.new(1, index * 2, 7, 1) }
-    fields.each_with_index { |field, index| field.bounds = Rect.new(9, index * 2, WIDTHS[index], 1) }
-    @size.bounds = Rect.new(9, 6, @size.width, 1)
-    @fixed.bounds = Rect.new(20, 6, @fixed.width, 1)
-    @changed.bounds = Rect.new(1, 8, bounds.width - 2, 1)
+    grid = Grid.new(:fit, :fill, gap: 2, row_gap: 1)
+    grid.add_row(Label.new("Name"), fields[0])
+    grid.add_row(Label.new("Wide"), fields[1])
+    grid.add_row(Label.new("Narrow"), narrow)
+    grid.add_row(size_label, size)
+    add(grid, size: :fit)
+    add(@changed, size: :fit)
+
+    fields.each(&.on_change { |text| @changed.text = "Changed: #{text}" })
+    @fixed.on_change { |fixed| @size.enabled = size_label.enabled = !fixed }
+    @size.on_change { |choice| @changed.text = "Size: #{choice}" }
   end
 end
 

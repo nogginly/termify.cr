@@ -97,6 +97,21 @@ child, so that the least important disappears first. It can be added when an app
 **A row asks for widths before each frame too**, but only of children that are to fit. No other width
 decides anything, and measuring that of a long conversation is slow.
 
+### Forms
+
+Rows in a column do not make a form: each row fits its own label, so the fields begin where their labels
+happen to end. **A `Grid` measures a column across all of its rows.** It takes the widest wish in it, and
+from there on is a row of columns and a column of rows. `Division` does the sums for both, and for `Row` and
+`Column`.
+
+**A form is added row by row**, and the widths of its columns are given once. In AWT's `GridBagLayout` each
+component has a position, which says more, but the code no longer looks like the form, and a row put in the
+middle means counting again. A view as wide as several columns is not possible yet. A note under a form goes
+beneath the grid, in a `Column` around both.
+
+**Labels belong to their fields only by being in the same row.** To disable or hide a row, do so to each view
+in it. A row takes no room once all of it is hidden.
+
 ### One of several
 
 A `Deck` shows one child and hides the rest, for the sessions of an assistant or the pages of a wizard. AWT
