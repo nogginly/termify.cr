@@ -585,6 +585,30 @@
             }
           }
         },
+        "markdown-table-header": {
+          "description": "The first row of a table.",
+          "allOf": [
+            { "$ref": "#/definitions/section" }
+          ],
+          "properties": {
+            "states": {
+              "properties": {},
+              "additionalProperties": false
+            }
+          }
+        },
+        "markdown-table-rule": {
+          "description": "The line beneath it, and the mark where a table is cut off.",
+          "allOf": [
+            { "$ref": "#/definitions/section" }
+          ],
+          "properties": {
+            "states": {
+              "properties": {},
+              "additionalProperties": false
+            }
+          }
+        },
         "markdown-code": {
           "description": "A block of code, for all of its width.",
           "allOf": [

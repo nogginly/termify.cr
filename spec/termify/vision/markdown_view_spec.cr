@@ -117,6 +117,69 @@ Spectator.describe MarkdownView do
     end
   end
 
+  describe "a table" do
+    let(steps) { "| Step | Took |\n|:-:|--:|\n| Wrap the text | 12 ms |\n| Run | 3 |\n" }
+
+    it "is as wide as its text, with columns aligned as the source says" do
+      expect(rows(steps, 30)).to eq([
+        "    Step        Took",
+        "────────────────────",
+        "Wrap the text  12 ms",
+        "     Run           3",
+      ])
+    end
+
+    it "wraps the wider columns when there is less room, and sets the rows apart" do
+      expect(rows(steps, 13)).to eq([
+        " Step    Took",
+        "─────────────",
+        " Wrap   12 ms",
+        " the",
+        " text",
+        "",
+        " Run        3",
+      ])
+    end
+
+    it "is cut off, with a mark, when it is wider than its longest words" do
+      table = "| one | two | three |\n|---|---|---|\n| a | 漢字 | c |\n"
+      expect(rows(table, 9)).to eq(["one  two>", "────────>", "a    漢 >"])
+      expect(rows(table, 1)).to eq([">", ">", ">"])
+    end
+
+    it "breaks a word that is longer than any column needs" do
+      expect(rows("| a | b |\n|---|---|\n| #{"x" * 20} | y |\n", 19)).to eq(["a                 b", "─" * 19, "#{"x" * 16}  y", "xxxx"])
+    end
+
+    it "shows markup in its cells, and breaks them at a tag" do
+      surface = painted(MarkdownView.new("| **a** | b |\n|---|---|\n| one<br/>*two* | `x|y` |\n"), 9)
+      expect(surface.to_s.lines.map(&.rstrip)).to eq(["a    b", "────────", "one  x|y", "two"])
+      expect(text_with(surface, &.attrs.italic?)).to eq("two")
+      expect(text_with(surface, &.fg.==(Color::Cyan))).to eq("x|y")
+    end
+
+    it "fills up rows that are too short, and keeps what is in those that are too long" do
+      expect(rows("| a | b |\n|---|---|\n| 1 |\n| 1 | 2 | 3 |\n")).to eq(["a  b", "───────", "1", "1  2  3"])
+    end
+
+    it "can have no cells yet" do
+      expect(rows("|\n|---|\n")).to eq(["", "─"])
+    end
+
+    it "is shown as written when it has no rows" do
+      expect(rows("|---|\n|---|\n")).to eq(["|---|", "|---|"])
+    end
+
+    it "changes its shape as it arrives" do
+      view = MarkdownView.new("| a | b |\n")
+      expect(painted(view, 12).to_s.lines.map(&.rstrip)).to eq(["| a | b |"])
+      view.append("|---|---|\n| 1 | 2")
+      expect(painted(view, 12).to_s.lines.map(&.rstrip)).to eq(["a  b", "────", "1  2"])
+      view.append(" |\n| long | 4 |")
+      expect(painted(view, 12).to_s.lines.map(&.rstrip)).to eq(["a     b", "───────", "1     2", "long  4"])
+    end
+  end
+
   it "takes its looks from the theme as it draws" do
     view = MarkdownView.new("# a\nb")
     theme = Theme.new

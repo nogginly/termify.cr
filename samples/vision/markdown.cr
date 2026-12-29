@@ -50,9 +50,10 @@ SAMPLE = <<-MD
       return text or None
   ```
 
-  | Step | Done |
-  |------|-----:|
-  | 1    | yes  |
+  | Step | What it does | Took |
+  |------|--------------|-----:|
+  | 1    | Measures the text **after** it has wrapped | 12 ms |
+  | 2    | Runs `ops test` on every platform there is, and waits for all of them | 3,100 ms |
 
   ---
   That is all.

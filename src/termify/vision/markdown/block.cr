@@ -88,10 +88,6 @@ module Termify::Vision
       def initialize(@source : Array(String), @looks : Array(String) = [] of String)
       end
 
-      def <<(line : String) : Nil
-        @source << line
-      end
-
       protected def lay_out(width : Int32) : Array(Line)
         @source.flat_map { |line| Line.wrap([Segment.new(line.gsub('\t', TAB), @looks)], width) }
       end

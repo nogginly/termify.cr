@@ -17,9 +17,10 @@ Step                                                   |State
 -------------------------------------------------------|-----
 1. `BlockParser` and `BlockSink`, taken out of `Renderer`|Done
 2. The view: headings, text, lists, quotes and code    |Done
-3. Tables                                              |Next
-4. Buttons to copy code and tables, then links         |
+3. Tables                                              |Done
+4. Buttons to copy code and tables, then links         |Next
 5. `Fold`, a title that opens and closes what is under it|
+6. Scrolling a table sideways                          |
 
 ## How it is built
 
@@ -64,8 +65,14 @@ block of code, and reports gathering. A view draws everything again, so it can s
 - Code is highlighted as it comes, always from the first line of the block and never line by line, since a lexer may
   need all of it. The colours above can change until the fence closes. Highlighting 150 lines took under 0.4 ms.
 
-**A table fits the width of the view**, and its cells wrap. It is laid out here and not by tablo, whose output would
-have to be taken apart again.
+**A table fits the width of the view while its longest words do.** Its cells wrap, the widest columns first, and
+only a word of more than 16 columns is broken. A wider table is cut off, with a mark at the edge. Later it could
+scroll sideways: it is laid out in full before it is cut, so what is missing is a place to keep how far, and
+the keys and the wheel to change it. It is laid out here and not by tablo, whose output would have to be taken apart
+again.
+
+**One line, beneath the header.** A frame takes two columns for each column, and all of it moves as the table grows.
+Rows are set apart by an empty one only if a cell takes several.
 
 **The lines of a paragraph are joined and wrapped again.** `Renderer` keeps them as written, and that would look
 ragged at another width.
