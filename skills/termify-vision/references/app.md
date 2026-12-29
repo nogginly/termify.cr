@@ -136,7 +136,8 @@ end
 ```
 
 `app.post` returns at once and the screen is drawn after the block. This is also how to make a
-clock or an animation. An exception in the fiber does not reach the app: rescue it there and
+clock or an animation. For something that happens once, `app.after(3.seconds) { status.text = "" }` runs a
+block after a time. An exception in the fiber does not reach the app: rescue it there and
 post a message.
 
 ## 4. Themes
@@ -331,7 +332,8 @@ puts "Goodbye."
 
 The block sets the app up and returns, and only then does the app run. `App.run` returns after
 `app.quit`, with the terminal restored. The mouse is on by default. `mouse: MouseTracking::None`
-turns it off and gives the user back the terminal's own text selection. The cursor is a
+turns it off and gives the user back the terminal's own text selection. `mouse: MouseTracking::Motion` also
+reports the pointer as it moves with no button held, for views that light up under it. The cursor is a
 bar while the app runs. `cursor: :terminal` keeps the shape the user has set.
 
 Ctrl-C quits by itself. Only when the user wants something else for it, such as copying what is

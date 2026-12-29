@@ -40,8 +40,8 @@ no view needs a lock, and no frame shows a change half made. Without `post`, an 
 application could not show progress at all, because it is waiting for input.
 
 A block posted by another block runs after the next frame, so a chain of them cannot
-stop the screen from being drawn. A repeating timer is a fiber that sleeps and posts,
-which is why there is no other kind.
+stop the screen from being drawn. A repeating timer is a fiber that sleeps and posts.
+`App#after` is that for once, and `View#after` is for a view that does not know its app.
 
 **Widths go down the tree, and heights come back up.** A group places its children in
 `layout`, and may ask each for `height_for(width)`, the rows it would like at that width.
@@ -350,6 +350,11 @@ left the tree, the rest of the drag is dropped rather than sent to a view that n
 saw it begin.
 
 The wheel goes to what is under the pointer and never moves the focus.
+
+**A view that follows the pointer is told when it leaves**, by `View#pointer_left`. There is no event for entering:
+the first move that a view takes is that. Moves are only reported when an application asks for them with
+`MouseTracking::Motion`. It is not the default, because each cell that the pointer crosses is then an event and a
+frame, and over SSH also a message.
 
 ---
 
