@@ -164,8 +164,8 @@ module Termify::Vision
 
     # *style* with section *name* laid over it. Its colours and attributes stay, except those
     # that the section sets.
-    def over(name : String, style : Style) : Style
-      compose(name, style, style.attrs & ~Style::Attr::Reverse, NamedTuple.new)
+    def over(name : String, style : Style, **states) : Style
+      compose(name, style, style.attrs & ~Style::Attr::Reverse, states)
     end
 
     private def compose(name : String, base : Style, attrs : Style::Attr, states : NamedTuple) : Style

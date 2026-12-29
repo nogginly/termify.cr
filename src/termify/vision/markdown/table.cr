@@ -6,7 +6,7 @@ module Termify::Vision
     Theme.register("markdown-table-rule", Look.new(dim: true))
 
     # :nodoc:
-    # A table, with a line beneath its header and none between its columns.
+    # A table, below a row with only its button. It has a line beneath its header and none between its columns.
     #
     # Each column is as wide as its text if there is room for that. If not, the text of the
     # wider columns wraps, down to the longest word in each. A table that is still too wide is
@@ -20,21 +20,30 @@ module Termify::Vision
 
       private LINE_BREAK = /\A<br\s*\/?>\z/i
 
-      # The rows as they were written, with the one that says how to align.
+      # The rows as they were written, with the one that says how to align, but without the
+      # indent of a list.
       getter source = [] of String
 
       @rows = [] of Array(Array(Segment))
       @alignments = [] of Markdown::ColumnAlignment
 
+      def copies? : Bool
+        !@rows.empty?
+      end
+
+      def copied : String
+        source.join('\n')
+      end
+
       # The first row is the header.
       def add_row(cells : Array(String), line : String) : Nil
-        source << line
+        source << line.strip
         looks = @rows.empty? ? ["markdown-table-header"] : [] of String
         @rows << cells.map { |cell| segments(cell, looks) }
       end
 
       def align(@alignments : Array(Markdown::ColumnAlignment), line : String) : Nil
-        source << line
+        source << line.strip
       end
 
       # A cell has only one line in the source, so a tag is how it is broken.
@@ -60,7 +69,8 @@ module Termify::Vision
           lines.concat(row)
           lines << Line.new([Segment.new("─" * total, ["markdown-table-rule"])]) if index.zero?
         end
-        total > width ? lines.map { |line| cut(line, width) } : lines
+        lines.map! { |line| cut(line, width) } if total > width
+        lines.unshift(title([] of Segment, total.clamp(Copy::WIDTH, Math.max(width, Copy::WIDTH)), lines.size + 1))
       end
 
       private def lay_out(row : Array(Array(Segment)), widths : Array(Int32)) : Array(Line)

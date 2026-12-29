@@ -2,14 +2,33 @@ require "../../spec_helper"
 require "../../../src/termify/vision/markdown"
 
 private alias Attr = Termify::Vision::Style::Attr
+private alias Clipboard = Termify::Vision::Clipboard
 private alias Color = Colorize::ColorANSI
+private alias Column = Termify::Vision::Column
+private alias EventRouter = Termify::Vision::EventRouter
+private alias Key = Termify::Vision::Key
 private alias Look = Termify::Vision::Look
 private alias MarkdownView = Termify::Vision::MarkdownView
+private alias Mouse = Termify::Vision::Mouse
 private alias Painter = Termify::Vision::Painter
 private alias Rect = Termify::Vision::Rect
 private alias ScrollView = Termify::Vision::ScrollView
 private alias Surface = Termify::Vision::Surface
+private alias TextField = Termify::Vision::TextField
 private alias Theme = Termify::Vision::Theme
+
+private UP    = Key.new(Key::Name::Up)
+private DOWN  = Key.new(Key::Name::Down)
+private ENTER = Key.new(Key::Name::Enter)
+
+private def mouse(action : Mouse::Action, x : Int32, y : Int32, button = Mouse::Button::Left) : Mouse
+  Mouse.new(action, button, x, y)
+end
+
+private def click(router : EventRouter, x : Int32, y : Int32) : Nil
+  router.route(mouse(Mouse::Action::Press, x, y))
+  router.route(mouse(Mouse::Action::Release, x, y))
+end
 
 private def painted(view : MarkdownView, width : Int32, theme : Theme = Theme::DEFAULT) : Surface
   height = view.height_for(width) || 0
@@ -21,6 +40,11 @@ end
 
 private def rows(source : String, width : Int32 = 20) : Array(String)
   painted(MarkdownView.new(source), width).to_s.lines.map(&.rstrip)
+end
+
+# A table without the row above it, which has the button.
+private def table(source : String, width : Int32 = 20) : Array(String)
+  rows(source, width).skip(1)
 end
 
 # The text of the cells whose style the block accepts.
@@ -73,7 +97,7 @@ Spectator.describe MarkdownView do
     end
 
     it "keeps blocks and empty lines within an item" do
-      expect(rows("- a\n  ```\n  x\n  ```\n\n  b\n- c\n\n- d\n\nend")).to eq(["* a", "   x", "", "  b", "* c", "", "* d", "", "end"])
+      expect(rows("- a\n  ```\n  x\n  ```\n\n  b\n- c\n\n- d\n\nend")).to eq(["* a", "   text        Copy", "   x", "", "  b", "* c", "", "* d", "", "end"])
     end
 
     it "shows an item with no text yet" do
@@ -87,26 +111,26 @@ Spectator.describe MarkdownView do
 
   describe "code" do
     it "is highlighted, below its language" do
-      surface = painted(MarkdownView.new("```ruby\ndef a # b\n  'c'\n```"), 12)
-      expect(surface.to_s.lines.map(&.rstrip)).to eq([" ruby", " def a # b", "   'c'"])
+      surface = painted(MarkdownView.new("```ruby\ndef a # b\n  'c'\n```"), 14)
+      expect(surface.to_s.lines.map(&.rstrip)).to eq([" ruby    Copy", " def a # b", "   'c'"])
       expect(text_with(surface, &.fg.==(Color::Magenta))).to eq("def")
       expect(text_with(surface, &.fg.==(Color::Green))).to eq("'c'")
-      expect(text_with(surface, &.attrs.dim?)).to eq("ruby# b")
+      expect(text_with(surface, &.attrs.dim?)).to eq("ruby  Copy# b")
     end
 
     it "is highlighted as a whole, so a comment may go over several lines" do
-      surface = painted(MarkdownView.new("```c\n/* a\nb */\nint x;\n```"), 9)
-      expect(text_with(surface, &.attrs.dim?)).to eq("c/* ab */")
+      surface = painted(MarkdownView.new("```c\n/* a\nb */\nint x;\n```"), 10)
+      expect(text_with(surface, &.attrs.dim?)).to eq("c  Copy/* ab */")
     end
 
     it "is plain in a language that is not known, and shown as it is" do
       surface = painted(MarkdownView.new("```nope\n**a** <b>\n\n\t`c`\n```"), 14)
-      expect(surface.to_s.lines.map(&.rstrip)).to eq([" nope", " **a** <b>", "", "     `c`"])
+      expect(surface.to_s.lines.map(&.rstrip)).to eq([" nope    Copy", " **a** <b>", "", "     `c`"])
       expect(text_with(surface, &.attrs.bold?)).to eq("")
     end
 
     it "wraps a long line" do
-      expect(rows("```\none two three\n```", 9)).to eq([" one two", " three"])
+      expect(rows("```\none two three\n```", 9)).to eq(["    Copy", " one two", " three"])
     end
 
     it "fills its rows up to the edge, but not beyond what it is in" do
@@ -121,7 +145,7 @@ Spectator.describe MarkdownView do
     let(steps) { "| Step | Took |\n|:-:|--:|\n| Wrap the text | 12 ms |\n| Run | 3 |\n" }
 
     it "is as wide as its text, with columns aligned as the source says" do
-      expect(rows(steps, 30)).to eq([
+      expect(table(steps, 30)).to eq([
         "    Step        Took",
         "────────────────────",
         "Wrap the text  12 ms",
@@ -130,7 +154,7 @@ Spectator.describe MarkdownView do
     end
 
     it "wraps the wider columns when there is less room, and sets the rows apart" do
-      expect(rows(steps, 13)).to eq([
+      expect(table(steps, 13)).to eq([
         " Step    Took",
         "─────────────",
         " Wrap   12 ms",
@@ -143,27 +167,27 @@ Spectator.describe MarkdownView do
 
     it "is cut off, with a mark, when it is wider than its longest words" do
       table = "| one | two | three |\n|---|---|---|\n| a | 漢字 | c |\n"
-      expect(rows(table, 9)).to eq(["one  two>", "────────>", "a    漢 >"])
-      expect(rows(table, 1)).to eq([">", ">", ">"])
+      expect(table(table, 9)).to eq(["one  two>", "────────>", "a    漢 >"])
+      expect(table(table, 1)).to eq([">", ">", ">"])
     end
 
     it "breaks a word that is longer than any column needs" do
-      expect(rows("| a | b |\n|---|---|\n| #{"x" * 20} | y |\n", 19)).to eq(["a                 b", "─" * 19, "#{"x" * 16}  y", "xxxx"])
+      expect(table("| a | b |\n|---|---|\n| #{"x" * 20} | y |\n", 19)).to eq(["a                 b", "─" * 19, "#{"x" * 16}  y", "xxxx"])
     end
 
     it "shows markup in its cells, and breaks them at a tag" do
       surface = painted(MarkdownView.new("| **a** | b |\n|---|---|\n| one<br/>*two* | `x|y` |\n"), 9)
-      expect(surface.to_s.lines.map(&.rstrip)).to eq(["a    b", "────────", "one  x|y", "two"])
+      expect(surface.to_s.lines.skip(1).map(&.rstrip)).to eq(["a    b", "────────", "one  x|y", "two"])
       expect(text_with(surface, &.attrs.italic?)).to eq("two")
       expect(text_with(surface, &.fg.==(Color::Cyan))).to eq("x|y")
     end
 
     it "fills up rows that are too short, and keeps what is in those that are too long" do
-      expect(rows("| a | b |\n|---|---|\n| 1 |\n| 1 | 2 | 3 |\n")).to eq(["a  b", "───────", "1", "1  2  3"])
+      expect(table("| a | b |\n|---|---|\n| 1 |\n| 1 | 2 | 3 |\n")).to eq(["a  b", "───────", "1", "1  2  3"])
     end
 
     it "can have no cells yet" do
-      expect(rows("|\n|---|\n")).to eq(["", "─"])
+      expect(table("|\n|---|\n")).to eq(["", "─"])
     end
 
     it "is shown as written when it has no rows" do
@@ -174,9 +198,9 @@ Spectator.describe MarkdownView do
       view = MarkdownView.new("| a | b |\n")
       expect(painted(view, 12).to_s.lines.map(&.rstrip)).to eq(["| a | b |"])
       view.append("|---|---|\n| 1 | 2")
-      expect(painted(view, 12).to_s.lines.map(&.rstrip)).to eq(["a  b", "────", "1  2"])
+      expect(painted(view, 12).to_s.lines.skip(1).map(&.rstrip)).to eq(["a  b", "────", "1  2"])
       view.append(" |\n| long | 4 |")
-      expect(painted(view, 12).to_s.lines.map(&.rstrip)).to eq(["a     b", "───────", "1     2", "long  4"])
+      expect(painted(view, 12).to_s.lines.skip(1).map(&.rstrip)).to eq(["a     b", "───────", "1     2", "long  4"])
     end
   end
 
@@ -210,9 +234,9 @@ Spectator.describe MarkdownView do
 
     it "shows a block that is not finished" do
       view = MarkdownView.new("```ruby\ndef")
-      expect(painted(view, 6).to_s.lines).to eq([" ruby ", " def  "])
+      expect(painted(view, 14).to_s.lines).to eq([" ruby    Copy ", " def          "])
       view.append(" a")
-      expect(painted(view, 7).to_s.lines).to eq([" ruby  ", " def a "])
+      expect(painted(view, 14).to_s.lines).to eq([" ruby    Copy ", " def a        "])
     end
 
     it "keeps a scroll view at the end" do
@@ -223,6 +247,135 @@ Spectator.describe MarkdownView do
       view.append("\n\nb\n\nc")
       scroll.update_layout
       expect({scroll.scroll, scroll.at_end?}).to eq({3, true})
+    end
+  end
+
+  describe "a button to copy" do
+    let(source) { "one\n\n```sh\nls\n  pwd\n```\n\n> - x\n>   | a |\n>   |---|\n>   | 1 |\n\nend" }
+    let(view) { MarkdownView.new(source) }
+    let(copied) { [] of String }
+    let(waits) { [] of Proc(Nil) }
+    let(router) { EventRouter.new(view) }
+
+    before_each do
+      view.copier = ->(text : String) { copied << text; Clipboard::Route::Command }
+      view.timer = ->(_span : Time::Span, block : Proc(Nil)) { waits << block; nil }
+    end
+
+    it "is at the right end of the row above" do
+      expect(rows(source, 16)).to eq([
+        "one", "", " sh        Copy", " ls", "   pwd", "",
+        "│ * x", "│     Copy", "│   a", "│   ─", "│   1", "", "end",
+      ])
+    end
+
+    it "copies the source without what is around it, by a click" do
+      painted(view, 16)
+      click(router, 12, 2)
+      click(router, 7, 7)
+      expect(copied).to eq(["ls\n  pwd", "| a |\n|---|\n| 1 |"])
+    end
+
+    it "does nothing when the pointer slides off, or beside it" do
+      painted(view, 16)
+      router.route(mouse(Mouse::Action::Press, 12, 2))
+      router.route(mouse(Mouse::Action::Release, 12, 3))
+      click(router, 3, 2)
+      expect(copied).to be_empty
+    end
+
+    it "is chosen with the arrows and pressed with Enter or Space" do
+      painted(view, 16)
+      expect(router.route(UP)).to be_false
+      {ENTER, DOWN, Key.new(' '), UP, ENTER}.each { |key| router.route(key) }
+      expect(copied).to eq(["ls\n  pwd", "| a |\n|---|\n| 1 |", "ls\n  pwd"])
+      router.route(DOWN)
+      expect(router.route(DOWN)).to be_false
+    end
+
+    it "says for a while that it has copied" do
+      painted(view, 16)
+      click(router, 12, 2)
+      expect(painted(view, 16).to_s.lines[2]).to eq(" sh      Copied ")
+      click(router, 12, 2)
+      waits.shift.call
+      expect(painted(view, 16).to_s.lines[2]).to eq(" sh      Copied ")
+      waits.shift.call
+      expect(painted(view, 16).to_s.lines[2]).to eq(" sh        Copy ")
+    end
+
+    it "does not say so when there is no way to copy" do
+      view.copier = nil
+      routes = [] of Clipboard::Route
+      view.on_copy { |_text, route| routes << route }
+      painted(view, 16)
+      click(router, 12, 2)
+      expect(painted(view, 16).to_s.lines[2]).to eq(" sh        Copy ")
+      expect(routes).to eq([Clipboard::Route::None])
+    end
+
+    it "copies what has come so far, and keeps its place as more comes" do
+      view = MarkdownView.new("```\none")
+      view.copier = ->(text : String) { copied << text; Clipboard::Route::Command }
+      view.timer = ->(_span : Time::Span, _block : Proc(Nil)) { }
+      router = EventRouter.new(view)
+      painted(view, 16)
+      click(router, 12, 0)
+      view.append(" two\nthree")
+      expect(painted(view, 16).to_s.lines.first).to eq(" text    Copied ")
+      router.route(ENTER)
+      expect(copied).to eq(["one", "one two\nthree"])
+    end
+
+    it "is faint, and lights up when chosen or when the pointer is on its block" do
+      other = TextField.new
+      screen = Column.new
+      screen.add(other, size: 1)
+      screen.add(view)
+      screen.bounds = Rect.new(0, 0, 16, 14)
+      router = EventRouter.new(screen)
+      looks = -> do
+        screen.update_layout
+        surface = Surface.new(16, 14)
+        screen.draw(Painter.new(surface))
+        {surface[14, 3].style.attrs, surface[9, 8].style.attrs}
+      end
+      expect(looks.call).to eq({Attr::Dim, Attr::Dim})
+      router.route(mouse(Mouse::Action::Move, 2, 5, Mouse::Button::None))
+      expect(looks.call).to eq({Attr::Bold, Attr::Dim})
+      router.route(mouse(Mouse::Action::Move, 2, 0, Mouse::Button::None))
+      expect(looks.call).to eq({Attr::Dim, Attr::Dim})
+      router.route(Key.new(Key::Name::Tab))
+      expect(looks.call).to eq({Attr::Reverse, Attr::Dim})
+    end
+
+    it "is chosen only while it shows, and the arrows scroll on to the next" do
+      scroll = ScrollView.new(MarkdownView.new("```\na\n```\n" + "\nline\n" * 4 + "\n```\nb\n```\n"))
+      scroll.copier = ->(text : String) { copied << text; Clipboard::Route::Command }
+      scroll.timer = ->(_span : Time::Span, _block : Proc(Nil)) { }
+      scroll.bounds = Rect.new(0, 0, 20, 4)
+      router = EventRouter.new(scroll)
+      frame = -> do
+        scroll.update_layout
+        scroll.draw(Painter.new(Surface.new(20, 4)))
+      end
+      frame.call
+      steps = Array.new(10) do
+        copied.clear
+        {ENTER, DOWN}.each do |key|
+          router.route(key)
+          frame.call
+        end
+        {copied.first?, scroll.scroll}
+      end
+      expect(steps).to eq([
+        {"a", 1}, {nil, 2}, {nil, 3}, {nil, 4}, {nil, 5}, {nil, 6}, {nil, 7}, {nil, 8}, {nil, 8}, {"b", 9},
+      ])
+    end
+
+    it "makes the view a stop for Tab, and only then" do
+      expect(MarkdownView.new("a\n> - b\n>   ```\n>   x").focusable?).to be_true
+      expect(MarkdownView.new("a `b`").focusable?).to be_false
     end
   end
 

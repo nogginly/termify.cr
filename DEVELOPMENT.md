@@ -245,7 +245,11 @@ Markdown that arrives a few characters at a time. A block must show from its fir
 its colours as it comes, and nothing above the last block may move. `t` changes the theme, also halfway.
 Scrolled up, the text must stay where it is as more arrives. Resize the terminal: long lines of code must wrap
 within their background, and rows of a list and a quote stay lined up. The table must
-wrap its middle column, and below about 20 columns be cut off with a mark. With a file as argument, it shows that.
+wrap its middle column, and below about 20 columns be cut off with a mark.
+
+Move the pointer over a block of code: its button must light up. Click it, and paste somewhere: only the code must
+arrive, without its fences or the indent of the list around it. The button must say `Copied` for two seconds, also
+while text arrives. With Down, the buttons that show must light up in turn, and then the text must scroll. With a file as argument, it shows that.
 
 ```sh
 crystal run samples/vision/markdown.cr

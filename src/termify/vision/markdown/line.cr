@@ -1,8 +1,28 @@
 module Termify::Vision
   class MarkdownView < View
     # Text with the theme's sections that say how it looks, each laid over the one before. When
-    # it fills, it has no text: the rest of its row then has that look, up to the edge.
-    record Segment, text : String, looks : Array(String) = [] of String, fills : Bool = false
+    # it fills, it has no text: the rest of its row then has that look, up to the edge. With
+    # a *copy* it is a button.
+    record Segment, text : String, looks : Array(String) = [] of String, fills : Bool = false, copy : Copy? = nil
+
+    # :nodoc:
+    # A button that copies *block*, which takes up *rows* from the one with the button on.
+    record Copy, block : Block, rows : Int32 do
+      # As wide as the longer of what it says, so that nothing moves.
+      WIDTH = 6
+
+      def segment : Segment
+        Segment.new(" " * WIDTH, copy: self)
+      end
+    end
+
+    # :nodoc:
+    # How a button looks at the moment.
+    record ButtonState, focused : Bool = false, pointed : Bool = false, copied : Bool = false do
+      def text : String
+        (copied ? "Copied" : "Copy").rjust(Copy::WIDTH)
+      end
+    end
 
     # :nodoc:
     # One row of a block.
@@ -37,7 +57,17 @@ module Termify::Vision
         Line.new(segments.to_a + self.segments)
       end
 
-      def draw(painter : Painter, y : Int32) : Nil
+      # The button on this line, and its column.
+      def button : {Int32, Copy}?
+        x = 0
+        segments.each do |segment|
+          return {x, segment.copy.as(Copy)} if segment.copy
+          x += Glyph.width_of(segment.text)
+        end
+      end
+
+      # The *button* says how one on this line looks.
+      def draw(painter : Painter, y : Int32, button : ButtonState = ButtonState.new) : Nil
         ground = painter.base
         x = 0
         segments.each do |segment|
@@ -45,6 +75,8 @@ module Termify::Vision
           if segment.fills
             ground = style
             painter.fill(Rect.new(x, y, painter.bounds.width - x, 1), ground)
+          elsif segment.copy
+            x = painter.text(x, y, button.text, painter.theme.over("markdown-button", style, focused: button.focused, pointed: button.pointed))
           else
             x = painter.text(x, y, segment.text, style)
           end

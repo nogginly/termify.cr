@@ -609,6 +609,31 @@
             }
           }
         },
+        "markdown-button": {
+          "description": "The button that copies a block of code or a table.",
+          "allOf": [
+            { "$ref": "#/definitions/section" }
+          ],
+          "properties": {
+            "states": {
+              "properties": {
+                "pointed": {
+                  "description": "The pointer is on its block.",
+                  "allOf": [
+                    { "$ref": "#/definitions/look" }
+                  ]
+                },
+                "focused": {
+                  "description": "Enter presses it.",
+                  "allOf": [
+                    { "$ref": "#/definitions/look" }
+                  ]
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
         "markdown-code": {
           "description": "A block of code, for all of its width.",
           "allOf": [

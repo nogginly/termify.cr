@@ -169,7 +169,8 @@ form.add_row(nil, subscribed)                    # nothing in the first column
   `Column` of such views. A `List` scrolls by itself.
 - `MarkdownView` shows Markdown, with code highlighted. It needs `require "termify/vision/markdown"` as well.
   Make it with `MarkdownView.new(source)`, and add text as it arrives with `append(text)`. `source` is all
-  of it, for `app.copy`. Put it in a `ScrollView`, with `follow: true` for text that arrives.
+  of it, for `app.copy`. Code and tables have a button that copies them. `on_copy { |text, route| ... }` is
+  told, for a status line. Put it in a `ScrollView`, with `follow: true` for text that arrives.
 - `Group` holds other views. `Desktop` is a group for windows that overlap.
 - There is no menu, tab bar or table. Build those as views: see `references/component.md`.
 

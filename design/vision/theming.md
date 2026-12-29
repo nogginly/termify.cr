@@ -141,7 +141,7 @@ set stays as drawn. A state for each section could make one control look differe
 nothing needs yet, and every component would have to support it.
 
 The view for Markdown registers more when it is required: `markdown` for its background and plain text, and
-sections that begin with `markdown-` for headings, markup, lists, quotes, tables and code. Each is laid over
+sections that begin with `markdown-` for headings, markup, lists, quotes, tables, code and the buttons that copy. Each is laid over
 `markdown`, one over another where markup is nested. The [schema](../../schema/vision-theme.json) lists them.
 Those for code have colours, unlike the others, because highlighting is hard to do without. They are those of the
 terminal's own palette.
