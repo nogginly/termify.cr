@@ -38,8 +38,7 @@ for the next key, and because the input cannot be duplicated there, the fiber
 reading it outlives the session and takes the next thing typed.
 
 **Widen syntax-highlighting coverage.** Only JavaScript has been exercised
-meaningfully. Test more languages against the buffering path, and consider
-upstreaming a `format_line` or resumable-tokenizer API to tartrazine.
+meaningfully. Test more languages.
 
 ---
 

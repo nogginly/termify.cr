@@ -429,16 +429,11 @@ fences inside list items can have their body de-indented — and is patched afte
 `dispatch_continuation` when the fence opens mid-list, since the continuation line
 was already stripped.
 
-There are two highlighting paths:
+With a `highlight_theme` and a language that tartrazine knows, the lines accumulate, and `close`
+joins them and highlights the whole block. Otherwise each is written, styled but plain, as it arrives.
 
-- **Buffering (default).** Lines accumulate; `close` joins them and runs the whole
-  block through tartrazine. Correct for every lexer.
-- **Streaming (`-Dstreaming_highlight`).** Per line, carrying `state_stack` across
-  calls via a monkeypatched `Tartrazine::Ansi#format_line`. Works only for lexers
-  built on push/pop state machines. Experimental.
-
-With no `highlight_theme`, or an unknown language, both paths fall back to plain
-styled output emitted immediately.
+**Highlighting line by line cannot be right.** Carrying the state of a lexer from one line to the next works
+only for those that keep it on a stack. Others match across lines with one regex, as JavaScript's does.
 
 ---
 
