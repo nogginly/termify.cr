@@ -56,6 +56,16 @@ Spectator.describe Termify::Vision::Backend do
     expect(frame(surface, Span.new(0, 0, 1), Span.new(5, 0, 1))).to eq("\e[H\e[0ma\e[1;6Hd")
   end
 
+  it "ends a link with the frame, and gives the parts of one on two rows the same id" do
+    link = Style.new(link: "http://a")
+    grid = Surface.new(2, 2)
+    Painter.new(grid).text(1, 0, "x", link)
+    Painter.new(grid).text(0, 1, "y", link)
+    sent = frame(grid, Span.new(1, 0, 1), Span.new(0, 1, 1))
+    id = sent[/id=\w+/]
+    expect(sent).to eq("\e[1;2H\e]8;#{id};http://a\e\\\e[0mx\e[2;1Hy\e]8;;\e\\")
+  end
+
   it "writes a wide glyph once and moves past both of its columns" do
     expect(frame(surface, Span.new(2, 0, 2), Span.new(4, 0, 1))).to eq("\e[1;3H\e[0m漢c")
   end
