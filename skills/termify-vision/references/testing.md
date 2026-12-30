@@ -86,6 +86,9 @@ end
 
 - Events go to the router and not to the view, except to test `handle` by itself.
 - `surface[x, y]` is a cell. Its `style` has `fg`, `bg` and `attrs`.
+- `copy` and `after` need an app. Without one they do nothing. To test them, set on the view at the top
+  `view.copier = ->(text : String) { copied << text; Clipboard::Route::Command }` and
+  `view.timer = ->(_span : Time::Span, block : Proc(Nil)) { waiting << block; nil }`, and call the blocks yourself.
 - To test a dialog, put it in a `Group` or `Desktop` with bounds, and send keys to a router for
   that.
 - Drawing twice on one surface needs a clean one in between. The helper makes a new one.

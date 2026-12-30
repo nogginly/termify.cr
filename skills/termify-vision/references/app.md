@@ -10,7 +10,8 @@ Read `SKILL.md` first. The Crystal here, from top to bottom, is one program.
 6. [A prompt with history](#6-a-prompt-with-history)
 7. [Colour parts of what is typed](#7-colour-parts-of-what-is-typed)
 8. [Completion](#8-completion)
-9. [Running it](#9-running-it)
+9. [A conversation](#9-a-conversation)
+10. [Running it](#10-running-it)
 
 ## 1. A screen with windows
 
@@ -328,7 +329,104 @@ it is given. A source must be fast. When nothing is offered, Tab moves the focus
 
 Put the source for `/` commands before the one for files, as both begin with a slash.
 
-## 9. Running it
+## 9. A conversation
+
+For a chat or an assistant. Each question and its answer is a `Column`, and these are the children of
+one `Column` in a `ScrollView`. Give every child the size `:fit`.
+
+```crystal
+require "termify/vision/markdown"
+
+# One question, and what came of it.
+class Turn < Column
+  @thought = Label.new(wrap: true)
+  @answer = MarkdownView.new
+
+  def initialize(question : String)
+    @thinking = Fold.new("Thinking", @thought, note: "...") # closed until the user opens it
+    @thinking.visible = false
+    super(gap: 1)
+    add(Label.new(question, wrap: true), size: :fit)
+    add(@thinking, size: :fit)
+    add(@answer, size: :fit)
+  end
+
+  def think(text : String) : Nil
+    @thinking.visible = true
+    @thought.text += text
+  end
+
+  # The text can stop anywhere, also within a word or a mark.
+  def answer(text : String) : Nil
+    @thinking.title = "Thought"
+    @thinking.note = ""
+    @answer.append(text)
+  end
+end
+
+class Chat < Column
+  getter prompt = TextArea.new
+
+  def initialize
+    super(gap: 1)
+    @turns = Column.new(gap: 1)
+    @scroll = ScrollView.new(@turns, follow: true)
+    add(@scroll)
+    add(ScrollView.new(prompt, max_height: 6), size: :fit)
+    prompt.focus
+  end
+
+  def ask(question : String) : Turn
+    turn = Turn.new(question)
+    @turns.add(turn, size: :fit)
+    @scroll.scroll_to_end # wherever the user had scrolled to
+    turn
+  end
+end
+
+# Show an answer as it comes. The block does the slow work, and is given what to call with each piece.
+def stream(app : App, turn : Turn, &work : (String ->) ->) : Nil
+  spawn do
+    work.call(->(piece : String) { app.post { turn.answer(piece) } })
+  rescue error
+    app.post { turn.answer("\n\n**Failed:** #{error.message}") }
+  end
+end
+
+def chat(app : App) : Chat
+  chat = Chat.new
+  chat.prompt.on_submit do |text|
+    next if text.blank?
+    chat.prompt.text = ""
+    stream(app, chat.ask(text)) do |show|
+      # Call the model here, and `show` with each piece that arrives.
+      "You said: *#{text}*".each_char { |char| show.call(char.to_s) }
+    end
+  end
+  chat
+end
+```
+
+About `MarkdownView`:
+
+- `append(text)` adds to the end, and `source = text` replaces everything. `source` is the Markdown, for
+  `app.copy`. There is nothing to call when an answer is finished.
+- Code and tables have a button that copies them. Enter or a click presses it.
+- The terminal can open links to the web by itself, by a Cmd or Ctrl click. For the app to open links, by a
+  click or Enter, set `view.on_link { |url| ... }`. Check `url` first: a model wrote it, and it can be anything.
+- `view.on_point_link { |url| status.text = url || "" }` shows where a link goes. With
+  `mouse: MouseTracking::Motion` in `App.run`, also under the pointer.
+
+**Several sessions:** one `Chat` for each, in a `Deck`. Those that do not show can go on receiving text, at no
+cost. Ask `chat.shown?` to mark a session that has something new. `deck.show(chat)`, then `deck.focus`.
+
+**A question from the assistant**, such as whether it may run a command, should not be a `Dialog`. That takes all
+input while it shows, so the user could not go to another session first. Put the prompt in a small
+`Deck`, add a view with the question and its buttons as a second card, `show` it, and `remove` it when answered.
+
+`samples/vision/assistant.cr`, in the shard, is a whole app with sessions, folds and such questions.
+
+## 10. Running it
 
 ```crystal
 App.run(screen, theme: load_theme("theme.json")) do |app|

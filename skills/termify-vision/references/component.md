@@ -134,7 +134,12 @@ end
   the pointer goes.
 - `focus_changed(focused : Bool)` is called when the focus comes or goes. To *draw* the
   difference, ask `focused?` in `draw`.
+- To follow the pointer, return true for `move` in `handle`, and define `pointer_left : Nil` for when it goes
+  elsewhere. The app must run with `mouse: MouseTracking::Motion`.
+- To change something after a time, call `after(2.seconds) { @saved = false }`. Do not `sleep`: it stops
+  the app.
 - For a key that should work wherever the focus is, define `shortcut(key : Key) : Bool`.
+- For text that the terminal opens as a link, draw it in `style.copy_with(link: "https://...")`.
 - To put text on the user's clipboard, call `copy(text)`. In an app itself, use `app.copy`.
 - To show the terminal's cursor, define `cursor : {Int32, Int32}?`, in local coordinates.
 

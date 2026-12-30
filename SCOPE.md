@@ -61,4 +61,9 @@ text has changed since.
 between two panes that can be dragged, children that disappear when there is not room for all, and a
 view in a `Grid` that is as wide as several columns.
 
-**A view for Markdown**, `MarkdownView`. Under way: see its [plan](./design/vision/PLAN.md).
+**Scrolling a wide table sideways** in a `MarkdownView`. Today it is [cut off](./design/vision/markdown.md#3-tables)
+with a mark. Shift with the wheel would scroll the table under the pointer, and Left and Right the one that is
+selected. It is laid out in full already, so what is missing is a place to keep how far.
+
+**A block with two forms** in a `MarkdownView`, such as Mermaid shown as a drawing in text or as its source, with a
+button to switch.
