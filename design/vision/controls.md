@@ -246,6 +246,18 @@ of one takes the mouse, and the release never arrives.
 **The space bar presses either. Enter presses only a button**, because in a dialog Enter
 in a check box should still press the default button.
 
+### A title that opens and closes
+
+A `Fold` is a title with any view beneath it. **Closed, the view is hidden** and not removed, so it keeps what it
+has, and text can go on arriving in it at no cost.
+
+**The note at the right end tells how it went**, such as `12 s` or `failed`, so that a list of them can be read
+without opening any. When there is not room for both, the title is cut and not the note.
+
+**The title stays in sight as it opens.** A `ScrollView` at its end follows that, and would otherwise jump over what
+was just opened. So a toggle counts as input, by the mouse too, and brings the focus into sight: the title goes to the
+top of the view and the body beneath it.
+
 ---
 
 ## 5. The buttons of a dialog

@@ -113,6 +113,34 @@
             }
           }
         },
+        "fold": {
+          "description": "The title of a part that opens and closes.",
+          "allOf": [
+            { "$ref": "#/definitions/section" }
+          ],
+          "properties": {
+            "states": {
+              "properties": {
+                "open": { "$ref": "#/definitions/look" },
+                "focused": { "$ref": "#/definitions/look" },
+                "pressed": { "$ref": "#/definitions/look" }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "fold-note": {
+          "description": "The text at the right end of its title.",
+          "allOf": [
+            { "$ref": "#/definitions/section" }
+          ],
+          "properties": {
+            "states": {
+              "properties": {},
+              "additionalProperties": false
+            }
+          }
+        },
         "list": {
           "description": "The background of a list, and its rows that are not selected.",
           "allOf": [
