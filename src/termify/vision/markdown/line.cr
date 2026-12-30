@@ -9,7 +9,7 @@ module Termify::Vision
     # A button that copies *block*, which takes up *rows* from the one with the button on.
     record Copy, block : Block, rows : Int32 do
       # As wide as the longer of what it says, so that nothing moves.
-      WIDTH = 6
+      WIDTH = 10
 
       def segment : Segment
         Segment.new(" " * WIDTH, copy: self)
@@ -20,7 +20,7 @@ module Termify::Vision
     # How a button looks at the moment.
     record ButtonState, focused : Bool = false, pointed : Bool = false, copied : Bool = false do
       def text : String
-        (copied ? "Copied" : "Copy").rjust(Copy::WIDTH)
+        (copied ? "[ Copied ]" : "[ Copy ]").rjust(Copy::WIDTH)
       end
     end
 
@@ -76,7 +76,7 @@ module Termify::Vision
             ground = style
             painter.fill(Rect.new(x, y, painter.bounds.width - x, 1), ground)
           elsif segment.copy
-            x = painter.text(x, y, button.text, painter.theme.over("markdown-button", style, focused: button.focused, pointed: button.pointed))
+            x = painter.text(x, y, button.text, painter.theme.over("markdown-button", style, pointed: button.pointed, copied: button.copied, focused: button.focused))
           else
             x = painter.text(x, y, segment.text, style)
           end
