@@ -1,6 +1,6 @@
 ---
 name: termify-vision
-description: Build full-screen terminal apps (TUIs) and custom terminal components in Crystal with Termify Vision. Use this whenever the user is working in Crystal and wants a TUI, a full-screen or interactive terminal app, windows, dialogs, forms, lists, text fields, buttons, mouse support or themes in a terminal, or when code contains `require "termify/vision"` or `Termify::Vision`, even if they do not name Vision. Not for rendering Markdown with Termify, and not for plain command-line output.
+description: Build full-screen terminal apps (TUIs) and custom terminal components in Crystal with Termify Vision. Use this whenever the user is working in Crystal and wants a TUI, a full-screen or interactive terminal app, windows, dialogs, forms, lists, text fields, buttons, mouse support or themes in a terminal, a chat or AI assistant interface in a terminal, or Markdown shown inside a full-screen app, or when code contains `require "termify/vision"` or `Termify::Vision`, even if they do not name Vision. Not for Markdown printed as plain command-line output, which is `Termify.render_markdown`.
 ---
 
 # Termify Vision
@@ -15,6 +15,7 @@ Vision is not modelled on another library, and guessed names will not compile.
 |---|---|
 | A small app with a few controls | This file is enough |
 | Windows, dialogs, forms, background work, themes, theme files, copying | `references/app.md` |
+| A chat or an assistant: answers in Markdown as they arrive, parts that fold, sessions | `references/app.md`, section 9 |
 | A view of your own: a gauge, a table, a new control | `references/component.md` |
 | Specs for views, without a terminal | `references/testing.md` |
 
@@ -93,6 +94,8 @@ end
 5. **Never write to the terminal while the app runs**: no `puts`, `print`, `gets` or `p`.
    Draw it, or log to a file. `puts` before and after `App.run` is fine.
 6. **Views change only on the app's fiber.** From another fiber use `app.post { ... }`.
+7. **The first view that can have the focus has it.** For another, call `view.focus`, also in
+   `initialize`. A group passes it to the view in it that had it last.
 
 ## Layout
 
@@ -158,6 +161,8 @@ form.add_row(nil, subscribed)                    # nothing in the first column
 | `List(T)` | `List(Item).new(items) { \|item\| item.name }` | `on_select { \|item\| }`, `on_choose { \|item\| }` | `items`, `selected`, `selected_index`, `select_row(index)` |
 | `PullDown(T)` | `PullDown(Item).new(items) { \|item\| item.name }` | `on_change { \|item\| }` | `selected`, `selected_index`, `select_row(index)`, `width` |
 | `ScrollView` | `ScrollView.new(content)`, with `min_height:`, `max_height:`, `follow: true` | | `scroll`, `scroll_to(row)`, `scroll_to_end` |
+| `Fold` | `Fold.new("Thinking", body)`, with `open: true`, `note: "12 s"` | `on_toggle { \|open\| }` | `title`, `note`, `open?`, `open=` |
+| `MarkdownView` | `MarkdownView.new(source)` | `on_link { \|url\| }`, `on_copy { \|text, route\| }` | `append(text)`, `source`, `source=` |
 | `Window` | `Window.new("Title", rect, content)` | | `title`, `content` |
 | `Dialog(T)` | `Dialog(T).new("Title", rect, content) { \|answer\| }` | the block of `new` | `button`, `close(answer)`, `cancel` |
 
@@ -167,15 +172,10 @@ form.add_row(nil, subscribed)                    # nothing in the first column
 - Arrows and clicks in a `List` select, and call `on_select`. Only Enter chooses.
 - A `ScrollView` scrolls anything that defines `height_for`, as `Label` does. So does a
   `Column` of such views. A `List` scrolls by itself.
-- `MarkdownView` shows Markdown, with code highlighted. It needs `require "termify/vision/markdown"` as well.
-  Make it with `MarkdownView.new(source)`, and add text as it arrives with `append(text)`. `source` is all
-  of it, for `app.copy`. Code and tables have a button that copies them. `on_copy { |text, route| ... }` is
-  told, for a status line. The terminal can open web links by itself. To open links in the app, by a click or
-  Enter, set `on_link { |url| ... }`, and check `url` first, since the text may come from anybody.
-  `on_point_link { |url| ... }` is told where the link under the pointer goes, or nil. Put it in a `ScrollView`, with `follow: true` for text that arrives.
-- `Fold` has a title that opens and closes a view beneath it: `Fold.new("Thinking", body)`. `title` and
-  `note`, a short text at the right end, can change at any time. Set `open`, and `on_toggle { |open| ... }`
-  is told when the user changes it. In a `Column` give it the size `:fit`.
+- `MarkdownView` needs `require "termify/vision/markdown"` as well. Put it in a `ScrollView`, or give it
+  the size `:fit` in a `Column` that is in one. See `references/app.md`, section 9.
+- `Fold` opens and closes the view beneath its title. `note` is a short text at the right end. Give it
+  the size `:fit`, in a `Column`.
 - `Group` holds other views. `Desktop` is a group for windows that overlap.
 - There is no menu, tab bar or table. Build those as views: see `references/component.md`.
 
@@ -199,23 +199,27 @@ end
 Names: `escape enter tab backspace insert delete home end page_up page_down up down left
 right f1` to `f12`. Modifiers: `shift alt ctrl super`.
 
-Ctrl-I is Tab and Ctrl-M is Enter on most terminals. macOS takes Ctrl with arrows, so offer
-another key. Plain letters are typed into a focused `TextField`: in an app that has
-one, use Ctrl or function keys for commands. A focused `TextField` also takes Ctrl with
-`a b d e f h k u w y`, Ctrl-X while text is selected, and Alt with `b d f w`: avoid those, or
-free one with `field.keys.delete(Key.new('d', :ctrl))`. Ctrl-C quits and Ctrl-Z suspends by
-themselves. Selecting, copying and pasting in a `TextField` need no code. A `TextArea` takes
-Ctrl with `j n p` as well. With a `history`, both take Ctrl-R. In one, Enter submits, and Shift-Enter, Alt-Enter or Ctrl-J starts a
-new line.
+- Ctrl-I is Tab and Ctrl-M is Enter on most terminals. macOS takes Ctrl with arrows, so offer
+  another key.
+- Plain letters are typed into a focused `TextField` or `TextArea`. In an app that has one, use Ctrl or
+  function keys for commands.
+- A focused `TextField` also takes Ctrl with `a b d e f h k u w y`, Ctrl-X while text is selected, and Alt
+  with `b d f w`. A `TextArea` takes Ctrl with `j n p` as well. With a `history`, both take Ctrl-R. Avoid
+  those, or free one with `field.keys.delete(Key.new('d', :ctrl))`.
+- In a `TextArea`, Enter submits, and Shift-Enter, Alt-Enter or Ctrl-J starts a new line.
+- Selecting, copying and pasting in both need no code. Ctrl-C quits and Ctrl-Z suspends by themselves.
 
 ## Mistakes that are easy to make
 
 | Symptom | Cause |
 |---|---|
-| Nothing shows | No `bounds` were set. Set them in the parent's `layout` |
+| Nothing shows | The view has no size. Add it to a `Row` or `Column`, or set its `bounds` in the `layout` of a `Group` of yours |
 | A child has no size, though `initialize` set it from `bounds` | A view has no size until it is in a running app. Use `layout` |
 | "can't infer the type of instance variable" | Give the type of the items: `List(String).new`. Or declare it, as in `@rows : Array(Button)`, when it is set from `map` or a block |
 | "can't infer the type parameter T" for `Dialog` | Give the answer's type: `Dialog(Bool).new` |
+| "undefined constant MarkdownView" | It needs `require "termify/vision/markdown"` as well |
+| Blocks given to `app.post` in a `while` loop all see the last value | They share the loop's variable. Call a method with the value, and post in there |
+| The user cannot leave a session while it asks something | A `Dialog` takes all input. Put the question in the session: `references/app.md`, section 9 |
 | "No section 'x' is registered" | `Theme.register("x")` for your own component |
 | Enter in a dialog does not press its default button | The focused `TextField` has `on_submit`, or the `List` has `on_choose`. Leave them out in a dialog |
 | A list ignores a change to its array | Assign `list.items = array` again |
