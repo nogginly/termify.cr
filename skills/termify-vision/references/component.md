@@ -61,6 +61,10 @@ Section names are shared by the whole program, and registering one twice raises 
 Start yours with the app's name if others might pick the same one. The looks given to
 `register` are defaults: use attributes in them, not colours, so that they suit any theme.
 
+A section can also name the symbols that the view draws, for a theme to replace by others of the same width:
+`Theme.register("meter", symbols: {full: "#", empty: "-"})`, and then in `draw`,
+`painter.theme.symbol("meter", "full")`.
+
 ## 2. Handling keys and the mouse
 
 A view that takes keys must be `focusable?`. It then gets the focus from Tab or a click.

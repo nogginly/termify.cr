@@ -214,6 +214,20 @@ Spectator.describe MarkdownView do
     expect(surface[2, 2].style.bg).to eq(Color::Blue)
   end
 
+  it "draws the symbols of the theme, also in the rows it has laid out" do
+    view = MarkdownView.new("- a\n  - b\n\n> c\n\n---\n| d |\n|---|\n| #{"e" * 16} |\n")
+    painted(view, 12)
+    theme = Theme.new
+    theme.replace_symbols("markdown-marker", first: "•", second: "◦")
+    theme.replace_symbols("markdown-quote-bar", bar: "▌")
+    theme.replace_symbols("markdown-rule", line: "━")
+    theme.replace_symbols("markdown-table-rule", line: "=", cut: "…")
+    expect(painted(view, 12, theme).to_s.lines.map(&.rstrip)).to eq([
+      "• a", "  ◦ b", "", "▌ c", "", "━━━━━━━━━━━━", "",
+      "    [ Copy ]", "d          …", "===========…", "eeeeeeeeeee…",
+    ])
+  end
+
   describe "#append" do
     let(source) { "# A\none\ntwo\n\n- a\n  ```ruby\n  def x\n\n  end\n  ```\n\n- b\n\n> q\n> r\n\nc | d\n--|--\n1 | 2\n\nend **now**" }
 

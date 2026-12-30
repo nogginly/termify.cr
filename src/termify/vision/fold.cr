@@ -2,7 +2,7 @@ require "./group"
 require "./pressable"
 
 module Termify::Vision
-  Theme.register("fold", open: Look.new, focused: Look.new(reverse: true), pressed: Look.new(reverse: false))
+  Theme.register("fold", symbols: {open: "v", closed: ">"}, open: Look.new, focused: Look.new(reverse: true), pressed: Look.new(reverse: false))
   Theme.register("fold-note", Look.new(dim: true))
 
   # A title that opens and closes what is beneath it.
@@ -19,7 +19,7 @@ module Termify::Vision
   # Add it to a `Column` with the size `:fit`, so that it gets more rows as it opens.
   #
   # The theme's section `fold` is for the title, with the states `open`, `focused` and `pressed`,
-  # and `fold-note` for the note.
+  # and the symbols `open` and `closed`. `fold-note` is for the note.
   class Fold < Group
     # How far in the body is: beneath the title, and not the mark before it.
     private INDENT = 2
@@ -83,9 +83,6 @@ module Termify::Vision
 
     # The row with the mark, the title and the note.
     private class Title < Pressable
-      private OPEN   = "v "
-      private CLOSED = "> "
-
       # Free columns between the title and the note, at least.
       private GAP = 2
 
@@ -112,7 +109,7 @@ module Termify::Vision
 
       def width : Int32
         note = Glyph.width_of(self.note)
-        Glyph.width_of(caption) + (note > 0 ? note + GAP : 0)
+        Glyph.width_of(caption(Theme::DEFAULT)) + (note > 0 ? note + GAP : 0)
       end
 
       def height_for(width : Int32) : Int32?
@@ -126,12 +123,12 @@ module Termify::Vision
         note = 0 if note + GAP > bounds.width // 2
         style = painter.style("fold", open: open?, focused: focused?, pressed: pressed?)
         room = note > 0 ? bounds.width - note - GAP : bounds.width
-        painter.within(Rect.new(0, 0, room, 1)).text(0, 0, caption, style)
+        painter.within(Rect.new(0, 0, room, 1)).text(0, 0, caption(painter.theme), style)
         painter.text(bounds.width - note, 0, self.note, painter.style("fold-note")) if note > 0
       end
 
-      private def caption : String
-        "#{open? ? OPEN : CLOSED}#{title}"
+      private def caption(theme : Theme) : String
+        "#{theme.symbol("fold", open? ? "open" : "closed")} #{title}"
       end
 
       private def open? : Bool

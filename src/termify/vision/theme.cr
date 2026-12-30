@@ -25,9 +25,20 @@ module Termify::Vision
   # ```
   # Termify::Vision::Theme.register("volume-panel-button", like: "button")
   # ```
+  #
+  # A section can also name the symbols that its component draws, such as the tick of a check
+  # box, so that a theme can choose others of the same width:
+  #
+  # ```
+  # Termify::Vision::Theme.register("volume", symbols: {full: "#", empty: "-"})
+  # theme.replace_symbols("volume", full: "█")
+  # painter.theme.symbol("volume", "full") # => "█"
+  # ```
   class Theme
-    # A section's look, those of its states by name, and the section it starts from.
-    private record Section, look : Look, states : Hash(String, Look), like : String? = nil
+    # A section's look, those of its states by name, the section it starts from, and its symbols
+    # by name.
+    private record Section, look : Look, states : Hash(String, Look), like : String? = nil,
+      symbols : Hash(String, String) = {} of String => String
 
     # The two colours seen, whichever way round the terminal is asked for them.
     # They have to be tracked apart from `Style`, because the terminal's own text
@@ -89,17 +100,30 @@ module Termify::Vision
 
     @sections = {} of String => Section
 
+    # The symbols that this theme gives a section, by their names.
+    @symbols = {} of String => Hash(String, String)
+
     # Declare section *name*, with its default look and one for every state it can
     # be in. Raises `ArgumentError` if the name is taken.
     #
     # With *like* it starts from that section, which must be registered. It has the same
     # states and any that are given here. What neither these looks nor a theme set for it is as
     # it is for the other section, in that theme.
-    def self.register(name : String, look : Look = Look.new, *, like : String? = nil, **states) : Nil
+    #
+    # The *symbols* are those its component draws, by name. With *like* it has those of the other
+    # section too.
+    def self.register(name : String, look : Look = Look.new, *, like : String? = nil,
+                      symbols : NamedTuple = NamedTuple.new, **states) : Nil
       raise ArgumentError.new("Section '#{name}' is already registered") if @@registered.has_key?(name)
       looks = like ? registered(like).states.transform_values { Look.new } : {} of String => Look
       own = section(look, states)
-      @@registered[name] = Section.new(look, looks.merge(own.states), like)
+      @@registered[name] = Section.new(look, looks.merge(own.states), like, by_name(symbols))
+    end
+
+    private def self.by_name(symbols : NamedTuple) : Hash(String, String)
+      named = {} of String => String
+      symbols.each { |symbol, text| named[symbol.to_s] = text }
+      named
     end
 
     # Give section *name* these looks, in place of any this theme gave it before.
@@ -109,6 +133,51 @@ module Termify::Vision
       registered = Theme.registered(name)
       states.each_key { |state| Theme.check_state(name, registered, state.to_s) }
       @sections[name] = Theme.section(look, states)
+    end
+
+    # Draw these symbols in section *name*, and leave its others as they are. Each must take up
+    # as many columns as the one that is registered, so that another theme changes no layout.
+    # Raises `ArgumentError` if one does not, or if the section or the symbol is not registered.
+    #
+    # ```
+    # theme.replace_symbols("fold", closed: "▸", open: "▾")
+    # ```
+    #
+    # Some terminals draw some symbols two columns wide where Vision counts one, which
+    # `samples/vision/widths` shows.
+    def replace_symbols(name : String, **symbols) : Nil
+      symbols.each { |symbol, text| replace_symbol(name, symbol.to_s, text) }
+    end
+
+    private def replace_symbol(name : String, symbol : String, text : String) : Nil
+      if wrong = Theme.wrong_width(name, symbol, text)
+        raise ArgumentError.new("Symbol '#{symbol}' of section '#{name}': #{wrong}")
+      end
+      (@symbols[name] ||= {} of String => String)[symbol] = text
+    end
+
+    # Symbol *symbol* of section *name*, in this theme. Raises `ArgumentError` if either is not
+    # registered.
+    def symbol(name : String, symbol : String) : String
+      found = nil
+      Theme.lineage(name).each do |section|
+        found = @symbols[section]?.try(&.[symbol]?) || Theme.registered(section).symbols[symbol]? || found
+      end
+      found || raise ArgumentError.new("Section '#{name}' has no symbol '#{symbol}'")
+    end
+
+    # What is wrong with *text* in place of a symbol, or nil.
+    protected def self.wrong_width(name : String, symbol : String, text : String) : String?
+      return "#{text.inspect} has a control character" if text.each_char.any?(&.control?)
+
+      wanted = Glyph.width_of(DEFAULT.symbol(name, symbol))
+      width = Glyph.width_of(text)
+      "#{text.inspect} takes up #{width}, not #{wanted}" unless width == wanted
+    end
+
+    # Every registered section that has symbols, with their names.
+    def self.symbols : Hash(String, Array(String))
+      @@registered.keys.to_h { |name| {name, lineage(name).flat_map { |section| registered(section).symbols.keys }.uniq!} }.reject { |_, names| names.empty? }
     end
 
     # Every registered section, with the names of its states.
@@ -139,6 +208,7 @@ module Termify::Vision
       reader = ThemeReader.new(text, invalid)
       reader.read
       reader.sections.each { |name, look, states| lay(name, look, states) }
+      reader.symbols.each { |name, symbol, drawn| replace_symbol(name, symbol, drawn) }
       reader.problems
     rescue error : JSON::ParseException
       [Problem.new(error.line_number.to_i, "not valid JSON, so nothing in it was used: #{error.message}")]

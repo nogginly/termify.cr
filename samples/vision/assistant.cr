@@ -18,7 +18,10 @@ include Termify::Vision
 #   F8            close the session that is open
 #   Ctrl-Q        quit
 #
+# With a theme file as argument, it uses that.
+#
 #   ops run samples/vision/assistant.cr
+#   crystal run samples/vision/assistant.cr -- samples/vision/night.json
 THOUGHT = "The tests that fail all have a table in them, so the columns are the place to look. " \
           "表の列を確認します。 One of them may be measured before its text has wrapped. "
 ANSWER = <<-MD
@@ -241,8 +244,13 @@ def start(app : App, screen : Screen, *name) : Session
   session
 end
 
+theme = Theme.new
+if path = ARGV.first?
+  File.open(path) { |file| theme.load(file) }.each { |problem| STDERR.puts problem }
+end
+
 screen = Screen.new
-App.run(screen, mouse: MouseTracking::Motion) do |app|
+App.run(screen, theme: theme, mouse: MouseTracking::Motion) do |app|
   2.times { start(app, screen) }
   screen.deck.focus
 

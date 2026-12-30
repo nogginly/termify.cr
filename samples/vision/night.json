@@ -22,6 +22,9 @@
     "popup-frame": { "fg": "#565f89", "border": "rounded" },
     "history-search": { "bg": "#3c1f6e" },
     "history-search-frame": { "fg": "#bb9af7" },
+    "fold": { "symbols": { "open": "▾", "closed": "▸" } },
+    "check-box": { "symbols": { "ticked": "✓" } },
+    "scroll-view-scrollbar": { "symbols": { "track": " ", "thumb": "▐" } },
     "progress-bar": { "fg": "#9ece6a" },
     "status-bar": { "fg": "#a9b1d6", "bg": "#1f2335" }
   }

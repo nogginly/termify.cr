@@ -8,8 +8,8 @@ module Termify::Vision
     class Document
       include Markdown::BlockSink
 
-      # For each depth, and again from the first.
-      private BULLETS = {"* ", "+ ", "- "}
+      # The symbol for each depth, and again from the first.
+      private BULLETS = {"first", "second", "third"}
 
       getter flow : Flow
 
@@ -56,7 +56,11 @@ module Termify::Vision
 
       def item(text : String, depth : Int32, number : Int32?, indent : Int32) : Nil
         @indents = @indents.first(depth)
-        marker = number ? "#{number}. " : BULLETS[depth % BULLETS.size]
+        marker = if number
+                   Segment.new("#{number}.", ["markdown-marker"])
+                 else
+                   Segment.symbol("markdown-marker", BULLETS[depth % BULLETS.size])
+                 end
         close = !@item.nil? && !@gap
         item = Item.new(marker, @indents.last? || 0)
         flow.add(item, close: close)
