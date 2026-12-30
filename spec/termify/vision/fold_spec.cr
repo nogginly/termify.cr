@@ -15,6 +15,7 @@ private alias Row = Termify::Vision::Row
 private alias ScrollView = Termify::Vision::ScrollView
 private alias Surface = Termify::Vision::Surface
 private alias TextField = Termify::Vision::TextField
+private alias Theme = Termify::Vision::Theme
 private alias View = Termify::Vision::View
 
 private LEFT  = Key.new(Key::Name::Left)
@@ -113,6 +114,19 @@ Spectator.describe Fold do
     fold.note = "x"
     surface = painted(fold, 14, 1)
     expect({surface[0, 0].style.attrs, surface[11, 0].style.attrs, surface[13, 0].style.attrs}).to eq({Attr::Reverse, Attr::None, Attr::Dim})
+  end
+
+  it "has the marks of the theme" do
+    theme = Theme.new
+    theme.replace_symbols("fold", open: "▾", closed: "▸")
+    marks = {false, true}.map do |open|
+      fold.open = open
+      fold.bounds = Rect.new(0, 0, 10, 1)
+      surface = Surface.new(10, 1)
+      fold.draw(Painter.new(surface, theme: theme))
+      surface[0, 0].glyph.char
+    end
+    expect(marks).to eq({'▸', '▾'})
   end
 
   it "gives the focus back to its title when it closes around it" do

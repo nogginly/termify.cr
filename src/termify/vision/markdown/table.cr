@@ -3,7 +3,7 @@ require "./block"
 module Termify::Vision
   class MarkdownView < View
     Theme.register("markdown-table-header", Look.new(bold: true))
-    Theme.register("markdown-table-rule", Look.new(dim: true))
+    Theme.register("markdown-table-rule", Look.new(dim: true), symbols: {line: "─", cut: ">"})
 
     # :nodoc:
     # A table, below a row with only its button. It has a line beneath its header and none between its columns.
@@ -13,7 +13,6 @@ module Termify::Vision
     # cut off at the right, with a mark in the last column to say so.
     class Table < Block
       private GAP = 2
-      private CUT = ">"
 
       # A longer word is broken, or one URL could take all the room.
       private LONGEST_WORD = 16
@@ -67,7 +66,7 @@ module Termify::Vision
         rows.each_with_index do |row, index|
           lines << Line::BLANK if apart && index > 1
           lines.concat(row)
-          lines << Line.new([Segment.new("─" * total, ["markdown-table-rule"])]) if index.zero?
+          lines << Line.new([Segment.symbol("markdown-table-rule", "line", total)]) if index.zero?
         end
         lines.map! { |line| cut(line, width) } if total > width
         lines.unshift(title([] of Segment, total.clamp(Copy::WIDTH, Math.max(width, Copy::WIDTH)), lines.size + 1))
@@ -132,7 +131,7 @@ module Termify::Vision
       private def cut(line : Line, width : Int32) : Line
         shown = line.first(width - 1)
         rest = " " * (width - 1 - shown.width)
-        Line.new(shown.segments + [Segment.new(rest), Segment.new(CUT, ["markdown-table-rule"])])
+        Line.new(shown.segments + [Segment.new(rest), Segment.symbol("markdown-table-rule", "cut")])
       end
     end
   end

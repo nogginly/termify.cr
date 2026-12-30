@@ -218,6 +218,24 @@ end
 }
 ```
 
+Some sections also have symbols that a theme can replace, each by one of the same width. In code it is
+`theme.replace_symbols("fold", closed: "▸", open: "▾")`, and in a file:
+
+```json
+{ "sections": { "check-box": { "symbols": { "ticked": "✓" } } } }
+```
+
+| Section | Symbols |
+|---|---|
+| `check-box` | `ticked`, `unticked` |
+| `fold` | `open`, `closed` |
+| `pull-down` | `mark` |
+| `scroll-view-scrollbar`, `list-scrollbar`, `completion-list-scrollbar`, `history-search-list-scrollbar` | `track`, `thumb` |
+| `markdown-marker` | `first`, `second`, `third` |
+| `markdown-quote-bar` | `bar` |
+| `markdown-rule` | `line` |
+| `markdown-table-rule` | `line`, `cut` |
+
 ## 5. Copy to the clipboard
 
 `app.copy(text)` works on this machine, over SSH and in tmux:

@@ -8,10 +8,10 @@ module Termify::Vision
     Theme.register("markdown-heading-1", Look.new(underline: true), like: "markdown-heading")
     Theme.register("markdown-heading-2", like: "markdown-heading")
     Theme.register("markdown-heading-3", like: "markdown-heading")
-    Theme.register("markdown-rule", Look.new(dim: true))
-    Theme.register("markdown-marker")
+    Theme.register("markdown-rule", Look.new(dim: true), symbols: {line: "─"})
+    Theme.register("markdown-marker", symbols: {first: "*", second: "+", third: "-"})
     Theme.register("markdown-quote")
-    Theme.register("markdown-quote-bar", Look.new(dim: true))
+    Theme.register("markdown-quote-bar", Look.new(dim: true), symbols: {bar: "│"})
     Theme.register("markdown-code")
     Theme.register("markdown-code-language", Look.new(dim: true))
     Theme.register("markdown-button", pointed: Look.new(bold: true), copied: Look.new(bold: true),
@@ -120,7 +120,7 @@ module Termify::Vision
     # :nodoc:
     class Rule < Block
       protected def lay_out(width : Int32) : Array(Line)
-        [Line.new([Segment.new("─" * width, ["markdown-rule"])])]
+        [Line.new([Segment.symbol("markdown-rule", "line", width)])]
       end
     end
 
@@ -129,7 +129,8 @@ module Termify::Vision
     class Item < Block
       getter body = Flow.new
 
-      def initialize(@marker : String, @left : Int32)
+      # The *marker* is its number or bullet.
+      def initialize(@marker : Segment, @left : Int32)
       end
 
       def copies? : Bool
@@ -138,7 +139,7 @@ module Termify::Vision
 
       # Where the text begins.
       def indent : Int32
-        @left + @marker.size
+        @left + @marker.text.size + 1
       end
 
       protected def lay_out(width : Int32) : Array(Line)
@@ -146,14 +147,15 @@ module Termify::Vision
         lines = [Line::BLANK] if lines.empty?
         lines.map_with_index do |line, index|
           next line.after(Segment.new(" " * indent)) if index > 0
-          line.after(Segment.new(" " * @left), Segment.new(@marker, ["markdown-marker"]))
+          line.after(Segment.new(" " * @left), @marker, Segment.new(" "))
         end
       end
     end
 
     # :nodoc:
     class Quote < Block
-      private BAR = "│ "
+      # The bar, and a space.
+      private MARGIN = 2
 
       getter body = Flow.new
 
@@ -162,9 +164,9 @@ module Termify::Vision
       end
 
       protected def lay_out(width : Int32) : Array(Line)
-        body.lines(width - BAR.size).map do |line|
+        body.lines(width - MARGIN).map do |line|
           line = Line.new(line.segments.map { |segment| segment.copy_with(looks: ["markdown-quote"] + segment.looks) })
-          line.after(Segment.new(BAR, ["markdown-quote-bar"]))
+          line.after(Segment.symbol("markdown-quote-bar", "bar"), Segment.new(" "))
         end
       end
     end

@@ -10,7 +10,7 @@ private alias Look = Termify::Vision::Look
 private alias Style = Termify::Vision::Style
 private alias Theme = Termify::Vision::Theme
 
-Theme.register("spec-load", focused: Look.new(reverse: true), busy: Look.new)
+Theme.register("spec-load", symbols: {mark: "x", wide: "漢"}, focused: Look.new(reverse: true), busy: Look.new)
 
 private SCHEMA = JSON.parse(File.read("#{__DIR__}/../../../schema/vision-theme.json"))
 
@@ -104,6 +104,40 @@ Spectator.describe Termify::Vision::Theme do
     end
   end
 
+  describe "#load with symbols" do
+    def symbols : {String, String}
+      {theme.symbol("spec-load", "mark"), theme.symbol("spec-load", "wide")}
+    end
+
+    it "takes those it finds, and keeps the others" do
+      expect(load_section(%({"symbols": {"mark": "✓"}, "bold": true}))).to be_empty
+      expect(load_section(%({"symbols": {"wide": "ab"}}))).to be_empty
+      expect(symbols).to eq({"✓", "ab"})
+      expect(style.attrs).to eq(Attr::Bold)
+    end
+
+    it "names each mistake, and leaves out only that symbol" do
+      problems = load_section <<-JSON
+        {"symbols": {
+          "mark": "漢",
+          "wide": "",
+          "tick": "x"
+        }}
+        JSON
+      problems += load_section(%({"symbols": {"mark": "\\n", "wide": 2}}))
+      problems += load(%({"sections": {"label": {"symbols": {"mark": "x"}}}}))
+      expect(problems).to eq([
+        %(line 2: spec-load.symbols.mark: "漢" takes up 2, not 1),
+        %(line 3: spec-load.symbols.wide: "" takes up 0, not 2),
+        %(line 4: section "spec-load" has no symbol "tick"),
+        %(line 1: spec-load.symbols.mark: "\\n" has a control character),
+        %(line 1: spec-load.symbols.wide: 2 is not a symbol),
+        %(line 1: section "label" has no symbol "mark"),
+      ])
+      expect(symbols).to eq({"x", "漢"})
+    end
+  end
+
   it "refuses a file that is not UTF-8, and ignores a byte order mark" do
     expect(theme.load(IO::Memory.new("{\n\xff}".to_slice)).map(&.to_s))
       .to eq(["line 2: not valid UTF-8, so nothing in it was used"])
@@ -152,6 +186,16 @@ Spectator.describe Termify::Vision::Theme do
       sections = SCHEMA["properties"]["sections"]["properties"].as_h
       listed = sections.transform_values(&.["properties"]["states"]["properties"].as_h.keys)
       expect(listed).to eq(Theme.registry.reject { |name, _| name.starts_with?("spec-") })
+    end
+
+    it "lists the symbols of each section that has any" do
+      sections = SCHEMA["properties"]["sections"]["properties"].as_h
+      having, lacking = sections.partition { |_, section| section["allOf"][0]["$ref"] == "#/definitions/section-with-symbols" }
+      listed = having.to_h { |name, section| {name, section["properties"]["symbols"]["properties"].as_h.keys} }
+      expect(listed).to eq(Theme.symbols.reject { |name, _| name.starts_with?("spec-") })
+      expect(lacking.compact_map { |name, section| name if section["properties"]["symbols"]? }).to be_empty
+      common = definitions["section"]["properties"].as_h
+      expect(definitions["section-with-symbols"]["properties"].as_h.reject("symbols")).to eq(common)
     end
 
     it "lists the properties that can be loaded, for sections and for states" do

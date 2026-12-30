@@ -65,10 +65,14 @@ Dir.glob(SKILL / "**" / "*.md").sort.each do |path|
 end
 
 app = File.read(SKILL / "references" / "app.md")
-Termify::Vision::Theme.registry.each do |section, states|
-  row = app.each_line.find { |line| line.starts_with?('|') && line.includes?("`#{section}`") }
-  absent = row ? states.reject { |state| row.includes?("`#{state}`") } : [section]
-  problems << "app.md does not list #{absent.join(", ")} for section #{section}" unless absent.empty?
+rows = app.lines.select(&.starts_with?('|'))
+states = Termify::Vision::Theme.registry.map { |section, names| {section, names, "state"} }
+symbols = Termify::Vision::Theme.symbols.map { |section, names| {section, names, "symbol"} }
+(states + symbols).each do |section, names, kind|
+  listed = rows.select(&.includes?("`#{section}`"))
+  problems << "app.md does not list section #{section}" if listed.empty?
+  absent = names.reject { |name| listed.any?(&.includes?("`#{name}`")) }
+  problems << "app.md does not list #{kind} #{absent.join(", ")} for section #{section}" unless absent.empty?
 end
 
 problems.each { |problem| STDERR.puts problem }

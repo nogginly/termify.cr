@@ -19,6 +19,9 @@ Theme.register("spec-search-row", like: "spec-row", busy: Look.new(dim: true))
 Theme.register("spec-search-row-last", Look.new(italic: true), like: "spec-search-row")
 Theme.register("spec-search-frame", like: "spec-frame")
 
+Theme.register("spec-mark", symbols: {on: "x", off: "-"})
+Theme.register("spec-search-mark", like: "spec-mark", symbols: {off: "."})
+
 Spectator.describe Termify::Vision::Theme do
   let(theme) { Theme.new }
   let(blue) { Style.new(fg: Color::Yellow, bg: Color::Blue) }
@@ -170,6 +173,54 @@ Spectator.describe Termify::Vision::Theme do
               theme.border("spec-frame", active: true, moving: false),
               theme.border("spec-frame", active: true, moving: true)})
         .to eq({Border::Single, Border::Rounded, Border::Double, Border::Heavy})
+    end
+  end
+
+  describe "#symbol" do
+    it "is what is registered, until the theme replaces it" do
+      theme.replace_symbols("spec-mark", on: "✓")
+      theme.replace_symbols("spec-mark", off: " ")
+      expect({theme.symbol("spec-mark", "on"), theme.symbol("spec-mark", "off")}).to eq({"✓", " "})
+      expect(Theme.new.symbol("spec-mark", "on")).to eq("x")
+    end
+
+    it "is that of the section it starts from, unless either has its own" do
+      expect({theme.symbol("spec-search-mark", "on"), theme.symbol("spec-search-mark", "off")}).to eq({"x", "."})
+      theme.replace_symbols("spec-mark", on: "+", off: "#")
+      expect({theme.symbol("spec-search-mark", "on"), theme.symbol("spec-search-mark", "off")}).to eq({"+", "."})
+      theme.replace_symbols("spec-search-mark", on: "o")
+      expect(theme.symbol("spec-search-mark", "on")).to eq("o")
+    end
+
+    it "must be registered, and be replaced by one of the same width" do
+      expect { theme.symbol("spec-mark", "no") }.to raise_error(ArgumentError, "Section 'spec-mark' has no symbol 'no'")
+      expect { theme.symbol("spec-label", "on") }.to raise_error(ArgumentError, "Section 'spec-label' has no symbol 'on'")
+      expect { theme.replace_symbols("spec-mark", no: "x") }.to raise_error(ArgumentError, "Section 'spec-mark' has no symbol 'no'")
+      expect { theme.replace_symbols("spec-mark", on: "漢") }
+        .to raise_error(ArgumentError, %(Symbol 'on' of section 'spec-mark': "漢" takes up 2, not 1))
+    end
+
+    it "is what the components draw" do
+      theme.replace_symbols("check-box", ticked: "✓")
+      theme.replace_symbols("pull-down", mark: "v")
+      theme.replace_symbols("scroll-view-scrollbar", track: ".", thumb: "#")
+      column = Termify::Vision::Column.new
+      column.add(Termify::Vision::CheckBox.new("a", ticked: true), size: :fit)
+      column.add(Termify::Vision::PullDown(String).new(["b"]), size: :fit)
+      column.add(Termify::Vision::Label.new("c\nd"), size: :fit)
+      view = Termify::Vision::ScrollView.new(column)
+      view.bounds = Termify::Vision::Rect.new(0, 0, 7, 2)
+      view.update_layout
+      surface = Termify::Vision::Surface.new(7, 2)
+      view.draw(Termify::Vision::Painter.new(surface, theme: theme))
+      expect(surface.to_s.lines).to eq(["[✓] a #", "b    v."])
+    end
+
+    it "keeps the looks that a theme sets" do
+      theme.set("spec-mark", Look.new(bold: true))
+      theme.replace_symbols("spec-mark", on: "+")
+      theme.set("spec-mark", Look.new(dim: true))
+      expect({theme.symbol("spec-mark", "on"), theme.style("spec-mark", blue).attrs}).to eq({"+", Attr::Dim})
     end
   end
 

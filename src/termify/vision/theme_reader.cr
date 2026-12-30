@@ -15,8 +15,12 @@ module Termify::Vision
     # The name, look and states of each section, in the order of the file.
     getter sections = [] of {String, Look, Hash(String, Look)}
 
+    # The section, name and text of each symbol.
+    getter symbols = [] of {String, String, String}
+
     def initialize(@text : String, @invalid : Look?)
       @known = Theme.registry
+      @known_symbols = Theme.symbols
     end
 
     def read : Nil
@@ -36,6 +40,10 @@ module Termify::Vision
 
       states = {} of String => Look
       look = read_look(pull, name) do |key, _|
+        if key == "symbols"
+          read_symbols(pull, name)
+          next true
+        end
         next false unless key == "states"
         each_property(pull, "#{name}.states") do |state, place|
           if known.includes?(state)
@@ -47,6 +55,23 @@ module Termify::Vision
         true
       end
       sections << {name, look, states}
+    end
+
+    private def read_symbols(pull : JSON::PullParser, name : String) : Nil
+      known = @known_symbols[name]? || [] of String
+      each_property(pull, "#{name}.symbols") do |symbol, line|
+        next reject(pull, line, "section #{name.inspect} has no symbol #{symbol.inspect}") unless known.includes?(symbol)
+
+        path = "#{name}.symbols.#{symbol}"
+        text = read_name(pull, line, path, "a symbol") { |value| value }
+        next unless text
+
+        if wrong = Theme.wrong_width(name, symbol, text)
+          report(line, "#{path}: #{wrong}")
+        else
+          symbols << {name, symbol, text}
+        end
+      end
     end
 
     # Read the properties of a look. Any other is yielded with its line, to be read

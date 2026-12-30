@@ -3,7 +3,7 @@ require "./view"
 module Termify::Vision
   Theme.register("list")
   Theme.register("list-row", selected: Look.new(bold: true), focused: Look.new(reverse: true))
-  Theme.register("list-scrollbar")
+  Theme.register("list-scrollbar", symbols: Scrollbar::SYMBOLS)
 
   # Rows to pick one from, scrolling when there are more than fit. It holds objects of
   # any type, and the block given to `new` says what to show for each. Without a block
@@ -119,7 +119,7 @@ module Termify::Vision
       return unless scrolls?
 
       bar = painter.within(Rect.new(width, 0, 1, bounds.height))
-      Scrollbar.draw(bar, @scroll, items.size, painter.style("#{section}-scrollbar"))
+      Scrollbar.draw(bar, @scroll, items.size, "#{section}-scrollbar", painter.style("#{section}-scrollbar"))
     end
 
     def handle(event : Event) : Bool

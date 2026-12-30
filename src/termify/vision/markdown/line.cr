@@ -2,8 +2,22 @@ module Termify::Vision
   class MarkdownView < View
     # Text with the theme's sections that say how it looks, each laid over the one before. When
     # it fills, it has no text: the rest of its row then has that look, up to the edge. With
-    # a *copy* it is a button.
-    record Segment, text : String, looks : Array(String) = [] of String, fills : Bool = false, copy : Copy? = nil
+    # a *copy* it is a button. With a *symbol* its text is that symbol, once or more, as it is by
+    # default: what is drawn is that of the theme, from the last of the sections.
+    record Segment, text : String, looks : Array(String) = [] of String, fills : Bool = false,
+      copy : Copy? = nil, symbol : String? = nil do
+      # Symbol *name* of *section*, *times* over.
+      def self.symbol(section : String, name : String, times : Int32 = 1) : Segment
+        new(Theme::DEFAULT.symbol(section, name) * times, [section], symbol: name)
+      end
+
+      def text(theme : Theme) : String
+        return text unless name = symbol
+
+        drawn = theme.symbol(looks.last, name)
+        drawn * (Glyph.width_of(text) // Glyph.width_of(drawn))
+      end
+    end
 
     # :nodoc:
     # A button that copies *block*, which takes up *rows* from the one with the button on.
@@ -78,7 +92,7 @@ module Termify::Vision
           elsif segment.copy
             x = painter.text(x, y, button.text, painter.theme.over("markdown-button", style, pointed: button.pointed, copied: button.copied, focused: button.focused))
           else
-            x = painter.text(x, y, segment.text, style)
+            x = painter.text(x, y, segment.text(painter.theme), style)
           end
         end
       end

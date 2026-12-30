@@ -100,9 +100,16 @@
         "check-box": {
           "description": "A choice between yes and no.",
           "allOf": [
-            { "$ref": "#/definitions/section" }
+            { "$ref": "#/definitions/section-with-symbols" }
           ],
           "properties": {
+            "symbols": {
+              "properties": {
+                "ticked": { "$ref": "#/definitions/symbol" },
+                "unticked": { "$ref": "#/definitions/symbol" }
+              },
+              "additionalProperties": false
+            },
             "states": {
               "properties": {
                 "ticked": { "$ref": "#/definitions/look" },
@@ -116,9 +123,16 @@
         "fold": {
           "description": "The title of a part that opens and closes.",
           "allOf": [
-            { "$ref": "#/definitions/section" }
+            { "$ref": "#/definitions/section-with-symbols" }
           ],
           "properties": {
+            "symbols": {
+              "properties": {
+                "open": { "$ref": "#/definitions/symbol" },
+                "closed": { "$ref": "#/definitions/symbol" }
+              },
+              "additionalProperties": false
+            },
             "states": {
               "properties": {
                 "open": { "$ref": "#/definitions/look" },
@@ -171,9 +185,16 @@
         "list-scrollbar": {
           "description": "The bar beside a list with more rows than fit.",
           "allOf": [
-            { "$ref": "#/definitions/section" }
+            { "$ref": "#/definitions/section-with-symbols" }
           ],
           "properties": {
+            "symbols": {
+              "properties": {
+                "track": { "$ref": "#/definitions/symbol" },
+                "thumb": { "$ref": "#/definitions/symbol" }
+              },
+              "additionalProperties": false
+            },
             "states": {
               "properties": {},
               "additionalProperties": false
@@ -219,9 +240,15 @@
         "pull-down": {
           "description": "One row that opens a list to choose from.",
           "allOf": [
-            { "$ref": "#/definitions/section" }
+            { "$ref": "#/definitions/section-with-symbols" }
           ],
           "properties": {
+            "symbols": {
+              "properties": {
+                "mark": { "$ref": "#/definitions/symbol" }
+              },
+              "additionalProperties": false
+            },
             "states": {
               "properties": {
                 "focused": { "$ref": "#/definitions/look" },
@@ -246,9 +273,16 @@
         "scroll-view-scrollbar": {
           "description": "The bar beside it. It is focused while the keys scroll.",
           "allOf": [
-            { "$ref": "#/definitions/section" }
+            { "$ref": "#/definitions/section-with-symbols" }
           ],
           "properties": {
+            "symbols": {
+              "properties": {
+                "track": { "$ref": "#/definitions/symbol" },
+                "thumb": { "$ref": "#/definitions/symbol" }
+              },
+              "additionalProperties": false
+            },
             "states": {
               "properties": {
                 "focused": { "$ref": "#/definitions/look" }
@@ -311,9 +345,16 @@
         "completion-list-scrollbar": {
           "description": "The bar beside that list. Starts from list-scrollbar.",
           "allOf": [
-            { "$ref": "#/definitions/section" }
+            { "$ref": "#/definitions/section-with-symbols" }
           ],
           "properties": {
+            "symbols": {
+              "properties": {
+                "track": { "$ref": "#/definitions/symbol" },
+                "thumb": { "$ref": "#/definitions/symbol" }
+              },
+              "additionalProperties": false
+            },
             "states": {
               "properties": {},
               "additionalProperties": false
@@ -400,9 +441,16 @@
         "history-search-list-scrollbar": {
           "description": "The bar beside that list. Starts from list-scrollbar.",
           "allOf": [
-            { "$ref": "#/definitions/section" }
+            { "$ref": "#/definitions/section-with-symbols" }
           ],
           "properties": {
+            "symbols": {
+              "properties": {
+                "track": { "$ref": "#/definitions/symbol" },
+                "thumb": { "$ref": "#/definitions/symbol" }
+              },
+              "additionalProperties": false
+            },
             "states": {
               "properties": {},
               "additionalProperties": false
@@ -568,9 +616,17 @@
         "markdown-marker": {
           "description": "The bullet or number of a list item.",
           "allOf": [
-            { "$ref": "#/definitions/section" }
+            { "$ref": "#/definitions/section-with-symbols" }
           ],
           "properties": {
+            "symbols": {
+              "properties": {
+                "first": { "$ref": "#/definitions/symbol" },
+                "second": { "$ref": "#/definitions/symbol" },
+                "third": { "$ref": "#/definitions/symbol" }
+              },
+              "additionalProperties": false
+            },
             "states": {
               "properties": {},
               "additionalProperties": false
@@ -592,9 +648,15 @@
         "markdown-quote-bar": {
           "description": "The bar beside a quote.",
           "allOf": [
-            { "$ref": "#/definitions/section" }
+            { "$ref": "#/definitions/section-with-symbols" }
           ],
           "properties": {
+            "symbols": {
+              "properties": {
+                "bar": { "$ref": "#/definitions/symbol" }
+              },
+              "additionalProperties": false
+            },
             "states": {
               "properties": {},
               "additionalProperties": false
@@ -604,9 +666,15 @@
         "markdown-rule": {
           "description": "A horizontal line.",
           "allOf": [
-            { "$ref": "#/definitions/section" }
+            { "$ref": "#/definitions/section-with-symbols" }
           ],
           "properties": {
+            "symbols": {
+              "properties": {
+                "line": { "$ref": "#/definitions/symbol" }
+              },
+              "additionalProperties": false
+            },
             "states": {
               "properties": {},
               "additionalProperties": false
@@ -628,9 +696,16 @@
         "markdown-table-rule": {
           "description": "The line beneath it, and the mark where a table is cut off.",
           "allOf": [
-            { "$ref": "#/definitions/section" }
+            { "$ref": "#/definitions/section-with-symbols" }
           ],
           "properties": {
+            "symbols": {
+              "properties": {
+                "line": { "$ref": "#/definitions/symbol" },
+                "cut": { "$ref": "#/definitions/symbol" }
+              },
+              "additionalProperties": false
+            },
             "states": {
               "properties": {},
               "additionalProperties": false
@@ -881,6 +956,51 @@
           "additionalProperties": { "$ref": "#/definitions/look" }
         }
       }
+    },
+    "section-with-symbols": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "fg": {
+          "allOf": [
+            { "$ref": "#/definitions/color" }
+          ],
+          "description": "Colour of the text."
+        },
+        "bg": {
+          "allOf": [
+            { "$ref": "#/definitions/color" }
+          ],
+          "description": "Colour of the background."
+        },
+        "bold": { "$ref": "#/definitions/attribute" },
+        "dim": { "$ref": "#/definitions/attribute" },
+        "italic": { "$ref": "#/definitions/attribute" },
+        "underline": { "$ref": "#/definitions/attribute" },
+        "reverse": {
+          "allOf": [
+            { "$ref": "#/definitions/attribute" }
+          ],
+          "description": "Exchanges the colours that were there before. Colours set beside it stay as they are."
+        },
+        "strikethrough": { "$ref": "#/definitions/attribute" },
+        "border": { "$ref": "#/definitions/border" },
+        "states": {
+          "type": "object",
+          "description": "Looks laid over the section's own while it is in a state, such as focused.",
+          "additionalProperties": { "$ref": "#/definitions/look" }
+        },
+        "symbols": {
+          "type": "object",
+          "description": "What to draw for each of its symbols, in place of the default.",
+          "additionalProperties": { "$ref": "#/definitions/symbol" }
+        }
+      }
+    },
+    "symbol": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Must take up as many columns as the default, which is one for all of Vision's own."
     },
     "look": {
       "type": "object",

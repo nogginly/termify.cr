@@ -224,6 +224,7 @@ crystal run samples/vision/scroll.cr
 ### `samples/vision/assistant`
 
 The shape of an assistant, with made-up answers: sessions in a list, and one that is open.
+With `samples/vision/night.json` as its argument, the marks of what opens must be triangles.
 
 Send anything. `Thinking` must appear closed, with its note changing from `...` to a time, then `Tools`, then the
 answer. Open `Thinking` while it is still arriving, with a click, or Shift-Tab and Enter: its title must stay in sight,
@@ -311,10 +312,11 @@ crystal run samples/test01.cr
 How to write a component is in [the skill](./skills/termify-vision/references/component.md),
 and is the same here as in an application. One that comes with Vision also needs:
 
-1. **A file of its own** in `src/termify/vision/`. Files load alphabetically, so it must
-   `require` the file of the class it extends, such as `./view` or `./pressable`.
+1. **A file of its own** in `src/termify/vision/`. Add it to the list in
+   `vision.cr`, or a spec fails. It must `require` the file of the class it extends, such as `./view`
+   or `./pressable`.
 2. **Its sections in the theme**, registered in that file, with defaults that use attributes
-   and not colours. Add them to `schema/vision-theme.json`, or a spec fails, and to the
+   and not colours, and any symbols it draws, one column wide and found in every font. Add them to `schema/vision-theme.json`, or a spec fails, and to the
    tables in `design/vision/theming.md` and the skill's `app.md`, which `ops test_skill`
    checks.
 3. **Callbacks that report only what the user does**, and not what code sets.

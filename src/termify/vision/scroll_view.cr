@@ -2,7 +2,7 @@ require "./group"
 
 module Termify::Vision
   Theme.register("scroll-view")
-  Theme.register("scroll-view-scrollbar", focused: Look.new(bold: true))
+  Theme.register("scroll-view-scrollbar", symbols: Scrollbar::SYMBOLS, focused: Look.new(bold: true))
 
   # Shows part of a view that is higher than there is room for, with a bar beside it.
   #
@@ -107,7 +107,7 @@ module Termify::Vision
 
       style = painter.style("scroll-view-scrollbar", focused: focused?)
       bar = painter.within(Rect.new(bounds.width - 1, 0, 1, bounds.height))
-      Scrollbar.draw(bar, scroll, content.bounds.height, style)
+      Scrollbar.draw(bar, scroll, content.bounds.height, "scroll-view-scrollbar", style)
     end
 
     # Keys and the wheel are left alone when there is nowhere further to scroll, for a view

@@ -1,7 +1,7 @@
 require "./pressable"
 
 module Termify::Vision
-  Theme.register("pull-down", focused: Look.new(reverse: true), open: Look.new)
+  Theme.register("pull-down", symbols: {mark: "▾"}, focused: Look.new(reverse: true), open: Look.new)
 
   # One row that shows a choice, and opens a list to pick another. Like `List`, it holds
   # objects of any type, and the block says what to show for each.
@@ -20,7 +20,6 @@ module Termify::Vision
   # those of `Popup` and `List`.
   class PullDown(T) < Pressable
     # Shown after the choice, with a space before it.
-    private MARK = '▾'
 
     # The most rows of the list to show at once.
     property rows = 8
@@ -111,7 +110,7 @@ module Termify::Vision
       painter.fill(Rect.new(0, 0, bounds.width, 1), style)
       room = Rect.new(0, 0, bounds.width - 2, 1)
       selected.try { |item| painter.within(room).text(0, 0, @label.call(item), style) }
-      painter.text(bounds.width - 1, 0, MARK.to_s, style)
+      painter.text(bounds.width - 1, 0, painter.theme.symbol("pull-down", "mark"), style)
     end
 
     private def pick : Nil

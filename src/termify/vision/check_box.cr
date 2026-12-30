@@ -1,7 +1,7 @@
 require "./pressable"
 
 module Termify::Vision
-  Theme.register("check-box", ticked: Look.new, focused: Look.new(reverse: true),
+  Theme.register("check-box", symbols: {ticked: "x", unticked: " "}, ticked: Look.new, focused: Look.new(reverse: true),
     pressed: Look.new(reverse: false))
 
   # A choice between yes and no. A click or the space bar changes it.
@@ -12,7 +12,7 @@ module Termify::Vision
   # ```
   #
   # Its looks are the theme's section `check-box`, with the states `ticked`, `focused`
-  # and `pressed`.
+  # and `pressed`, and the symbols `ticked` and `unticked`.
   class CheckBox < Pressable
     property label : String
 
@@ -36,7 +36,7 @@ module Termify::Vision
 
     # The columns it needs to show all of its label.
     def width : Int32
-      Glyph.width_of(caption)
+      Glyph.width_of(caption(Theme::DEFAULT))
     end
 
     def height_for(width : Int32) : Int32?
@@ -45,11 +45,11 @@ module Termify::Vision
 
     def draw(painter : Painter) : Nil
       style = painter.style("check-box", ticked: ticked?, focused: focused?, pressed: pressed?)
-      painter.text(0, 0, caption, style)
+      painter.text(0, 0, caption(painter.theme), style)
     end
 
-    private def caption : String
-      "[#{ticked? ? 'x' : ' '}] #{label}"
+    private def caption(theme : Theme) : String
+      "[#{theme.symbol("check-box", ticked? ? "ticked" : "unticked")}] #{label}"
     end
   end
 end

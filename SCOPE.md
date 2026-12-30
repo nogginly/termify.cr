@@ -53,8 +53,6 @@ itself, so something has to count those that are close in time and place.
 **Selecting text that cannot be edited**, such as a `Label` or a conversation. `View#copy` is
 there for it. Best done with the view for Markdown.
 
-**Symbols in a theme**, such as the `x` of a check box, once somebody needs them.
-
 **Completion from a source that has to wait**, such as a server. Today the block of a
 `Completion` answers at once. It could answer later through `App#post`, and be dropped if the
 text has changed since.

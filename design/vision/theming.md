@@ -44,6 +44,18 @@ selected as soon as a theme coloured the rows.
 of those that apply, which each component would need conditions to build. Their order is
 their priority: a window being arranged is active too, and lists `arranging` last.
 
+**A section also names its symbols**, such as the tick of a check box. A theme may replace them, by
+`replace_symbols` or in a file. They belong to the section and not to a state: what is ticked is a symbol of
+its own, `ticked`, and the component asks for the one it needs.
+
+**A symbol must take up as many columns as the one it replaces.** So no view needs the theme to work out its size,
+and another theme lays out nothing anew. The loader reports one that does not fit, and leaves it out. What it
+cannot know is how wide a terminal draws it. Some draw a few symbols, such as `▸`, over two columns where Vision
+counts one, and the rest of the row is then off by one. For that reason the defaults are plain, and whoever
+has such a terminal can choose others.
+
+Frames are left out. Their six characters belong together, and `border` names the set.
+
 ---
 
 ## 2. What a component is drawn on
@@ -165,6 +177,19 @@ Section                        |Starts from     |Used for
 `history-search-list-row`      |`list-row`      |Its selected row
 `history-search-list-scrollbar`|`list-scrollbar`|The bar beside it
 `history-search-about`         |`label`         |The whole of the selected entry
+
+These have symbols:
+
+Section                                  |Symbols
+-----------------------------------------|------------------------------------------
+`check-box`                              |`ticked`, `unticked`, between the brackets
+`fold`                                   |`open`, `closed`
+`pull-down`                              |`mark`
+Each that ends in `-scrollbar`           |`track`, `thumb`
+`markdown-marker`                        |`first`, `second`, `third`, for the depth of a list
+`markdown-quote-bar`                     |`bar`
+`markdown-rule`                          |`line`
+`markdown-table-rule`                    |`line`, `cut`
 
 By default frames are single, double when active and heavy while arranging, and a text
 field is underlined. Buttons and check boxes are reversed when focused, and a default
