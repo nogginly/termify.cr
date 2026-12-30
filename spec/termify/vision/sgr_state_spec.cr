@@ -50,6 +50,21 @@ Spectator.describe Termify::Vision::SgrState do
     expect(transitions(Style.new(fg: red, bg: blue), Style.new(fg: blue, bg: blue))[1]).to eq("\e[34m")
   end
 
+  it "opens a link, goes from one to another, and closes it" do
+    one = Style.new(link: "http://a")
+    two = Style.new(link: "http://b", attrs: Attr::Bold)
+    sent = transitions(one, one, two, Style::DEFAULT)
+    expect(sent.map(&.gsub(/id=\w+/, "id"))).to eq([
+      "\e]8;id;http://a\e\\\e[0m", "", "\e]8;id;http://b\e\\\e[1m", "\e]8;;\e\\\e[22m",
+    ])
+  end
+
+  it "ends an open link when it finishes, and only then" do
+    state = SgrState.new
+    state.transition(Style.new(link: "http://a"))
+    expect({state.finish, state.finish}).to eq({"\e]8;;\e\\", ""})
+  end
+
   it "sends RGB as the nearest palette colour without truecolor" do
     rgb = Style.new(fg: Colorize::ColorRGB.new(255, 0, 0), bg: Colorize::ColorRGB.new(128, 128, 128))
     expect([SgrState.new(truecolor: false), SgrState.new].map(&.transition(rgb)))

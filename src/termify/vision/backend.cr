@@ -57,6 +57,7 @@ module Termify::Vision
     end
 
     def end_frame : Nil
+      @frame << @sgr.finish
       @frame << ANSI::Screen.end_synchronized_update if @synchronized
       @io.write(@frame.to_slice)
       @io.flush

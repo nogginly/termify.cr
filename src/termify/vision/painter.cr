@@ -51,7 +51,7 @@ module Termify::Vision
     def initialize(@surface : Surface, @area : Rect = surface.bounds, clip : Rect = surface.bounds,
                    @theme : Theme = Theme::DEFAULT, base : Style = Style::DEFAULT, @fades : Bool = false)
       @clip = area.intersect(clip).intersect(surface.bounds)
-      @base = base.copy_with(attrs: base.attrs & Style::Attr::Reverse)
+      @base = base.copy_with(attrs: base.attrs & Style::Attr::Reverse, link: nil)
     end
 
     # The whole area in this painter's own coordinates, hidden parts included.

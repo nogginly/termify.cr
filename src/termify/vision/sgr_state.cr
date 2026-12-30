@@ -1,5 +1,5 @@
 module Termify::Vision
-  # The style last sent to the terminal, and the shortest SGR sequence from it
+  # The style last sent to the terminal, and the shortest sequence from it
   # to the next one. Attributes are turned off as well as on, so nothing bleeds
   # from one span into the next.
   class SgrState
@@ -24,7 +24,8 @@ module Termify::Vision
     def initialize(@truecolor : Bool = true)
     end
 
-    # Forget the terminal's style, so the next transition starts with a reset.
+    # Forget the terminal's style, so the next transition starts with a reset. Call `#finish`
+    # first, since that does not end a link.
     def reset : Nil
       @current = nil
     end
@@ -36,6 +37,7 @@ module Termify::Vision
       @current = style
       return "" if from == style
 
+      link = style.link == from.try(&.link) ? "" : link_to(style.link)
       codes = [] of String
       if from
         changed_attributes(from.attrs, style.attrs, codes)
@@ -47,7 +49,18 @@ module Termify::Vision
         codes << ANSI.fg_params(palette(style.fg)) unless style.fg == Style::DEFAULT_COLOR
         codes << ANSI.bg_params(palette(style.bg)) unless style.bg == Style::DEFAULT_COLOR
       end
-      ANSI.sgr(codes.join(';'))
+      codes.empty? ? link : link + ANSI.sgr(codes.join(';'))
+    end
+
+    # Ends a link that is open, so that nothing written after the frame belongs to it.
+    def finish : String
+      open = @current.try(&.link)
+      reset
+      open ? ANSI::Hyperlink::CLOSE : ""
+    end
+
+    private def link_to(url : String?) : String
+      url ? ANSI::Hyperlink.open(url) : ANSI::Hyperlink::CLOSE
     end
 
     # *color* as the terminal can show it.

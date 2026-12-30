@@ -21,15 +21,21 @@ module Termify::Vision
     getter bg : ANSI::Color
     getter attrs : Attr
 
-    def initialize(@fg : ANSI::Color = DEFAULT_COLOR, @bg : ANSI::Color = DEFAULT_COLOR, @attrs : Attr = Attr::None)
+    # What the terminal opens when the user asks it to, or nil: see `ANSI::Hyperlink`. This is
+    # apart from a click, which goes to the view.
+    getter link : String?
+
+    def initialize(@fg : ANSI::Color = DEFAULT_COLOR, @bg : ANSI::Color = DEFAULT_COLOR,
+                   @attrs : Attr = Attr::None, @link : String? = nil)
     end
 
     # Default colours, no attributes.
     DEFAULT = new
 
     # A copy with the given fields replaced.
-    def copy_with(fg : ANSI::Color = self.fg, bg : ANSI::Color = self.bg, attrs : Attr = self.attrs) : Style
-      Style.new(fg, bg, attrs)
+    def copy_with(fg : ANSI::Color = self.fg, bg : ANSI::Color = self.bg, attrs : Attr = self.attrs,
+                  link : String? = self.link) : Style
+      Style.new(fg, bg, attrs, link)
     end
   end
 end

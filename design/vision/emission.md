@@ -123,6 +123,11 @@ worst kind of bug in a TUI. Resetting before every span also works and costs fou
 bytes per span forever; diffing costs nothing on the common path, where
 neighbouring spans share a style.
 
+**A link is part of the style.** `Style#link` is sent as OSC 8, by the same state machine, since it too stays on
+until it is turned off. It is ended with the frame, so that nothing another program writes belongs to it. The
+terminal joins the parts of a link that are drawn apart by their `id`, which is made from the address. Any character
+in the address that is not printable ASCII is encoded, or it could end the sequence and be followed by commands.
+
 **Track the pen position.** When one span ends exactly where the next begins,
 writing the characters has already left the cursor there and the CUP is waste.
 
