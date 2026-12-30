@@ -11,7 +11,9 @@ module Termify::Vision
       Theme.register("markdown-emphasis", Look.new(italic: true))
       Theme.register("markdown-strikethrough", Look.new(strikethrough: true))
       Theme.register("markdown-code-span", Look.new(fg: :cyan))
-      Theme.register("markdown-link", Look.new(underline: true))
+      Theme.register("markdown-link", Look.new(underline: true), pointed: Look.new(bold: true),
+        focused: Look.new(reverse: true))
+      Theme.register("markdown-link-address", Look.new(bold: true))
       Theme.register("markdown-html", Look.new(dim: true))
 
       private LOOKS = {
@@ -64,7 +66,12 @@ module Termify::Vision
 
       def link(text : String, url : String) : Nil
         flush
-        segments.concat(Inline.segments(text, @looks + ["markdown-link"]))
+        link = Link.new(url)
+        parts = Inline.segments(text, @looks).map(&.copy_with(target: link))
+        segments.concat(parts)
+        link.contradicts(parts.join(&.text)).try do |address|
+          segments << Segment.new(" (#{address})", @looks + ["markdown-link-address"])
+        end
       end
 
       protected def flush : Nil

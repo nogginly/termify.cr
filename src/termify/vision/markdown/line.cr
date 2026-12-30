@@ -1,11 +1,13 @@
+require "./target"
+
 module Termify::Vision
   class MarkdownView < View
     # Text with the theme's sections that say how it looks, each laid over the one before. When
     # it fills, it has no text: the rest of its row then has that look, up to the edge. With
-    # a *copy* it is a button. With a *symbol* its text is that symbol, once or more, as it is by
+    # a *target* it can be pressed. With a *symbol* its text is that symbol, once or more, as it is by
     # default: what is drawn is that of the theme, from the last of the sections.
     record Segment, text : String, looks : Array(String) = [] of String, fills : Bool = false,
-      copy : Copy? = nil, symbol : String? = nil do
+      target : Target? = nil, symbol : String? = nil do
       # Symbol *name* of *section*, *times* over.
       def self.symbol(section : String, name : String, times : Int32 = 1) : Segment
         new(Theme::DEFAULT.symbol(section, name) * times, [section], symbol: name)
@@ -17,24 +19,22 @@ module Termify::Vision
         drawn = theme.symbol(looks.last, name)
         drawn * (Glyph.width_of(text) // Glyph.width_of(drawn))
       end
-    end
 
-    # :nodoc:
-    # A button that copies *block*, which takes up *rows* from the one with the button on.
-    record Copy, block : Block, rows : Int32 do
-      # As wide as the longer of what it says, so that nothing moves.
-      WIDTH = 10
-
-      def segment : Segment
-        Segment.new(" " * WIDTH, copy: self)
-      end
-    end
-
-    # :nodoc:
-    # How a button looks at the moment.
-    record ButtonState, focused : Bool = false, pointed : Bool = false, copied : Bool = false do
-      def text : String
-        (copied ? "[ Copied ]" : "[ Copy ]").rjust(Copy::WIDTH)
+      # Returns the column after it. The *state* is that of its target.
+      def draw(painter : Painter, x : Int32, y : Int32, style : Style, state : TargetState?) : Int32
+        theme = painter.theme
+        case target = self.target
+        in Copy
+          state ||= TargetState.new
+          style = theme.over("markdown-button", style, pointed: state.pointed, copied: state.copied, focused: state.focused)
+          painter.text(x, y, (state.copied ? "[ Copied ]" : "[ Copy ]").rjust(Copy::WIDTH), style)
+        in Link
+          state ||= TargetState.new
+          style = theme.over("markdown-link", style, pointed: state.pointed, focused: state.focused)
+          painter.text(x, y, text, style.copy_with(link: target.for_terminal))
+        in Target, Nil
+          painter.text(x, y, text(theme), style)
+        end
       end
     end
 
@@ -71,28 +71,28 @@ module Termify::Vision
         Line.new(segments.to_a + self.segments)
       end
 
-      # The button on this line, and its column.
-      def button : {Int32, Copy}?
+      # Yield each part of this line that has a target, with its column and width.
+      def each_target(& : Target, Int32, Int32 ->) : Nil
         x = 0
         segments.each do |segment|
-          return {x, segment.copy.as(Copy)} if segment.copy
-          x += Glyph.width_of(segment.text)
+          width = Glyph.width_of(segment.text)
+          segment.target.try { |target| yield target, x, width }
+          x += width
         end
       end
 
-      # The *button* says how one on this line looks.
-      def draw(painter : Painter, y : Int32, button : ButtonState = ButtonState.new) : Nil
+      # The block says how a target looks.
+      def draw(painter : Painter, y : Int32, & : Target -> TargetState) : Nil
         ground = painter.base
         x = 0
         segments.each do |segment|
+          state = segment.target.try { |target| yield target }
           style = segment.looks.reduce(ground) { |under, look| painter.theme.over(look, under) }
           if segment.fills
             ground = style
             painter.fill(Rect.new(x, y, painter.bounds.width - x, 1), ground)
-          elsif segment.copy
-            x = painter.text(x, y, button.text, painter.theme.over("markdown-button", style, pointed: button.pointed, copied: button.copied, focused: button.focused))
           else
-            x = painter.text(x, y, segment.text(painter.theme), style)
+            x = segment.draw(painter, x, y, style, state)
           end
         end
       end
@@ -117,7 +117,7 @@ module Termify::Vision
           from = Math.max(first - offset, 0)
           to = Math.min(past - offset, segment.text.size)
           offset += segment.text.size
-          Segment.new(segment.text[from...to], segment.looks) if from < to
+          segment.copy_with(text: segment.text[from...to]) if from < to
         end
       end
     end

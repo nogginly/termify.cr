@@ -255,7 +255,9 @@ wrap its middle column, and below about 20 columns be cut off with a mark.
 
 Move the pointer over a block of code: its button must light up. Click it, and paste somewhere: only the code must
 arrive, without its fences or the indent of the list around it. The button must say `Copied` for two seconds, also
-while text arrives, and then look as before. With Down, the buttons that show must light up in turn, and then the text must scroll. With a file as argument, it shows that.
+while text arrives, and then look as before. With Down, the links and buttons that show must light up in turn, and then the text
+must scroll. The last row must say where the link under the pointer goes. The dishonest link must be followed by
+`(example.com)`. Cmd-click or Ctrl-click on the schema: a terminal that can open links must show the page. With a file as argument, it shows that.
 
 ```sh
 crystal run samples/vision/markdown.cr

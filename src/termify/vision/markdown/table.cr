@@ -26,7 +26,7 @@ module Termify::Vision
       @rows = [] of Array(Array(Segment))
       @alignments = [] of Markdown::ColumnAlignment
 
-      def copies? : Bool
+      def targets?(links : Bool) : Bool
         !@rows.empty?
       end
 

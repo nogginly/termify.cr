@@ -34,8 +34,8 @@ module Termify::Vision
 
       protected abstract def lay_out(width : Int32) : Array(Line)
 
-      # Whether there is a button to copy this, or something in it.
-      def copies? : Bool
+      # Whether there is something to press in this: a button, or with *links* a link.
+      def targets?(links : Bool) : Bool
         false
       end
 
@@ -65,8 +65,8 @@ module Termify::Vision
         entries << Entry.new(block, close)
       end
 
-      def copies? : Bool
-        entries.any?(&.block.copies?)
+      def targets?(links : Bool) : Bool
+        entries.any?(&.block.targets?(links))
       end
 
       def last? : Block?
@@ -91,8 +91,17 @@ module Termify::Vision
 
       @source : String
 
+      # Its markup, which is looked at once all of its lines have come.
+      private getter segments : Array(Segment) do
+        Inline.segments(@source.rstrip.gsub('\t', TAB), @looks)
+      end
+
       def initialize(line : String, @looks : Array(String) = [] of String)
         @source = line.lstrip
+      end
+
+      def targets?(links : Bool) : Bool
+        links && segments.any?(&.target)
       end
 
       def add(line : String) : Nil
@@ -101,8 +110,7 @@ module Termify::Vision
       end
 
       protected def lay_out(width : Int32) : Array(Line)
-        text = @source.rstrip.gsub('\t', TAB)
-        Line.wrap(Inline.segments(text, @looks), width)
+        Line.wrap(segments, width)
       end
     end
 
@@ -133,8 +141,8 @@ module Termify::Vision
       def initialize(@marker : Segment, @left : Int32)
       end
 
-      def copies? : Bool
-        body.copies?
+      def targets?(links : Bool) : Bool
+        body.targets?(links)
       end
 
       # Where the text begins.
@@ -159,8 +167,8 @@ module Termify::Vision
 
       getter body = Flow.new
 
-      def copies? : Bool
-        body.copies?
+      def targets?(links : Bool) : Bool
+        body.targets?(links)
       end
 
       protected def lay_out(width : Int32) : Array(Line)
@@ -185,7 +193,7 @@ module Termify::Vision
       def initialize(@language : String)
       end
 
-      def copies? : Bool
+      def targets?(links : Bool) : Bool
         true
       end
 

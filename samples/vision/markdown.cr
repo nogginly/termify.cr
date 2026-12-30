@@ -5,8 +5,8 @@ include Termify::Vision
 # Shows Markdown as it streams in, a few characters at a time, as from a model.
 #
 #   up, down, wheel   scroll. Scrolled up, the text stays there as more arrives
-#   up, down          also go from one Copy button to the next, of those that show
-#   Enter, Space      copy, on a button
+#   up, down          also go from one link or Copy button to the next, of those that show
+#   Enter, Space      open a link, or copy. The last row says where a link goes
 #   a                 show all the rest at once
 #   r                 begin again
 #   t                 change the theme
@@ -20,7 +20,8 @@ SAMPLE = <<-MD
   # Why the tests fail
 
   The columns of a table are measured **before** its text has wrapped, so a
-  *long* cell makes them `too_wide`. See [the design](./design/README.md).
+  *long* cell makes them `too_wide`. See [the design](./design/README.md) and
+  [its schema](https://json-schema.org). Not every link is honest: [https://github.com](https://example.com/github).
   漢字 count as two columns each.
 
   ## What to change
@@ -83,7 +84,15 @@ end
 text = ARGV.first?.try { |path| File.read(path) } || SAMPLE
 view = MarkdownView.new
 shown = 0
-screen = ScrollView.new(view, follow: true)
+scroll = ScrollView.new(view, follow: true)
+status = Label.new
+
+view.on_point_link { |url| status.text = url || "" }
+view.on_link { |url| status.text = "An app would now open #{url}" }
+
+screen = Column.new
+screen.add(scroll)
+screen.add(status, size: 1)
 
 App.run(screen, mouse: MouseTracking::Motion) do |app|
   app.on_event do |event|
@@ -96,7 +105,7 @@ App.run(screen, mouse: MouseTracking::Motion) do |app|
     elsif event.char?('r')
       view.source = ""
       shown = 0
-      screen.scroll_to_end
+      scroll.scroll_to_end
     end
   end
 
