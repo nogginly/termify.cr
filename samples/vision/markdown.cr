@@ -71,6 +71,9 @@ def dark : Theme
   theme.set("scroll-view", Look.new(fg: "#565f89", bg: "#1a1b26"))
   theme.set("markdown-heading", Look.new(fg: "#7aa2f7"))
   theme.set("markdown-code", Look.new(bg: "#24283b"))
+  theme.set("markdown-button", Look.new(fg: "#c0caf5", bg: "#3b4261"),
+    pointed: Look.new(bg: "#565f89"), copied: Look.new(fg: "#9ece6a"),
+    focused: Look.new(fg: "#1a1b26", bg: "#7aa2f7"))
   theme.set("markdown-code-span", Look.new(fg: "#7dcfff", bg: "#24283b"))
   theme.set("markdown-quote", Look.new(fg: "#9aa5ce", italic: true))
   theme.set("markdown-marker", Look.new(fg: "#ff9e64"))

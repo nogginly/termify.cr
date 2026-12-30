@@ -14,8 +14,8 @@ module Termify::Vision
     Theme.register("markdown-quote-bar", Look.new(dim: true))
     Theme.register("markdown-code")
     Theme.register("markdown-code-language", Look.new(dim: true))
-    Theme.register("markdown-button", Look.new(dim: true),
-      pointed: Look.new(dim: false, bold: true), focused: Look.new(dim: false, reverse: true))
+    Theme.register("markdown-button", pointed: Look.new(bold: true), copied: Look.new(bold: true),
+      focused: Look.new(reverse: true))
 
     # :nodoc:
     # A part of the text that is laid out by itself. It is not a view: the `MarkdownView` places

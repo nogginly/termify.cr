@@ -623,6 +623,12 @@
                     { "$ref": "#/definitions/look" }
                   ]
                 },
+                "copied": {
+                  "description": "It has just copied.",
+                  "allOf": [
+                    { "$ref": "#/definitions/look" }
+                  ]
+                },
                 "focused": {
                   "description": "Enter presses it.",
                   "allOf": [

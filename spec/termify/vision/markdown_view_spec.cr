@@ -97,7 +97,7 @@ Spectator.describe MarkdownView do
     end
 
     it "keeps blocks and empty lines within an item" do
-      expect(rows("- a\n  ```\n  x\n  ```\n\n  b\n- c\n\n- d\n\nend")).to eq(["* a", "   text        Copy", "   x", "", "  b", "* c", "", "* d", "", "end"])
+      expect(rows("- a\n  ```\n  x\n  ```\n\n  b\n- c\n\n- d\n\nend")).to eq(["* a", "   text    [ Copy ]", "   x", "", "  b", "* c", "", "* d", "", "end"])
     end
 
     it "shows an item with no text yet" do
@@ -111,26 +111,26 @@ Spectator.describe MarkdownView do
 
   describe "code" do
     it "is highlighted, below its language" do
-      surface = painted(MarkdownView.new("```ruby\ndef a # b\n  'c'\n```"), 14)
-      expect(surface.to_s.lines.map(&.rstrip)).to eq([" ruby    Copy", " def a # b", "   'c'"])
+      surface = painted(MarkdownView.new("```ruby\ndef a # b\n  'c'\n```"), 18)
+      expect(surface.to_s.lines.map(&.rstrip)).to eq([" ruby    [ Copy ]", " def a # b", "   'c'"])
       expect(text_with(surface, &.fg.==(Color::Magenta))).to eq("def")
       expect(text_with(surface, &.fg.==(Color::Green))).to eq("'c'")
-      expect(text_with(surface, &.attrs.dim?)).to eq("ruby  Copy# b")
+      expect(text_with(surface, &.attrs.dim?)).to eq("ruby# b")
     end
 
     it "is highlighted as a whole, so a comment may go over several lines" do
-      surface = painted(MarkdownView.new("```c\n/* a\nb */\nint x;\n```"), 10)
-      expect(text_with(surface, &.attrs.dim?)).to eq("c  Copy/* ab */")
+      surface = painted(MarkdownView.new("```c\n/* a\nb */\nint x;\n```"), 18)
+      expect(text_with(surface, &.attrs.dim?)).to eq("c/* ab */")
     end
 
     it "is plain in a language that is not known, and shown as it is" do
-      surface = painted(MarkdownView.new("```nope\n**a** <b>\n\n\t`c`\n```"), 14)
-      expect(surface.to_s.lines.map(&.rstrip)).to eq([" nope    Copy", " **a** <b>", "", "     `c`"])
+      surface = painted(MarkdownView.new("```nope\n**a** <b>\n\n\t`c`\n```"), 18)
+      expect(surface.to_s.lines.map(&.rstrip)).to eq([" nope    [ Copy ]", " **a** <b>", "", "     `c`"])
       expect(text_with(surface, &.attrs.bold?)).to eq("")
     end
 
     it "wraps a long line" do
-      expect(rows("```\none two three\n```", 9)).to eq(["    Copy", " one two", " three"])
+      expect(rows("```\none two three\n```", 14)).to eq([" t   [ Copy ]", " one two", " three"])
     end
 
     it "fills its rows up to the edge, but not beyond what it is in" do
@@ -234,9 +234,9 @@ Spectator.describe MarkdownView do
 
     it "shows a block that is not finished" do
       view = MarkdownView.new("```ruby\ndef")
-      expect(painted(view, 14).to_s.lines).to eq([" ruby    Copy ", " def          "])
+      expect(painted(view, 18).to_s.lines).to eq([" ruby    [ Copy ] ", " def              "])
       view.append(" a")
-      expect(painted(view, 14).to_s.lines).to eq([" ruby    Copy ", " def a        "])
+      expect(painted(view, 18).to_s.lines).to eq([" ruby    [ Copy ] ", " def a            "])
     end
 
     it "keeps a scroll view at the end" do
@@ -264,8 +264,8 @@ Spectator.describe MarkdownView do
 
     it "is at the right end of the row above" do
       expect(rows(source, 16)).to eq([
-        "one", "", " sh        Copy", " ls", "   pwd", "",
-        "│ * x", "│     Copy", "│   a", "│   ─", "│   1", "", "end",
+        "one", "", " sh    [ Copy ]", " ls", "   pwd", "",
+        "│ * x", "│     [ Copy ]", "│   a", "│   ─", "│   1", "", "end",
       ])
     end
 
@@ -296,12 +296,12 @@ Spectator.describe MarkdownView do
     it "says for a while that it has copied" do
       painted(view, 16)
       click(router, 12, 2)
-      expect(painted(view, 16).to_s.lines[2]).to eq(" sh      Copied ")
+      expect(painted(view, 16).to_s.lines[2]).to eq(" sh  [ Copied ] ")
       click(router, 12, 2)
       waits.shift.call
-      expect(painted(view, 16).to_s.lines[2]).to eq(" sh      Copied ")
+      expect(painted(view, 16).to_s.lines[2]).to eq(" sh  [ Copied ] ")
       waits.shift.call
-      expect(painted(view, 16).to_s.lines[2]).to eq(" sh        Copy ")
+      expect(painted(view, 16).to_s.lines[2]).to eq(" sh    [ Copy ] ")
     end
 
     it "does not say so when there is no way to copy" do
@@ -310,7 +310,7 @@ Spectator.describe MarkdownView do
       view.on_copy { |_text, route| routes << route }
       painted(view, 16)
       click(router, 12, 2)
-      expect(painted(view, 16).to_s.lines[2]).to eq(" sh        Copy ")
+      expect(painted(view, 16).to_s.lines[2]).to eq(" sh    [ Copy ] ")
       expect(routes).to eq([Clipboard::Route::None])
     end
 
@@ -322,12 +322,12 @@ Spectator.describe MarkdownView do
       painted(view, 16)
       click(router, 12, 0)
       view.append(" two\nthree")
-      expect(painted(view, 16).to_s.lines.first).to eq(" text    Copied ")
+      expect(painted(view, 16).to_s.lines.first).to eq(" tex [ Copied ] ")
       router.route(ENTER)
       expect(copied).to eq(["one", "one two\nthree"])
     end
 
-    it "is faint, and lights up when chosen or when the pointer is on its block" do
+    it "lights up when chosen, or when the pointer is on its block" do
       other = TextField.new
       screen = Column.new
       screen.add(other, size: 1)
@@ -340,13 +340,17 @@ Spectator.describe MarkdownView do
         screen.draw(Painter.new(surface))
         {surface[14, 3].style.attrs, surface[9, 8].style.attrs}
       end
-      expect(looks.call).to eq({Attr::Dim, Attr::Dim})
+      expect(looks.call).to eq({Attr::None, Attr::None})
       router.route(mouse(Mouse::Action::Move, 2, 5, Mouse::Button::None))
-      expect(looks.call).to eq({Attr::Bold, Attr::Dim})
+      expect(looks.call).to eq({Attr::Bold, Attr::None})
       router.route(mouse(Mouse::Action::Move, 2, 0, Mouse::Button::None))
-      expect(looks.call).to eq({Attr::Dim, Attr::Dim})
+      expect(looks.call).to eq({Attr::None, Attr::None})
       router.route(Key.new(Key::Name::Tab))
-      expect(looks.call).to eq({Attr::Reverse, Attr::Dim})
+      expect(looks.call).to eq({Attr::Reverse, Attr::None})
+      click(router, 12, 3)
+      expect(looks.call).to eq({Attr::None, Attr::None})
+      router.route(DOWN)
+      expect(looks.call).to eq({Attr::None, Attr::Reverse})
     end
 
     it "is chosen only while it shows, and the arrows scroll on to the next" do

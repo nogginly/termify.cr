@@ -65,6 +65,11 @@ module Termify::Vision
     @buttons = Memo({Int32, Int32}, Array(Button)).new
     @copies = Memo(Int32, Bool).new
     @selected : Int32? = nil
+
+    # Whether to show which button is selected. Not after a click, since only the keyboard needs
+    # to know, though it goes on from there.
+    @marked = false
+
     @pointed : Int32? = nil
     @pressed : Int32? = nil
     @copied : Int32? = nil
@@ -120,7 +125,8 @@ module Termify::Vision
 
     def focus_changed(focused : Bool) : Nil
       @pressed = nil unless focused
-      @selected = buttons.index { |button| shows?(button) } if focused && selected.nil?
+      @marked = focused && @pressed.nil?
+      @selected = buttons.index { |button| shows?(button) } if @marked && selected.nil?
     end
 
     def focus_row : Int32?
@@ -157,6 +163,7 @@ module Termify::Vision
       while button = (buttons[index]? if index >= 0)
         if shows?(button)
           @selected = index
+          @marked = true
           return true
         end
         index += step
@@ -177,6 +184,7 @@ module Termify::Vision
         true
       when .press?
         return false unless event.button.left?
+        @marked = false
         @pressed = button_at(event)
         @selected = @pressed || @selected
         !@pressed.nil?
@@ -230,7 +238,7 @@ module Termify::Vision
     end
 
     private def state(index : Int32) : ButtonState
-      ButtonState.new(focused: focused? && index == selected, pointed: index == @pointed, copied: index == @copied)
+      ButtonState.new(focused: @marked && focused? && index == selected, pointed: index == @pointed, copied: index == @copied)
     end
 
     def height_for(width : Int32) : Int32?

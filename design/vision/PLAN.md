@@ -95,5 +95,8 @@ open are made anew as text arrives. A block that can switch between two forms wi
 same way.
 
 **It is on a row of its own, above the block**, where it hides no text. Code that does not name its language is called
-`text` there. The button is always there but faint: brighter when the pointer is on its block, and reversed when
-Enter would press it. It says `Copied` for two seconds, unless there was no way to copy.
+`text` there. The button is always there, in the brackets of a `Button`, and bold when the pointer is on its block. It says
+`Copied` for two seconds, unless there was no way to copy.
+
+**It is reversed only for the keyboard**, when Enter would press it. A click selects it too, so that the arrows go on
+from there, but does not mark it: a look that stays behind after a click says nothing to somebody who uses the mouse.
