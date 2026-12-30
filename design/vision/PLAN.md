@@ -20,8 +20,8 @@ Step                                                   |State
 3. Tables                                              |Done
 4. Buttons to copy code and tables                     |Done
 5. `Fold`, a title that opens and closes what is under it|Done
-6. Links                                               |Next
-7. Scrolling a table sideways                          |
+6. Links                                               |Done
+7. Scrolling a table sideways                          |Next
 
 ## How it is built
 
@@ -100,3 +100,17 @@ same way.
 
 **It is reversed only for the keyboard**, when Enter would press it. A click selects it too, so that the arrows go on
 from there, but does not mark it: a look that stays behind after a click says nothing to somebody who uses the mouse.
+
+**Both the terminal and the application can open a link.** The terminal is told of links to the web and of mail
+addresses, and does it on the user's own machine, also over SSH. The application is asked by `on_link` for a click
+or Enter, and gets any link, such as a file and its line. Up and Down stop at links only then, as Enter
+would otherwise do nothing.
+
+**A link shows where it goes before it is opened.** `on_point_link` gives the address of the one that is pointed at or
+selected, for a status line, which the text cannot fake. And where the text itself claims an address, and the link goes to
+another host, that host is shown after it. A host within the one claimed is no contradiction. Bare names are taken
+for hosts only with the most common endings, because `table.cr` is a file here far more often than a site in Costa
+Rica.
+
+**A link is one object, however many rows it is on**, so all of it lights up. It is drawn from the parts that hold the same
+object, and not by its address: two links to one place are two.

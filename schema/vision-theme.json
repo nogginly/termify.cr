@@ -596,6 +596,21 @@
           ],
           "properties": {
             "states": {
+              "properties": {
+                "pointed": { "$ref": "#/definitions/look" },
+                "focused": { "$ref": "#/definitions/look" }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "markdown-link-address": {
+          "description": "Where a link goes, shown after one whose text names another address.",
+          "allOf": [
+            { "$ref": "#/definitions/section" }
+          ],
+          "properties": {
+            "states": {
               "properties": {},
               "additionalProperties": false
             }

@@ -170,7 +170,9 @@ form.add_row(nil, subscribed)                    # nothing in the first column
 - `MarkdownView` shows Markdown, with code highlighted. It needs `require "termify/vision/markdown"` as well.
   Make it with `MarkdownView.new(source)`, and add text as it arrives with `append(text)`. `source` is all
   of it, for `app.copy`. Code and tables have a button that copies them. `on_copy { |text, route| ... }` is
-  told, for a status line. Put it in a `ScrollView`, with `follow: true` for text that arrives.
+  told, for a status line. The terminal can open web links by itself. To open links in the app, by a click or
+  Enter, set `on_link { |url| ... }`, and check `url` first, since the text may come from anybody.
+  `on_point_link { |url| ... }` is told where the link under the pointer goes, or nil. Put it in a `ScrollView`, with `follow: true` for text that arrives.
 - `Fold` has a title that opens and closes a view beneath it: `Fold.new("Thinking", body)`. `title` and
   `note`, a short text at the right end, can change at any time. Set `open`, and `on_toggle { |open| ... }`
   is told when the user changes it. In a `Column` give it the size `:fit`.

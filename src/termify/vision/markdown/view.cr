@@ -22,8 +22,14 @@ module Termify::Vision
   # among those that show. Where there is no next one they are left alone, so that a
   # `ScrollView` scrolls on to it. Enter or Space presses.
   #
-  # The button of the block under the pointer lights up when `App.run` is given
-  # `mouse: Termify::Vision::MouseTracking::Motion`.
+  # The terminal can open a link to the web or a mail address by itself, mostly by a click with
+  # Cmd or Ctrl. With `#on_link` the application opens links, of any kind, and they can be
+  # clicked and chosen with the arrows as well. Where the text of a link names another address
+  # than it goes to, that is shown after it. `#on_point_link` tells where any goes before it is
+  # opened.
+  #
+  # The link under the pointer lights up, and the button of the block under it, when `App.run`
+  # is given `mouse: Termify::Vision::MouseTracking::Motion`.
   #
   # Its looks are the theme's section `markdown`, for the background and plain text, and those
   # that begin with `markdown-`, which are laid over it.
@@ -33,15 +39,20 @@ module Termify::Vision
     # How long a button says that it has copied.
     private CONFIRMED = 2.seconds
 
-    # A button in the view: where it is, how many rows its block has from there on, and the
-    # block itself.
-    private record Button, x : Int32, row : Int32, copy : Copy do
-      def at?(column : Int32, line : Int32) : Bool
-        line == row && x <= column < x + Copy::WIDTH
+    # A target in the view, and the parts it has there: a link can go on over several rows.
+    private record Spot, target : Target, parts : Array(Rect) do
+      def row : Int32
+        parts.first.y
       end
 
-      def beside?(line : Int32) : Bool
-        row <= line < row + copy.rows
+      def at?(x : Int32, y : Int32) : Bool
+        parts.any?(&.contains?(x, y))
+      end
+
+      # Whether row *y* is in the block that this copies.
+      def beside?(y : Int32) : Bool
+        copy = target.as?(Copy)
+        !copy.nil? && row <= y < row + copy.rows
       end
     end
 
@@ -60,13 +71,13 @@ module Termify::Vision
     @lines = Memo({Int32, Int32}, Array(Line)).new
     @version = 0
 
-    # Buttons are known by their place among the others, since blocks are made anew as text
+    # Targets are known by their place among the others, since blocks are made anew as text
     # arrives. None is taken away by that.
-    @buttons = Memo({Int32, Int32}, Array(Button)).new
-    @copies = Memo(Int32, Bool).new
+    @spots = Memo({Int32, Int32}, Array(Spot)).new
+    @targets = Memo({Int32, Bool}, Bool).new
     @selected : Int32? = nil
 
-    # Whether to show which button is selected. Not after a click, since only the keyboard needs
+    # Whether to show which target is selected. Not after a click, since only the keyboard needs
     # to know, though it goes on from there.
     @marked = false
 
@@ -81,6 +92,11 @@ module Termify::Vision
     @shown : Range(Int32, Int32) = 0...0
 
     @on_copy : (String, Clipboard::Route ->)? = nil
+    @on_link : (String ->)? = nil
+    @on_point_link : (String? ->)? = nil
+
+    # What was last given to `@on_point_link`.
+    @told : String? = nil
 
     def initialize(source : String = "")
       append(source)
@@ -117,51 +133,74 @@ module Termify::Vision
       @on_copy = block
     end
 
-    # When there is something to copy.
+    # Call the block with the address of a link when the user presses it, by a click or Enter.
+    # Without this, only the terminal can open links.
+    #
+    # ```
+    # answer.on_link { |url| Process.new("open", {url}) }
+    # ```
+    #
+    # The text may come from somebody else: look at what *url* is before you open it.
+    def on_link(&block : String ->) : Nil
+      @on_link = block
+    end
+
+    # Call the block with the address of the link that the pointer is on or the keyboard has
+    # selected, and with nil once it is on none. A status line can show it, as browsers do.
+    def on_point_link(&block : String? ->) : Nil
+      @on_point_link = block
+    end
+
+    # When there is something to press.
     def focusable? : Bool
       parse if @stale
-      @copies.get(@version) { @done.copies? || @open.copies? }
+      links = !@on_link.nil?
+      @targets.get({@version, links}) { @done.targets?(links) || @open.targets?(links) }
     end
 
     def focus_changed(focused : Bool) : Nil
       @pressed = nil unless focused
       @marked = focused && @pressed.nil?
-      @selected = buttons.index { |button| shows?(button) } if @marked && selected.nil?
+      @selected = spots.index { |spot| choosable?(spot) } if @marked && selected.nil?
+      tell_link
     end
 
     def focus_row : Int32?
-      selected.try { |index| buttons[index].row }
+      selected.try { |index| spots[index].row }
     end
 
     def pointer_left : Nil
       @pointed = nil
+      tell_link
     end
 
     def handle(event : Event) : Bool
-      case event
-      when Key   then key(event)
-      when Mouse then mouse(event)
-      else            false
-      end
+      used = case event
+             when Key   then key(event)
+             when Mouse then mouse(event)
+             else            false
+             end
+      tell_link
+      used
     end
 
     private def key(key : Key) : Bool
       return false unless key.modifiers.none?
 
       case key.code
-      when Key::Name::Up         then select_next(buttons.size - 1, -1)
+      when Key::Name::Up         then select_next(spots.size - 1, -1)
       when Key::Name::Down       then select_next(0, 1)
-      when Key::Name::Enter, ' ' then copy_selected
+      when Key::Name::Enter, ' ' then press_selected
       else                            false
       end
     end
 
-    # Selects the next button that shows, in the direction *step*. If none is selected, or that
+    # Selects the next target that shows, in the direction *step*. If none is selected, or that
     # has been scrolled out of sight, the search begins at *first*.
     private def select_next(first : Int32, step : Int32) : Bool
       index = selected.try(&.+(step)) || first
-      while button = (buttons[index]? if index >= 0)
-        if shows?(button)
+      while spot = (spots[index]? if index >= 0)
+        if choosable?(spot)
           @selected = index
           @marked = true
           return true
@@ -171,7 +210,7 @@ module Termify::Vision
       false
     end
 
-    private def copy_selected : Bool
+    private def press_selected : Bool
       index = selected
       press(index) if index
       !index.nil?
@@ -180,31 +219,38 @@ module Termify::Vision
     private def mouse(event : Mouse) : Bool
       case event.action
       when .move?
-        @pointed = buttons.index(&.beside?(event.y))
+        @pointed = spots.index(&.at?(event.x, event.y)) || spots.index(&.beside?(event.y))
         true
       when .press?
         return false unless event.button.left?
         @marked = false
-        @pressed = button_at(event)
+        @pressed = pressable_at(event)
         @selected = @pressed || @selected
         !@pressed.nil?
       when .release?
         pressed = @pressed
         @pressed = nil
-        press(pressed) if pressed && pressed == button_at(event)
+        press(pressed) if pressed && pressed == pressable_at(event)
         true
       else
         false
       end
     end
 
-    private def button_at(event : Mouse) : Int32?
-      buttons.index(&.at?(event.x, event.y))
+    private def pressable_at(event : Mouse) : Int32?
+      spots.index { |spot| pressable?(spot) && spot.at?(event.x, event.y) }
+    end
+
+    private def press(index : Int32) : Nil
+      case target = spots[index].target
+      when Copy then copy(target, index)
+      when Link then @on_link.try(&.call(target.url))
+      end
     end
 
     # Copies what there is of the block at the moment.
-    private def press(index : Int32) : Nil
-      text = buttons[index].copy.block.copied
+    private def copy(target : Copy, index : Int32) : Nil
+      text = target.block.copied
       route = copy(text)
       @on_copy.try(&.call(text, route))
       return if route.none?
@@ -214,31 +260,55 @@ module Termify::Vision
       after(CONFIRMED) { @copied = nil if time == @times }
     end
 
-    # The button that has been selected, while it shows.
+    private def tell_link : Nil
+      index = @pointed || (selected if @marked)
+      url = index.try { |place| spots[place]?.try(&.target.as?(Link)).try(&.url) }
+      return if url == @told
+
+      @told = url
+      @on_point_link.try(&.call(url))
+    end
+
+    # The target that has been selected, while it shows.
     private def selected : Int32?
       index = @selected
-      return unless index && (button = buttons[index]?)
-      index if shows?(button)
+      return unless index && (spot = spots[index]?)
+      index if choosable?(spot)
     end
 
-    private def shows?(button : Button) : Bool
-      @shown.includes?(button.row)
+    # With the arrows: one that shows and can be pressed.
+    private def choosable?(spot : Spot) : Bool
+      @shown.includes?(spot.row) && pressable?(spot)
     end
 
-    private def buttons : Array(Button)
+    private def pressable?(spot : Spot) : Bool
+      !@on_link.nil? || spot.target.is_a?(Copy)
+    end
+
+    # In the order of the text.
+    private def spots : Array(Spot)
       width = bounds.width
       lines = lines(width)
-      @buttons.get({@version, width}) do
-        found = [] of Button
+      @spots.get({@version, width}) do
+        parts = {} of Target => Array(Rect)
+        parts.compare_by_identity
         lines.each_with_index do |line, row|
-          line.button.try { |x, copy| found << Button.new(x, row, copy) }
+          line.each_target { |target, x, columns| (parts[target] ||= [] of Rect) << Rect.new(x, row, columns, 1) }
         end
-        found
+        parts.map { |target, rects| Spot.new(target, rects) }
       end
     end
 
-    private def state(index : Int32) : ButtonState
-      ButtonState.new(focused: @marked && focused? && index == selected, pointed: index == @pointed, copied: index == @copied)
+    # The states of the few targets that are not as usual.
+    private def states : Hash(Target, TargetState)
+      states = {} of Target => TargetState
+      states.compare_by_identity
+      chosen = @marked && focused? ? selected : nil
+      {@pointed, chosen, @copied}.each do |index|
+        next unless index && (spot = spots[index]?)
+        states[spot.target] = TargetState.new(pointed: index == @pointed, focused: index == chosen, copied: index == @copied)
+      end
+      states
     end
 
     def height_for(width : Int32) : Int32?
@@ -250,10 +320,8 @@ module Termify::Vision
       visible = painter.visible
       lines = lines(bounds.width)
       @shown = visible.y...Math.min(visible.bottom, lines.size)
-      @shown.each { |row| lines[row].draw(painter, row) }
-      buttons.each_with_index do |button, index|
-        lines[button.row].draw(painter, button.row, state(index)) if shows?(button)
-      end
+      states = self.states
+      @shown.each { |row| lines[row].draw(painter, row) { |target| states[target]? || TargetState.new } }
     end
 
     private def lines(width : Int32) : Array(Line)

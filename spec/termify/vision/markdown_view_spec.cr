@@ -397,6 +397,111 @@ Spectator.describe MarkdownView do
     end
   end
 
+  describe "a link" do
+    let(source) { "see [the docs](http://a.b/c) or\n[a file](src/x.cr:42 \"Title\")\n\n```\ncode\n```\n" }
+    let(view) { MarkdownView.new(source) }
+    let(opened) { [] of String }
+    let(told) { [] of String? }
+    let(router) { EventRouter.new(view) }
+
+    # The text that the terminal takes for a link, with its address.
+    def terminal_links(surface : Surface) : Array({String, String})
+      links = [] of {String, String}
+      surface.height.times do |y|
+        surface.width.times do |x|
+          next unless url = surface[x, y].style.link
+          char = surface[x, y].glyph.char.to_s
+          last = links.last?
+          last && last[1] == url ? (links[-1] = {last[0] + char, url}) : links << {char, url}
+        end
+      end
+      links
+    end
+
+    it "is one for the terminal if it goes to the web or is a mail address" do
+      markdown = "[a *b*](https://c) [d](mailto:e@f) [g](file:///h) [i](javascript:j) [k](l.md)"
+      expect(terminal_links(painted(MarkdownView.new(markdown), 40))).to eq([{"a b", "https://c"}, {"d", "mailto:e@f"}])
+    end
+
+    it "stays one over the end of a row" do
+      surface = painted(view, 7)
+      expect(surface.to_s.lines.first(3).map(&.rstrip)).to eq(["see the", "docs or", "a file"])
+      expect(terminal_links(surface)).to eq([{"thedocs", "http://a.b/c"}])
+    end
+
+    it "is only text to a click, Tab and the arrows until the application opens links" do
+      plain = MarkdownView.new("[a](http://b)")
+      expect(plain.focusable?).to be_false
+      plain.on_link { }
+      expect(plain.focusable?).to be_true
+      expect(MarkdownView.new("a").tap(&.on_link { }).focusable?).to be_false
+    end
+
+    it "is opened by a click on any part of it" do
+      view.on_link { |url| opened << url }
+      painted(view, 7)
+      {({5, 0}), ({1, 1}), ({6, 1}), ({0, 2}), ({6, 2})}.each { |x, y| click(router, x, y) }
+      expect(opened).to eq(["http://a.b/c", "http://a.b/c", "src/x.cr:42"])
+    end
+
+    it "is chosen with the arrows, in turn with the buttons" do
+      copied = [] of String
+      view.copier = ->(text : String) { copied << text; Clipboard::Route::Command }
+      view.on_link { |url| opened << url }
+      painted(view, 30)
+      {ENTER, DOWN, ENTER, DOWN, ENTER, UP, ENTER}.each { |key| router.route(key) }
+      expect({opened, copied}).to eq({["http://a.b/c", "src/x.cr:42", "src/x.cr:42"], ["code"]})
+    end
+
+    it "leaves the arrows to the buttons when the application does not open links" do
+      copied = [] of String
+      view.copier = ->(text : String) { copied << text; Clipboard::Route::Command }
+      painted(view, 30)
+      router.route(ENTER)
+      expect(copied).to eq(["code"])
+    end
+
+    it "tells where it goes while the pointer is on it" do
+      view.on_point_link { |url| told << url }
+      painted(view, 30)
+      {4, 5, 0}.each { |x| router.route(mouse(Mouse::Action::Move, x, 0, Mouse::Button::None)) }
+      expect(told).to eq(["http://a.b/c", nil])
+    end
+
+    it "tells where it goes while the keyboard has chosen it" do
+      view.on_point_link { |url| told << url }
+      view.on_link { }
+      painted(view, 30)
+      {UP, DOWN, DOWN}.each { |key| router.route(key) }
+      expect(told).to eq(["http://a.b/c", "src/x.cr:42", nil])
+    end
+
+    it "lights up under the pointer, on all of its rows" do
+      painted(view, 7)
+      router.route(mouse(Mouse::Action::Move, 1, 1, Mouse::Button::None))
+      expect(text_with(painted(view, 7), &.attrs.bold?)).to eq("thedocs")
+    end
+
+    describe "whose text is an address" do
+      let(honest) do
+        ["[https://a.com/x](https://a.com/y)", "[a.com](https://www.a.com)", "[www.a.com](http://login.a.com)",
+         "[table.cr](https://a.com)", "[the web](http://b.com)", "[1.5 to 2](http://b.com)"]
+      end
+
+      it "shows where it goes if that is another host" do
+        expect(rows("[https://mybank.com](https://evil.example)", 60)).to eq(["https://mybank.com (evil.example)"])
+        expect(rows("[mybank.com](https://mybank.com@evil.example/a)", 60)).to eq(["mybank.com (evil.example)"])
+        expect(rows("[**www.mybank.com**](https://mybank.com.evil.example)", 60)).to eq(["www.mybank.com (mybank.com.evil.example)"])
+        expect(rows("[log in at https://a.com](https://nota.com)", 60)).to eq(["log in at https://a.com (nota.com)"])
+        expect(rows("[a.com](run.sh)", 60)).to eq(["a.com (run.sh)"])
+      end
+
+      it "is left as it is otherwise" do
+        expect(honest.map { |markdown| rows(markdown, 60).first }).to eq(honest.map(&.split("](").first.lchop('[')))
+      end
+    end
+  end
+
   it "shows another text instead" do
     view = MarkdownView.new("one\n\ntwo")
     painted(view, 9)
