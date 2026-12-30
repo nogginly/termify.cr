@@ -18,9 +18,10 @@ Step                                                   |State
 1. `BlockParser` and `BlockSink`, taken out of `Renderer`|Done
 2. The view: headings, text, lists, quotes and code    |Done
 3. Tables                                              |Done
-4. Buttons to copy code and tables, then links         |Next
-5. `Fold`, a title that opens and closes what is under it|
-6. Scrolling a table sideways                          |
+4. Buttons to copy code and tables                     |Done
+5. `Fold`, a title that opens and closes what is under it|Next
+6. Links                                               |
+7. Scrolling a table sideways                          |
 
 ## How it is built
 
@@ -84,3 +85,15 @@ then lays out nothing. The stylesheet is for `Renderer` alone.
 The marks of a quote or the indent of a list around them are left out. `source` is the whole text as it came.
 
 **The view is one stop for Tab.** In it, Up and Down go from one button to the next, and Enter presses it.
+
+**Only buttons that show can be chosen.** Otherwise Down would jump over screens of text to the next one. Where no
+next button shows, the view leaves the key alone, and the `ScrollView` around it scrolls by a row until one does.
+
+**A button is a segment of a line**, that knows its block. So it moves with everything that is put before the line, such
+as the bar of a quote. The view knows buttons by their place among the others, because the blocks that are still
+open are made anew as text arrives. A block that can switch between two forms will need its state kept the
+same way.
+
+**It is on a row of its own, above the block**, where it hides no text. Code that does not name its language is called
+`text` there. The button is always there but faint: brighter when the pointer is on its block, and reversed when
+Enter would press it. It says `Copied` for two seconds, unless there was no way to copy.

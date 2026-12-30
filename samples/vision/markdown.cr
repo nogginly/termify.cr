@@ -5,8 +5,10 @@ include Termify::Vision
 # Shows Markdown as it streams in, a few characters at a time, as from a model.
 #
 #   up, down, wheel   scroll. Scrolled up, the text stays there as more arrives
-#   Space             begin again
-#   Enter             show all the rest at once
+#   up, down          also go from one Copy button to the next, of those that show
+#   Enter, Space      copy, on a button
+#   a                 show all the rest at once
+#   r                 begin again
 #   t                 change the theme
 #   Escape            quit
 #
@@ -80,15 +82,15 @@ view = MarkdownView.new
 shown = 0
 screen = ScrollView.new(view, follow: true)
 
-App.run(screen) do |app|
+App.run(screen, mouse: MouseTracking::Motion) do |app|
   app.on_event do |event|
     next unless event.is_a?(Key)
     app.quit if event.name?(:escape)
     app.theme = app.theme == Theme::DEFAULT ? dark : Theme::DEFAULT if event.char?('t')
-    if event.name?(:enter)
+    if event.char?('a')
       view.append(text[shown..])
       shown = text.size
-    elsif event.char?(' ')
+    elsif event.char?('r')
       view.source = ""
       shown = 0
       screen.scroll_to_end

@@ -14,6 +14,8 @@ module Termify::Vision
     Theme.register("markdown-quote-bar", Look.new(dim: true))
     Theme.register("markdown-code")
     Theme.register("markdown-code-language", Look.new(dim: true))
+    Theme.register("markdown-button", Look.new(dim: true),
+      pointed: Look.new(dim: false, bold: true), focused: Look.new(dim: false, reverse: true))
 
     # :nodoc:
     # A part of the text that is laid out by itself. It is not a view: the `MarkdownView` places
@@ -31,6 +33,24 @@ module Termify::Vision
       end
 
       protected abstract def lay_out(width : Int32) : Array(Line)
+
+      # Whether there is a button to copy this, or something in it.
+      def copies? : Bool
+        false
+      end
+
+      # What the button copies.
+      def copied : String
+        ""
+      end
+
+      # The row above a block that can be copied: *title*, and the button at the right end of
+      # *width* columns.
+      protected def title(title : Array(Segment), width : Int32, rows : Int32) : Line
+        left = Line.new(title).first(Math.max(width - Copy::WIDTH - 1, 0))
+        space = Segment.new(" " * Math.max(width - Copy::WIDTH - left.width, 0))
+        Line.new(left.segments + [space, Copy.new(self, rows).segment])
+      end
     end
 
     # :nodoc:
@@ -43,6 +63,10 @@ module Termify::Vision
 
       def add(block : Block, *, close : Bool = false) : Nil
         entries << Entry.new(block, close)
+      end
+
+      def copies? : Bool
+        entries.any?(&.block.copies?)
       end
 
       def last? : Block?
@@ -108,6 +132,10 @@ module Termify::Vision
       def initialize(@marker : String, @left : Int32)
       end
 
+      def copies? : Bool
+        body.copies?
+      end
+
       # Where the text begins.
       def indent : Int32
         @left + @marker.size
@@ -129,6 +157,10 @@ module Termify::Vision
 
       getter body = Flow.new
 
+      def copies? : Bool
+        body.copies?
+      end
+
       protected def lay_out(width : Int32) : Array(Line)
         body.lines(width - BAR.size).map do |line|
           line = Line.new(line.segments.map { |segment| segment.copy_with(looks: ["markdown-quote"] + segment.looks) })
@@ -138,9 +170,12 @@ module Termify::Vision
     end
 
     # :nodoc:
-    # Source code. A line that is too long goes on in the next row.
+    # Source code, below its language. A line that is too long goes on in the next row.
     class Code < Block
       private MARGIN = 1
+
+      # What to call code that does not say what it is.
+      private UNNAMED = "text"
 
       # As written, without the fences.
       getter source = [] of String
@@ -148,14 +183,20 @@ module Termify::Vision
       def initialize(@language : String)
       end
 
+      def copies? : Bool
+        true
+      end
+
+      def copied : String
+        source.join('\n')
+      end
+
       protected def lay_out(width : Int32) : Array(Line)
-        lines = Highlighter.highlight(source.map(&.gsub('\t', TAB)), @language)
-        lines.unshift([Segment.new(@language, ["markdown-code-language"])]) unless @language.empty?
-        lines.flat_map do |line|
-          Line.wrap(line, Math.max(width - 2 * MARGIN, 1)).map do |row|
-            row.after(Segment.new("", ["markdown-code"], fills: true), Segment.new(" " * MARGIN))
-          end
-        end
+        room = Math.max(width - 2 * MARGIN, 1)
+        lines = Highlighter.highlight(source.map(&.gsub('\t', TAB)), @language).flat_map { |line| Line.wrap(line, room) }
+        name = Segment.new(@language.presence || UNNAMED, ["markdown-code-language"])
+        lines.unshift(title([name], room, lines.size + 1))
+        lines.map { |line| line.after(Segment.new("", ["markdown-code"], fills: true), Segment.new(" " * MARGIN)) }
       end
     end
   end
