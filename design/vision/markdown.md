@@ -1,8 +1,6 @@
-# Vision -- Plan for a view for Markdown
+# Termify Design -- Vision: a view for Markdown
 
-Work under way, not design: updated as the steps finish, and deleted with the last one.
-
-`MarkdownView` shows Markdown in Vision, as it streams in. It has its own
+Part of the [Vision design](./README.md). `MarkdownView` shows Markdown in Vision, as it streams in. It has its own
 `require "termify/vision/markdown"`, so that applications without it do not load a highlighter.
 
 ```crystal
@@ -11,19 +9,9 @@ answer.append("Here is the fix:\n")
 app.copy(answer.source)
 ```
 
-## Status
+---
 
-Step                                                   |State
--------------------------------------------------------|-----
-1. `BlockParser` and `BlockSink`, taken out of `Renderer`|Done
-2. The view: headings, text, lists, quotes and code    |Done
-3. Tables                                              |Done
-4. Buttons to copy code and tables                     |Done
-5. `Fold`, a title that opens and closes what is under it|Done
-6. Links                                               |Done
-7. Scrolling a table sideways                          |Next
-
-## How it is built
+## 1. How it is built
 
 ```mermaid
 graph TD
@@ -49,7 +37,9 @@ of text 0.04 ms.
 **`vision.cr` names its files**, as `vision/markdown.cr` must be asked for. With the highlighter, a small program
 grows from 2.5 to 7 MB.
 
-## Agreed
+---
+
+## 2. Blocks
 
 **One view, with blocks that are not views.** The view lays its blocks out like a column and draws them. Each
 kind of block is a type of its own, so one can learn more later. A code block with Mermaid could show a drawing
@@ -66,20 +56,27 @@ block of code, and reports gathering. A view draws everything again, so it can s
 - Code is highlighted as it comes, always from the first line of the block and never line by line, since a lexer may
   need all of it. The colours above can change until the fence closes. Highlighting 150 lines took under 0.4 ms.
 
-**A table fits the width of the view while its longest words do.** Its cells wrap, the widest columns first, and
-only a word of more than 16 columns is broken. A wider table is cut off, with a mark at the edge. Later it could
-scroll sideways: it is laid out in full before it is cut, so what is missing is a place to keep how far, and
-the keys and the wheel to change it. It is laid out here and not by tablo, whose output would have to be taken apart
-again.
-
-**One line, beneath the header.** A frame takes two columns for each column, and all of it moves as the table grows.
-Rows are set apart by an empty one only if a cell takes several.
-
 **The lines of a paragraph are joined and wrapped again.** `Renderer` keeps them as written, and that would look
 ragged at another width.
 
 **Looks are sections of the theme**, such as `markdown-heading`, and are looked up as a block is drawn. Another theme
 then lays out nothing. The stylesheet is for `Renderer` alone.
+
+---
+
+## 3. Tables
+
+**A table fits the width of the view while its longest words do.** Its cells wrap, the widest columns first, and
+only a word of more than 16 columns is broken. A wider table is cut off, with a mark at the edge. It is laid out in full before it
+is cut, so that it can [scroll sideways](../../SCOPE.md) later. It is laid out here and not by tablo, whose output would have to be taken apart
+again.
+
+**One line, beneath the header.** A frame takes two columns for each column, and all of it moves as the table grows.
+Rows are set apart by an empty one only if a cell takes several.
+
+---
+
+## 4. Buttons and links
 
 **Copying gives what one would paste.** For code that is the code without its fences, and for a table its Markdown.
 The marks of a quote or the indent of a list around them are left out. `source` is the whole text as it came.
@@ -114,3 +111,26 @@ Rica.
 
 **A link is one object, however many rows it is on**, so all of it lights up. It is drawn from the parts that hold the same
 object, and not by its address: two links to one place are two.
+
+---
+
+## Appendix A -- Deliberately unsupported
+
+Feature                       |Why
+------------------------------|---
+Selecting text with the mouse |Rows hold wrapped text, margins and bars, which nobody wants to paste. The buttons copy the source.
+Links for bare addresses      |Many terminals find those by themselves.
+Markup the parser does not know|There is one grammar, shared with `Renderer`: see [its appendix](../markdown.md#appendix-a----deliberately-unsupported).
+
+---
+
+## Appendix B -- Traps
+
+**Symptom: a crash while a table streams in.** For a moment it may have a row with no cells, or two delimiter rows and no
+others. Try any change to the layout on texts cut at every character.
+
+**Symptom: the first click on a button does nothing.** The focus is reported after the press that moved it, so what
+`focus_changed` clears must not be what the press has just set.
+
+**Symptom: Up skips a button that shows.** The one last selected may have been scrolled away. Search from it only while it
+shows.

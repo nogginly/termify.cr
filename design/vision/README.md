@@ -1,7 +1,8 @@
 # Termify::Vision -- Design notes
 
 Status: **experimental**. Windowing, layouts, themes and a first set of
-controls are built: labels, text fields and areas, buttons, check boxes, lists and pull-downs. These
+controls are built: labels, text fields and areas, buttons, check boxes, lists,
+pull-downs, folds, and a view for Markdown. These
 documents hold the settled decisions, their reasoning, and what is still open.
 
 Named for Borland's Turbo Vision, which got the layering right in 1990 on hardware
@@ -21,6 +22,7 @@ File                          |Covers
 [theming.md](./theming.md)    |Sections, looks, states, what is drawn on
 [controls.md](./controls.md)  |The text cursor, fields, buttons, lists  
 [clipboard.md](./clipboard.md)|Copying, here, over SSH and in tmux      
+[markdown.md](./markdown.md)  |The view for Markdown                    
 
 ---
 

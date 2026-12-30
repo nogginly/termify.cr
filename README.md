@@ -158,7 +158,8 @@ changed since the last one. `next_event` returns keys, pastes, resizes and, with
 On top of that, `App.run` runs a tree of views: components that draw themselves and
 handle events, rows, columns and forms that adapt to the size of the terminal, overlapping windows
 that can be moved and resized, modal dialogs, themes,
-and controls such as text fields and areas, buttons and lists.
+and controls such as text fields and areas, buttons and lists. With
+`require "termify/vision/markdown"` there is also a view that shows Markdown as it streams in.
 
 See [`samples/vision`](./samples/vision) for a demo of each part, among them
 [`windows`](./samples/vision/windows.cr), [`files`](./samples/vision/files.cr) and
