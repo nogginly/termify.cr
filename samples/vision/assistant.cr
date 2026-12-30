@@ -1,4 +1,4 @@
-require "../../src/termify/vision"
+require "../../src/termify/vision/markdown"
 
 include Termify::Vision
 
@@ -10,6 +10,7 @@ include Termify::Vision
 #                 A session in the list with a star has something you have not seen
 #   run           sent as a prompt, asks for permission in place of the prompt. The other
 #                 sessions can still be used meanwhile
+#   Shift-Tab     from the prompt up to what can be opened or copied. Tab goes back
 #   Ctrl-N        a new session
 #   F2            hide the list, or show it again
 #   F4            to the list, or back to the prompt. In the list, the arrows open a session
@@ -18,9 +19,60 @@ include Termify::Vision
 #   Ctrl-Q        quit
 #
 #   ops run samples/vision/assistant.cr
-WORDS = "Reading the parser first. The tests that fail all have a table in them, so the " \
-        "columns are the place to look. 表の列を確認します。 One of them is measured before " \
-        "its text has wrapped.".split(' ')
+THOUGHT = "The tests that fail all have a table in them, so the columns are the place to look. " \
+          "表の列を確認します。 One of them may be measured before its text has wrapped. "
+ANSWER = <<-MD
+  The columns of a table are measured **before** their text has wrapped. This measures them after:
+
+  ```crystal
+  def width(cell : String, room : Int32) : Int32
+    Wrap.rows(cell, room).max_of { |row| Glyph.width_of(row) }
+  end
+  ```
+
+  | Test | Before | After |
+  |------|--------|-------|
+  | wraps a long cell | fails | passes |
+  | cuts a wide table | fails | passes |
+  MD
+
+# What was asked, and what came of it: the thinking, the tools that were used, and the answer.
+# The first two are closed until they are opened.
+class Turn < Column
+  # Each part shows once there is something in it.
+  @thought = Label.new(wrap: true)
+  getter answer = MarkdownView.new
+  getter tools = Column.new
+
+  def initialize(question : String)
+    @thinking = Fold.new("Thinking", @thought, note: "...")
+    @thinking.visible = false
+    @used = Fold.new("Tools", tools)
+    @used.visible = false
+    super(gap: 1)
+    add(Label.new("You: #{question}", wrap: true), size: :fit)
+    add(@thinking, size: :fit)
+    add(@used, size: :fit)
+    add(answer, size: :fit)
+  end
+
+  def think(text : String) : Nil
+    @thinking.visible = true
+    @thought.text += text
+  end
+
+  def thought_for(time : Time::Span) : Nil
+    @thinking.title = "Thought"
+    @thinking.note = "#{time.total_seconds.round(1)} s"
+  end
+
+  # Each tool can be opened by itself, to see what it said.
+  def use(tool : String, output : String, note : String) : Nil
+    tools.add(Fold.new(tool, Label.new(output, wrap: true), note: note), size: :fit)
+    @used.visible = true
+    @used.note = "#{tools.children.size}"
+  end
+end
 
 # A conversation and its prompt.
 class Session < Column
@@ -31,26 +83,29 @@ class Session < Column
   # The prompt, and in front of it any question that waits for an answer.
   @input = Deck.new
 
-  @text = Label.new("Say something.", wrap: true)
+  # The turns, one beneath another.
+  @turns = Column.new(gap: 1)
 
   def initialize(@name : String)
     super(gap: 1)
-    @conversation = ScrollView.new(@text, follow: true)
+    @conversation = ScrollView.new(@turns, follow: true)
     add(@conversation)
     @input.add(ScrollView.new(prompt, max_height: 6))
     add(@input, size: :fit)
     @input.focus
   end
 
-  def write(text : String) : Nil
-    @text.text += text
-    @unread = !shown?
+  # Begin a turn, and go to the end, wherever the user had scrolled to.
+  def ask(question : String) : Turn
+    turn = Turn.new(question)
+    @turns.add(turn, size: :fit)
+    @conversation.scroll_to_end
+    turn
   end
 
-  # Go to the end, wherever the user had scrolled to.
-  def ask(text : String) : Nil
-    write("\n\n> #{text}\n\n")
-    @conversation.scroll_to_end
+  # Call this with every change to a turn.
+  def changed : Nil
+    @unread = !shown?
   end
 
   # Not a `Dialog`, which would take all input, and keep the user from other sessions.
@@ -131,34 +186,48 @@ class Screen < Column
   end
 end
 
-# Write an answer from a fiber of its own, as one from a model would come.
-def answer(app : App, session : Session, words : Array(String) = WORDS) : Nil
+# Fill in a turn from a fiber of its own, as an answer from a model would come.
+def answer(app : App, session : Session, turn : Turn, times : Int32 = 1) : Nil
   spawn do
-    words.each do |word|
-      sleep 60.milliseconds
-      app.post { session.write("#{word} ") }
+    began = Time.instant
+    stream(app, session, THOUGHT * times) { |text| turn.think(text) }
+    app.post { turn.thought_for(Time.instant - began) }
+    {"Read table.cr" => "118 lines", "Run the tests" => "2 of 1,285 fail"}.each do |tool, output|
+      sleep 400.milliseconds
+      app.post { turn.use(tool, output, "ok") }
+    end
+    stream(app, session, ANSWER) { |text| turn.answer.append(text) }
+  end
+end
+
+# Yield *text* a few characters at a time, where views may be changed.
+def stream(app : App, session : Session, text : String, &block : String ->) : Nil
+  text.each_char.each_slice(5) do |chars|
+    sleep 30.milliseconds
+    app.post do
+      block.call(chars.join)
+      session.changed
     end
   end
 end
 
-def ask_permission(app : App, session : Session) : Nil
+def ask_permission(app : App, session : Session, turn : Turn) : Nil
   session.ask_permission("Run the tests?") do |allowed|
-    session.write(allowed ? "Running them.\n" : "Then I will not.\n")
-    answer(app, session) if allowed
+    allowed ? answer(app, session, turn) : turn.answer.append("Then I will not.")
   end
 end
 
 def respond(app : App, screen : Screen, session : Session, text : String) : Nil
+  turn = session.ask(text)
   case text.strip
   when "agent"
     agent = start(app, screen, "#{session.name} agent")
-    session.write("Started #{agent.name}.")
-    agent.ask("A task from #{session.name}")
-    answer(app, agent, WORDS * 5)
+    turn.answer.append("Started **#{agent.name}**.")
+    answer(app, agent, agent.ask("A task from #{session.name}"), times: 5)
   when "run"
-    ask_permission(app, session)
+    ask_permission(app, session, turn)
   else
-    answer(app, session)
+    answer(app, session, turn)
   end
 end
 
@@ -167,14 +236,13 @@ def start(app : App, screen : Screen, *name) : Session
   session.prompt.on_submit do |text|
     next if text.blank?
     session.prompt.text = ""
-    session.ask(text)
     respond(app, screen, session, text)
   end
   session
 end
 
 screen = Screen.new
-App.run(screen) do |app|
+App.run(screen, mouse: MouseTracking::Motion) do |app|
   2.times { start(app, screen) }
   screen.deck.focus
 

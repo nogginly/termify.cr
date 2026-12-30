@@ -126,6 +126,8 @@ Section                |States                         |Used for
 `disabled`             |                               |Laid over all that a disabled view draws             
 `button`               |`default`, `focused`, `pressed`|A button, with its brackets                          
 `check-box`            |`ticked`, `focused`, `pressed` |A check box, with its label                          
+`fold`                 |`open`, `focused`, `pressed`   |The title of a `Fold`                                
+`fold-note`            |                               |The text at the right end of it                      
 `list`                 |                               |The background of a list, and its other rows         
 `list-row`             |`selected`, `focused`          |The selected row                                     
 `list-scrollbar`       |                               |The bar beside a list                                

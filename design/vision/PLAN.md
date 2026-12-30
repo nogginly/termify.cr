@@ -19,8 +19,8 @@ Step                                                   |State
 2. The view: headings, text, lists, quotes and code    |Done
 3. Tables                                              |Done
 4. Buttons to copy code and tables                     |Done
-5. `Fold`, a title that opens and closes what is under it|Next
-6. Links                                               |
+5. `Fold`, a title that opens and closes what is under it|Done
+6. Links                                               |Next
 7. Scrolling a table sideways                          |
 
 ## How it is built

@@ -225,6 +225,11 @@ crystal run samples/vision/scroll.cr
 
 The shape of an assistant, with made-up answers: sessions in a list, and one that is open.
 
+Send anything. `Thinking` must appear closed, with its note changing from `...` to a time, then `Tools`, then the
+answer. Open `Thinking` while it is still arriving, with a click, or Shift-Tab and Enter: its title must stay in sight,
+until the text that follows fills the view and moves it up.
+Open `Tools`, and each tool in it.
+
 Send `agent`. A session with a star must appear in the list and go on writing while another is open. Once
 opened, it must show the end of what it has written, and lose its star. Type half a prompt, open another
 session and return: the prompt must be as it was.
